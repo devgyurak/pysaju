@@ -1,0 +1,92 @@
+---
+// 목차(目次) — 책 끝의 차례처럼 제목과 쪽(여기선 경로)을 점선으로 잇습니다.
+interface Item {
+  title: string;
+  description: string;
+  href: string;
+}
+interface Props {
+  items: Item[];
+}
+const { items } = Astro.props;
+---
+
+<ol class="pj-contents not-content">
+  {
+    items.map((item) => (
+      <li>
+        <a href={item.href}>
+          <span class="pj-c-title">{item.title}</span>
+          <span class="pj-c-leader" aria-hidden="true" />
+          <span class="pj-c-path">{item.href.replace(/\/$/, "")}</span>
+        </a>
+        <p>{item.description}</p>
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  .pj-contents {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: chapter;
+  }
+  li {
+    counter-increment: chapter;
+    margin: 0;
+    padding-block: 1.1rem;
+    border-bottom: 1px solid var(--pj-rule);
+  }
+  a {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    color: var(--pj-ink);
+    text-decoration: none;
+  }
+  a::before {
+    content: counter(chapter, decimal-leading-zero);
+    min-width: 2rem;
+    font-family: var(--sl-font-mono);
+    font-size: 0.8rem;
+    color: var(--pj-muted);
+  }
+  .pj-c-title {
+    font-family: var(--pj-display);
+    font-size: 1.2rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .pj-c-leader {
+    flex: 1;
+    min-width: 1.5rem;
+    border-bottom: 2px dotted var(--pj-rule);
+    transform: translateY(-0.3rem);
+    transition: border-color 0.25s ease;
+  }
+  .pj-c-path {
+    font-family: var(--sl-font-mono);
+    font-size: 0.8rem;
+    color: var(--pj-muted);
+    white-space: nowrap;
+  }
+  a:hover .pj-c-leader {
+    border-color: var(--pj-ink);
+  }
+  a:hover .pj-c-path {
+    color: var(--pj-ink);
+  }
+  p {
+    margin: 0.3rem 0 0 2.75rem;
+    font-size: 0.9rem;
+    color: var(--pj-muted);
+    word-break: keep-all;
+  }
+  @media (max-width: 30rem) {
+    .pj-c-path {
+      display: none;
+    }
+  }
+</style>

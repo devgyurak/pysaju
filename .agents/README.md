@@ -42,7 +42,10 @@ docs/                           ← 사용자 문서 (tests/test_docs.py 가 예
 ├── true-solar-time.md          ← 진태양시 안내
 ├── calendar.md                 ← 양력·음력과 24절기 안내
 ├── accuracy.md                 ← 정확도와 데이터 출처
-└── reference.md                ← API 레퍼런스
+├── reference.md                ← API 레퍼런스
+└── site.md                     ← 프로젝트 사이트(유지보수용 — 사이트에는 실리지 않음)
+
+site/                           ← 랜딩·문서 사이트 (Astro Starlight). 페이지는 빌드 때 README.md·docs/·assets/ 에서 만듦
 ```
 
 ## 왜 감사 본문을 스킬에 두나

@@ -1,0 +1,26 @@
+---
+// 머리. Starlight 기본 머리를 그대로 쓰고, 좁은 화면에서만 테마 스위치를 옆에 하나 더 둡니다. 기본 머리는 좁은
+// 화면에서 오른쪽 묶음(GitHub·테마)을 숨기는데, 사이드바가 없는 첫 화면에는 모바일 메뉴도 없어 테마를 바꿀 곳이
+// 사라지기 때문입니다. 넓은 화면에서는 기본 머리의 오른쪽 묶음에 있는 스위치를 씁니다.
+import Default from "@astrojs/starlight/components/Header.astro";
+import ThemeToggle from "./ThemeToggle.astro";
+---
+
+<div class="pj-header">
+  <div class="pj-header-main"><Default /></div>
+  <div class="pj-header-theme md:sl-hidden print:hidden"><ThemeToggle /></div>
+</div>
+
+<style>
+  .pj-header {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    height: 100%;
+  }
+  .pj-header-main {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+  }
+</style>

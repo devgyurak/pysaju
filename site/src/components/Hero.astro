@@ -1,0 +1,519 @@
+---
+// 첫 화면 — 역서(曆書)의 속표지처럼. 판권 줄, 로고, 제목, 설치 한 줄, 그리고 "圖一" 로 명식 한 판.
+// 제목·소개·버튼은 페이지 front matter 에서 옵니다.
+//
+// 로고는 assets/logo/pysaju-lockup.svg 를 그대로 넣되(sync-docs.mjs 가 src/assets/ 로 복사), 색만 테마 토큰으로
+// 바꿔 한 벌로 밝은·어두운 테마를 같이 씁니다. 칸이 하나씩 놓이고 일간의 점이 마지막에 떠오릅니다 — 아래 명식
+// 도판과 같은 순서입니다. 모양·배치는 손대지 않습니다(assets/logo/README.md 의 "하지 말 것").
+import lockupSvg from "../assets/pysaju-lockup.svg?raw";
+//
+// 명식 도판은 README 의 명식 카드(assets/chart-*.png)를 글자로 다시 짠 것입니다. 그림이 아니라 글자라 고르고
+// 복사할 수 있고 화면 낭독기가 읽습니다. 로고와 같은 규칙으로 일간 한 칸만 해(주황) 동그라미입니다.
+// 값은 pysaju 로 계산한 결과입니다(README 빠른 시작의 1987-03-08 07:40, gender 없이). 계산 결과가 바뀌면
+// assets/chart-*.png 와 함께 이 표도 고쳐야 합니다.
+const { data } = Astro.locals.starlightRoute.entry;
+const { title = data.title, tagline, actions = [] } = data.hero ?? {};
+
+// 만세력의 관례대로 왼쪽부터 시·일·월·연.
+const pillars = [
+  { label: "시주", han: "時柱", stem: "壬", branch: "辰", name: "임진", stemMeta: "임·수·양·편관", branchMeta: "진·토·양·식신" },
+  { label: "일주", han: "日柱", stem: "丙", branch: "辰", name: "병진", stemMeta: "병·화·양·일간", branchMeta: "진·토·양·식신", self: true },
+  { label: "월주", han: "月柱", stem: "癸", branch: "卯", name: "계묘", stemMeta: "계·수·음·정관", branchMeta: "묘·목·음·정인" },
+  { label: "연주", han: "年柱", stem: "丁", branch: "卯", name: "정묘", stemMeta: "정·화·음·겁재", branchMeta: "묘·목·음·정인" },
+];
+const summary =
+  "1987년 3월 8일 07:40 의 명식. 시주 壬辰(임진), 일주 丙辰(병진), 월주 癸卯(계묘), 연주 丁卯(정묘). 일간은 丙(병, 화·양).";
+const install = "pip install pysaju";
+
+const lockup = lockupSvg
+  .replace(/<title>[^<]*<\/title>/, "")
+  .replace("<svg ", '<svg role="img" aria-label="pysaju" ')
+  .replaceAll('fill="#1E3358"', 'class="pj-logo-ink"')
+  .replace('fill="#F09A26"', 'class="pj-logo-sun"');
+---
+
+<header class="pj-mast">
+  <div class="pj-colophon">
+    <span class="pj-colophon-han" lang="zh-Hant">四柱八字 · 陰陽曆 · 二十四節氣</span>
+    <span class="pj-colophon-meta">Python 3.11+ · 의존성 0 · Apache-2.0</span>
+  </div>
+
+  <div class="pj-logo" set:html={lockup} />
+  <h1 id="_top" data-page-title set:html={title} />
+  {tagline && <p class="pj-tagline" set:html={tagline} />}
+
+  <div class="pj-install">
+    <code><span class="pj-prompt" aria-hidden="true">$</span> {install}</code>
+    <button type="button" class="pj-copy" data-copy={install} aria-label="설치 명령 복사">복사</button>
+  </div>
+  {
+    actions.length > 0 && (
+      <nav class="pj-actions" aria-label="바로가기">
+        {actions.map(({ link, text, attrs }) => (
+          <a href={link} {...attrs}>
+            {text}
+          </a>
+        ))}
+      </nav>
+    )
+  }
+</header>
+
+<figure class="pj-plate" aria-label={summary}>
+  <figcaption class="pj-plate-head">
+    <span class="pj-plate-no" lang="zh-Hant">圖一</span>
+    <span class="pj-plate-title">1987년 3월 8일 07:40, 한국에서 기록된 시각</span>
+    <code class="pj-plate-code">calculate_four_pillars(1987, 3, 8, 7, 40)</code>
+  </figcaption>
+  <div class="pj-cols" aria-hidden="true">
+    {
+      pillars.map((p, i) => (
+        <div class:list={["pj-col", { "pj-self": p.self }]} style={`--i: ${i}`}>
+          <span class="pj-label">
+            <span class="pj-label-han" lang="zh-Hant">{p.han}</span>
+            <span class="pj-label-ko">{p.label}</span>
+          </span>
+          {p.self ? (
+            <span class="pj-tile pj-sun-slot" lang="zh-Hant">
+              <span class="pj-sun">{p.stem}</span>
+            </span>
+          ) : (
+            <span class="pj-tile" lang="zh-Hant">
+              {p.stem}
+            </span>
+          )}
+          <span class="pj-tile pj-branch" lang="zh-Hant">
+            {p.branch}
+          </span>
+          <strong class="pj-name">{p.name}</strong>
+          <span class="pj-meta pj-meta-stem">{p.stemMeta}</span>
+          <span class="pj-meta">{p.branchMeta}</span>
+        </div>
+      ))
+    }
+  </div>
+  <p class="pj-plate-foot">여덟 글자 가운데 일간(日干) 병(丙)이 나머지를 읽는 기준입니다.</p>
+</figure>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>(".pj-copy")) {
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(button.dataset.copy ?? "");
+        button.textContent = "복사됨";
+      } catch {
+        button.textContent = "복사 못 함";
+      }
+      setTimeout(() => (button.textContent = "복사"), 1600);
+    });
+  }
+</script>
+
+<style>
+  /* ------------------------------------------------------------ 속표지 */
+  .pj-mast {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding-block: 0 clamp(2.5rem, 6vw, 4rem);
+  }
+  .pj-colophon {
+    align-self: stretch;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    padding-block: 0.7rem;
+    border-bottom: 1px solid var(--pj-rule);
+    font-size: 0.78rem;
+    color: var(--pj-muted);
+  }
+  .pj-colophon-han {
+    font-family: var(--pj-display);
+    letter-spacing: 0.18em;
+  }
+  .pj-colophon-meta {
+    font-family: var(--sl-font-mono);
+  }
+  /* 로고: 가로 조합 그대로, 판면 가운데 크게. 둘레 여백은 로고 규정(칸 하나의 폭)보다 넉넉합니다. */
+  .pj-logo {
+    width: clamp(15rem, 42vw, 27rem);
+    margin-top: clamp(3rem, 8vw, 5.5rem);
+  }
+  .pj-logo :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .pj-logo :global(.pj-logo-ink) {
+    fill: var(--pj-ink);
+  }
+  .pj-logo :global(.pj-logo-sun) {
+    fill: var(--pj-sun);
+  }
+  .pj-logo :global(svg > rect) {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: pj-cell 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  /* 파일 안의 순서: 1열 위·아래, 2열 아래(위는 점), 3열 위·아래, 4열 위·아래. */
+  .pj-logo :global(svg > rect:nth-of-type(1)) { animation-delay: 0.05s; }
+  .pj-logo :global(svg > rect:nth-of-type(2)) { animation-delay: 0.13s; }
+  .pj-logo :global(svg > rect:nth-of-type(3)) { animation-delay: 0.21s; }
+  .pj-logo :global(svg > rect:nth-of-type(4)) { animation-delay: 0.29s; }
+  .pj-logo :global(svg > rect:nth-of-type(5)) { animation-delay: 0.37s; }
+  .pj-logo :global(svg > rect:nth-of-type(6)) { animation-delay: 0.45s; }
+  .pj-logo :global(svg > rect:nth-of-type(7)) { animation-delay: 0.53s; }
+  .pj-logo :global(svg > circle) {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: pj-sun 0.9s cubic-bezier(0.34, 1.4, 0.5, 1) 0.7s both;
+  }
+  /* 워드마크는 투명도만 — 이 <g> 는 transform 속성으로 자리를 잡으므로, CSS transform 을 걸면 그 자리를 덮어써
+     글자가 심볼 위로 겹칩니다. */
+  .pj-logo :global(svg > g) {
+    animation: pj-appear 0.9s ease 0.35s both;
+  }
+  @keyframes pj-cell {
+    from {
+      opacity: 0;
+      transform: scaleY(0.2);
+    }
+  }
+  h1 {
+    margin: clamp(2rem, 4vw, 2.75rem) 0 0;
+    max-width: 15em;
+    font-family: var(--pj-display);
+    font-size: clamp(1.9rem, 4.4vw, 3.4rem);
+    font-weight: 800;
+    line-height: 1.16;
+    letter-spacing: -0.045em;
+    color: var(--pj-ink);
+    word-break: keep-all;
+    text-wrap: balance;
+  }
+  .pj-tagline {
+    margin: 1.5rem 0 0;
+    max-width: 34rem;
+    font-size: clamp(1rem, 1.35vw, 1.125rem);
+    line-height: 1.8;
+    color: var(--pj-text);
+    word-break: keep-all;
+    text-wrap: pretty;
+  }
+  .pj-install {
+    display: flex;
+    align-items: stretch;
+    margin-top: 2.25rem;
+    border: 1px solid var(--pj-ink);
+    font-family: var(--sl-font-mono);
+    font-size: 0.95rem;
+  }
+  .pj-install code {
+    padding: 0.7rem 1.1rem 0.7rem 1rem;
+    background: none;
+    color: var(--pj-ink);
+    font-family: inherit;
+    font-size: inherit;
+  }
+  .pj-prompt {
+    margin-right: 0.6rem;
+    color: var(--pj-muted);
+    user-select: none;
+  }
+  .pj-copy {
+    min-width: 4.75rem;
+    padding: 0 1rem;
+    border: 0;
+    border-left: 1px solid var(--pj-ink);
+    background: var(--pj-ink);
+    color: var(--pj-on-ink);
+    font-family: var(--sl-font);
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .pj-copy:hover {
+    background: color-mix(in srgb, var(--pj-ink) 86%, var(--pj-paper));
+  }
+  .pj-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem 2rem;
+    margin-top: 1.5rem;
+    font-size: 0.95rem;
+  }
+  .pj-actions a {
+    color: var(--pj-ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-decoration-color: color-mix(in srgb, var(--pj-ink) 35%, transparent);
+    text-underline-offset: 0.3em;
+    transition: text-decoration-color 0.2s ease;
+  }
+  .pj-actions a:hover {
+    text-decoration-color: var(--pj-ink);
+  }
+  .pj-actions a::after {
+    content: " →";
+  }
+
+  /* ------------------------------------------------------------ 圖 一: 명식 한 판 */
+  .pj-plate {
+    margin: 0;
+    border-top: 3px double var(--pj-ink);
+    border-bottom: 1px solid var(--pj-ink);
+    container-type: inline-size;
+  }
+  .pj-plate-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem 1rem;
+    padding-block: 0.9rem;
+    border-bottom: 1px solid var(--pj-rule);
+    font-size: 0.875rem;
+    color: var(--pj-muted);
+  }
+  .pj-plate-no {
+    font-family: var(--pj-display);
+    font-weight: 700;
+    color: var(--pj-ink);
+    letter-spacing: 0.15em;
+  }
+  .pj-plate-code {
+    margin-left: auto;
+    padding: 0;
+    background: none;
+    font-family: var(--sl-font-mono);
+    font-size: 0.8rem;
+    color: var(--pj-muted);
+  }
+  .pj-cols {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .pj-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(0.35rem, 1.2cqi, 0.7rem);
+    padding: clamp(1.25rem, 4cqi, 2.5rem) clamp(0.35rem, 2cqi, 1.5rem) clamp(1.25rem, 3.5cqi, 2.25rem);
+    text-align: center;
+  }
+  .pj-col + .pj-col {
+    border-left: 1px solid var(--pj-rule);
+  }
+  .pj-label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.1rem;
+    margin-bottom: clamp(0.25rem, 1.5cqi, 0.9rem);
+  }
+  .pj-label-han {
+    font-family: var(--pj-display);
+    font-size: clamp(0.95rem, 2.4cqi, 1.3rem);
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    margin-right: -0.2em;
+    color: var(--pj-ink);
+  }
+  .pj-label-ko {
+    font-size: clamp(0.68rem, 1.6cqi, 0.8rem);
+    color: var(--pj-muted);
+  }
+  /* 칸: 로고의 칸과 같은 모서리. 글자는 명식 카드처럼 굵은 고딕. */
+  .pj-tile {
+    display: grid;
+    place-items: center;
+    width: min(100%, 8.5rem);
+    aspect-ratio: 200 / 176;
+    border-radius: 12% / 14%;
+    background: var(--pj-ink);
+    color: var(--pj-on-ink);
+    font-family: var(--pj-display);
+    font-weight: 700;
+    font-size: clamp(1.7rem, 8cqi, 4rem);
+    line-height: 1;
+    animation: pj-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--i) * 80ms + 1s);
+  }
+  .pj-branch {
+    animation-delay: calc(var(--i) * 80ms + 1.1s);
+  }
+  /* 일간: 로고의 점처럼 하나뿐인 동그라미. 칸과 같은 자리를 차지해 아래 지지가 줄을 맞추고,
+     다른 칸이 다 놓인 뒤에 떠오릅니다. */
+  .pj-sun-slot {
+    background: none;
+    animation: none;
+  }
+  .pj-sun {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--pj-sun);
+    color: var(--pj-on-sun);
+    animation: pj-sun 1s cubic-bezier(0.34, 1.35, 0.5, 1) 1.55s both;
+  }
+  .pj-name {
+    margin-top: clamp(0.4rem, 2cqi, 1rem);
+    font-family: var(--pj-display);
+    font-size: clamp(1rem, 3.2cqi, 1.6rem);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    margin-right: -0.04em;
+    color: var(--pj-ink);
+  }
+  .pj-meta {
+    font-size: clamp(0.7rem, 1.75cqi, 0.85rem);
+    color: var(--pj-muted);
+    white-space: nowrap;
+    line-height: 1.5;
+  }
+  .pj-self .pj-meta-stem {
+    color: var(--pj-sun);
+    font-weight: 700;
+  }
+  .pj-plate-foot {
+    margin: 0;
+    padding-block: 0.8rem;
+    border-top: 1px solid var(--pj-rule);
+    font-size: 0.875rem;
+    color: var(--pj-muted);
+    text-align: center;
+    word-break: keep-all;
+  }
+
+  /* 첫 화면의 등장 순서 — 한 흐름으로: 판권 줄 → 로고(칸 → 글자 → 점) → 제목 → 소개 → 설치 → 바로가기 →
+     도판(머리 → 칸 → 이름·풀이 → 마지막에 일간의 해). 위의 칸·해 규칙과 같은 시계(초)를 씁니다. */
+  .pj-colophon {
+    animation: pj-appear 0.8s ease 0s both;
+  }
+  h1,
+  .pj-tagline,
+  .pj-install,
+  .pj-actions {
+    animation: pj-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  h1 {
+    animation-delay: 0.4s;
+  }
+  .pj-tagline {
+    animation-delay: 0.55s;
+  }
+  .pj-install {
+    animation-delay: 0.7s;
+  }
+  .pj-actions {
+    animation-delay: 0.8s;
+  }
+  .pj-plate {
+    animation: pj-appear 0.9s ease 0.85s both;
+  }
+  .pj-label {
+    animation: pj-appear 0.8s ease both;
+    animation-delay: calc(var(--i) * 80ms + 0.95s);
+  }
+  .pj-name,
+  .pj-meta {
+    animation: pj-appear 0.8s ease both;
+    animation-delay: calc(var(--i) * 80ms + 1.25s);
+  }
+  @keyframes pj-appear {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes pj-rise {
+    from {
+      opacity: 0;
+      transform: translateY(0.75rem);
+    }
+  }
+  @keyframes pj-sun {
+    from {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pj-mast,
+    .pj-mast :global(*),
+    .pj-plate,
+    .pj-plate :global(*) {
+      animation: none !important;
+    }
+  }
+  /* 좁은 화면: 줄 사이를 넉넉히. 판권 줄은 두 줄로 가운데, 설치 줄은 판면 폭, 바로가기는 괘선을 그은 세로 목록
+     (누르는 자리 48px). */
+  @media (max-width: 40rem) {
+    .pj-colophon {
+      flex-direction: column;
+      align-items: center;
+      gap: 0.4rem;
+      padding-block: 0.25rem 1.1rem;
+    }
+    .pj-logo {
+      width: min(17rem, 78%);
+      margin-top: 3.25rem;
+    }
+    h1 {
+      margin-top: 2.25rem;
+      font-size: 2.05rem;
+      line-height: 1.28;
+    }
+    .pj-tagline {
+      margin-top: 1.25rem;
+      font-size: 1rem;
+      line-height: 1.85;
+    }
+    .pj-install {
+      align-self: stretch;
+      margin-top: 2.5rem;
+    }
+    .pj-install code {
+      flex: 1;
+      padding-block: 0.85rem;
+      text-align: left;
+    }
+    .pj-actions {
+      align-self: stretch;
+      flex-direction: column;
+      gap: 0;
+      margin-top: 1.75rem;
+      border-top: 1px solid var(--pj-rule);
+    }
+    .pj-actions a {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 3rem;
+      border-bottom: 1px solid var(--pj-rule);
+      text-decoration: none;
+    }
+    .pj-mast {
+      padding-bottom: 3.25rem;
+    }
+    .pj-plate-head {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.3rem;
+      padding-block: 1rem;
+    }
+    .pj-plate-code {
+      margin-left: 0;
+    }
+    .pj-plate-foot {
+      padding-block: 1rem;
+      line-height: 1.6;
+    }
+  }
+</style>

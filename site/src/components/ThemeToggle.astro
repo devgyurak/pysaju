@@ -1,0 +1,190 @@
+---
+// 밝은·어두운 테마 스위치. Starlight 의 ThemeSelect(자동·어둡게·밝게 선택 상자)를 대신합니다.
+//
+// - 기본은 시스템 설정입니다. 저장값이 없으면 운영체제의 밝음·어둠을 따르고, 그 설정이 바뀌면 같이 바뀝니다.
+// - 누르면 지금 보이는 테마의 반대로 바꿉니다. 고른 테마가 시스템 설정과 같아지면 저장값을 비워 다시 시스템을
+//   따르게 합니다 — 그래서 "자동" 이라는 세 번째 상태를 따로 고를 필요가 없습니다.
+// - 저장은 Starlight 와 같은 localStorage 키(starlight-theme, 값 "light"·"dark"·"")라, 페이지를 열 때 깜빡임을 막는
+//   Starlight 의 ThemeProvider 스크립트가 그대로 첫 테마를 정합니다.
+// 손잡이는 로고의 칸 모양입니다. 해 아이콘도 쪽빛 — 주황은 일간 하나에만 씁니다.
+import { Icon } from "@astrojs/starlight/components";
+---
+
+<pysaju-theme-toggle class="pj-theme">
+  <button type="button" class="pj-toggle" role="switch" aria-checked="false" aria-label="어두운 테마">
+    <span class="pj-track" aria-hidden="true">
+      <Icon name="sun" class="pj-hint pj-hint-sun" size="0.8rem" />
+      <Icon name="moon" class="pj-hint pj-hint-moon" size="0.8rem" />
+      <span class="pj-knob">
+        <Icon name="sun" class="pj-face pj-face-sun" size="0.85rem" />
+        <Icon name="moon" class="pj-face pj-face-moon" size="0.85rem" />
+      </span>
+    </span>
+  </button>
+</pysaju-theme-toggle>
+
+<script>
+  const KEY = "starlight-theme";
+  const media = matchMedia("(prefers-color-scheme: light)");
+  const root = document.documentElement;
+
+  type Theme = "light" | "dark";
+  const system = (): Theme => (media.matches ? "light" : "dark");
+  const stored = (): Theme | "" => {
+    try {
+      const value = localStorage.getItem(KEY);
+      return value === "light" || value === "dark" ? value : "";
+    } catch {
+      return "";
+    }
+  };
+  const store = (value: Theme | "") => {
+    try {
+      localStorage.setItem(KEY, value);
+    } catch {
+      // 저장할 수 없는 환경(사생활 보호 창 등)에서는 이번 페이지에서만 바뀝니다.
+    }
+  };
+
+  /** 문서와 모든 스위치(헤더·모바일 메뉴)를 같은 상태로 맞춥니다. */
+  function render(theme: Theme) {
+    root.dataset.theme = theme;
+    const following = stored() === "";
+    const hint = following ? "시스템 설정을 따르는 중" : "직접 고름 — 다시 누르면 시스템 설정으로";
+    for (const button of document.querySelectorAll<HTMLButtonElement>(".pj-toggle")) {
+      button.setAttribute("aria-checked", String(theme === "dark"));
+      button.title = `${theme === "dark" ? "어두운" : "밝은"} 테마 · ${hint}`;
+    }
+  }
+
+  function toggle() {
+    const next: Theme = root.dataset.theme === "dark" ? "light" : "dark";
+    store(next === system() ? "" : next);
+    // 색이 한꺼번에 바뀌지 않고 잠깐 스며들게 — 움직임 줄이기 설정이면 CSS 쪽에서 끕니다.
+    root.classList.add("pj-theme-switching");
+    render(next);
+    setTimeout(() => root.classList.remove("pj-theme-switching"), 350);
+  }
+
+  media.addEventListener("change", () => {
+    if (stored() === "") render(system());
+  });
+
+  class PysajuThemeToggle extends HTMLElement {
+    connectedCallback() {
+      this.querySelector("button")?.addEventListener("click", toggle);
+      render(stored() || system());
+    }
+  }
+  customElements.define("pysaju-theme-toggle", PysajuThemeToggle);
+</script>
+
+<style>
+  /* 트랙은 로고 칸처럼 모서리를 조금 굴린 판, 손잡이는 그 안의 칸 하나. 손잡이에 지금 테마의 아이콘이 들어
+     있고, 트랙 반대쪽에는 바꿀 테마의 아이콘이 옅게 보입니다. 밝음 → 어둠으로 갈 때 손잡이가 미끄러지며 해가
+     돌아 사라지고 달이 돌아 나옵니다. */
+  .pj-theme {
+    display: flex;
+  }
+  .pj-toggle {
+    display: grid;
+    place-items: center;
+    min-width: 2.75rem;
+    height: 2.75rem;
+    padding: 0 0.2rem;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .pj-toggle:focus-visible {
+    outline: none;
+  }
+  .pj-toggle:focus-visible .pj-track {
+    outline: 2px solid var(--pj-ink);
+    outline-offset: 2px;
+  }
+  .pj-track {
+    --w: 3.5rem;
+    --h: 1.9rem;
+    --pad: 0.2rem;
+    --knob: calc(var(--h) - 2 * var(--pad) - 2px);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-sizing: border-box;
+    width: var(--w);
+    height: var(--h);
+    padding: 0 0.48rem;
+    border: 1px solid var(--pj-rule);
+    border-radius: 0.55rem;
+    background: var(--pj-paper-2);
+    box-shadow: inset 0 1px 2px color-mix(in srgb, var(--pj-ink) 8%, transparent);
+    transition:
+      border-color 0.25s ease,
+      background-color 0.25s ease;
+  }
+  .pj-toggle:hover .pj-track {
+    border-color: color-mix(in srgb, var(--pj-ink) 45%, var(--pj-rule));
+  }
+  .pj-hint {
+    color: var(--pj-muted);
+    opacity: 0.75;
+  }
+  .pj-knob {
+    position: absolute;
+    top: var(--pad);
+    left: var(--pad);
+    display: grid;
+    place-items: center;
+    width: var(--knob);
+    height: var(--knob);
+    border-radius: 0.38rem;
+    background: var(--pj-ink);
+    color: var(--pj-on-ink);
+    box-shadow:
+      0 1px 2px color-mix(in srgb, #000 18%, transparent),
+      0 2px 6px color-mix(in srgb, #000 10%, transparent);
+    transition: transform 0.45s cubic-bezier(0.34, 1.3, 0.5, 1);
+  }
+  .pj-face {
+    grid-area: 1 / 1;
+    transition:
+      opacity 0.3s ease,
+      transform 0.45s cubic-bezier(0.34, 1.3, 0.5, 1);
+  }
+  .pj-face-moon {
+    opacity: 0;
+    transform: rotate(-90deg) scale(0.5);
+  }
+  /* 손잡이가 지나갈 거리: 트랙 안쪽 폭 − 손잡이 − 양쪽 여백 */
+  :global(:root[data-theme="dark"]) .pj-knob {
+    transform: translateX(calc(var(--w) - var(--knob) - 2 * var(--pad) - 2px));
+  }
+  :global(:root[data-theme="dark"]) .pj-face-sun {
+    opacity: 0;
+    transform: rotate(90deg) scale(0.5);
+  }
+  :global(:root[data-theme="dark"]) .pj-face-moon {
+    opacity: 1;
+    transform: none;
+  }
+  /* 누를 수 있다는 기척: 손잡이가 갈 쪽으로 살짝 기웁니다. */
+  .pj-toggle:hover .pj-knob {
+    transform: translateX(2px);
+  }
+  :global(:root[data-theme="dark"]) .pj-toggle:hover .pj-knob {
+    transform: translateX(calc(var(--w) - var(--knob) - 2 * var(--pad) - 2px - 2px));
+  }
+  .pj-toggle:active .pj-knob {
+    scale: 0.92;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pj-knob,
+    .pj-face,
+    .pj-track {
+      transition: none;
+    }
+  }
+</style>
