@@ -265,6 +265,10 @@ def test_every_kasi_month_start_converts_to_lunar_first_day() -> None:
   숫자를 적지 마세요. 계산 값이 바뀌는 수정(생성물 변경 포함)은 **minor** 이상입니다.
 - PyPI 업로드는 되돌릴 수 없습니다(같은 버전 번호는 삭제 후에도 재사용 불가). 그래서 첫
   공개 전에 반드시 TestPyPI 리허설을 거칩니다.
+- **Site** (`.github/workflows/site.yml`) — `site/`·`README.md`·`docs/`·`assets/` 가 바뀌면 사이트를 빌드하고
+  내부 링크·앵커를 검사합니다(경로 필터라 필수 체크 아님). 배포는 Cloudflare Workers Builds 가 하므로 저장소에
+  자격 증명이 없습니다. 사이트 페이지는 `README.md`·`docs/` 에서 만들어지니 `site/` 에서 고치지 마세요. 절차는
+  `docs/site.md`.
 - 워크플로를 고쳤으면 `uv run actionlint .github/workflows/*.yml`.
 
 ---
