@@ -1,0 +1,21 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "UPT:"
+    labels: [dependencies]
+  - package-ecosystem: uv
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "UPT:"
+    labels: [dependencies]
+    groups:
+      dev:
+        patterns: ["*"]

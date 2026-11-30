@@ -1,0 +1,60 @@
+name: 계산 결과가 다릅니다
+description: 사주·음력·절기 값이 다른 만세력이나 공식 자료와 다를 때
+title: "[계산] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        사주는 절입 1분, 자정, 23시 같은 경계에서 결과가 뒤집힙니다. 원인을 가르려면 **입력과 옵션을 그대로**
+        적어 주세요. 다른 만세력과 다를 때는 그쪽의 자시 관법·진태양시 설정이 다른 경우가 많습니다.
+  - type: textarea
+    id: call
+    attributes:
+      label: 호출한 코드
+      description: 실제로 실행한 코드를 그대로 붙여 주세요(옵션 포함).
+      render: python
+      placeholder: |
+        from pysaju import calculate_four_pillars, TrueSolarTime
+        print(calculate_four_pillars(1990, 5, 15, 23, 30, day_boundary="jasi", true_solar_time=TrueSolarTime()))
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: pysaju 결과
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 기대한 결과와 그 출처
+      description: |
+        어디서 나온 값인지 꼭 적어 주세요 — 한국천문연구원(KASI) 음양력·월력요항, 다른 만세력(이름·설정),
+        책 등. 출처가 있으면 확인이 훨씬 빠릅니다.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 어느 값이 다른가요?
+      multiple: true
+      options:
+        - 연주
+        - 월주
+        - 일주
+        - 시주
+        - 대운
+        - 십신·공망
+        - 음양력 변환
+        - 절기 시각
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: pysaju 버전
+      placeholder: python -c "import pysaju; print(pysaju.__version__)"
+    validations:
+      required: true

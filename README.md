@@ -1,0 +1,140 @@
+<div align="center">
+
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/devgyurak/pysaju/main/assets/logo/pysaju-lockup-dark.svg">
+    <img src="https://raw.githubusercontent.com/devgyurak/pysaju/main/assets/logo/pysaju-lockup.svg" alt="pysaju" width="420">
+  </picture>
+</h1>
+
+**생년월일시로 사주팔자(四柱八字)를 계산하는 순수 파이썬 라이브러리**
+
+[![CI](https://github.com/devgyurak/pysaju/actions/workflows/ci.yml/badge.svg)](https://github.com/devgyurak/pysaju/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)
+![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
+![Typed](https://img.shields.io/badge/typing-typed-blue)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/devgyurak/pysaju/blob/main/LICENSE)
+
+[설치](#설치) · [빠른 시작](#빠른-시작) · [문서](#문서) · [API 레퍼런스](https://github.com/devgyurak/pysaju/blob/main/docs/reference.md) · [정확도](https://github.com/devgyurak/pysaju/blob/main/docs/accuracy.md)
+
+</div>
+
+네 기둥(연주·월주·일주·시주)을 뽑고, 양력과 음력을 오가고, 24절기 절입 시각을 구합니다.
+십신·공망·대운과 진태양시 보정도 들어 있습니다.
+
+| 기능 | 주요 API | 받는 범위 |
+| --- | --- | --- |
+| [사주 네 기둥](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md) | `calculate_four_pillars` | 양력 1800~2300년 · 음력 입력은 1800~2100년 |
+| [십신 · 공망 · 대운](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#십신과-공망) | `get_ten_god` · `get_void_branches` · `get_luck_pillars` | 사주와 함께 계산 |
+| [진태양시 보정](https://github.com/devgyurak/pysaju/blob/main/docs/true-solar-time.md) | `TrueSolarTime` | 경도 · 균시차 · 옛 표준시와 서머타임 |
+| [양력 ↔ 음력](https://github.com/devgyurak/pysaju/blob/main/docs/calendar.md#양력과-음력) | `solar_to_lunar` · `lunar_to_solar` | 음력 1391~2100년 |
+| [24절기 절입 시각](https://github.com/devgyurak/pysaju/blob/main/docs/calendar.md#24절기) | `get_solar_term` · `get_solar_terms_of_year` | 1~9999년 · 표로 고정한 구간은 1800~2300년 |
+
+- **표준 라이브러리만 씁니다** — 따라오는 의존성이 없습니다.
+- **결과는 바꿀 수 없습니다** — 전부 frozen 데이터클래스이고 타입 힌트(`py.typed`)가 붙어 있습니다.
+- **계산만 합니다** — 풀이나 해석 문장은 만들지 않습니다.
+
+## 설치
+
+파이썬 3.11 이상.
+
+```bash
+pip install pysaju        # 또는: uv add pysaju
+```
+
+## 빠른 시작
+
+```python
+from pysaju import calculate_four_pillars
+
+saju = calculate_four_pillars(1987, 3, 8, 7, 40)  # 1987년 3월 8일 07:40, 한국에서 기록된 시각
+
+print(saju)  # 정묘연주, 계묘월주, 병진일주, 임진시주
+print(saju.to_hanja_string())  # 丁卯年柱, 癸卯月柱, 丙辰日柱, 壬辰時柱
+print(saju.to_dict())  # {'year': '정묘', 'month': '계묘', 'day': '병진', 'hour': '임진'}
+```
+
+이 사주를 펼쳐 보면 이렇습니다. 여덟 글자 가운데 일간(日干) 병(丙)이 나머지를 읽는 기준입니다.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/devgyurak/pysaju/main/assets/chart-dark.png">
+    <img width="720" src="https://raw.githubusercontent.com/devgyurak/pysaju/main/assets/chart-light.png" alt="1987년 3월 8일 07:40 의 명식. 시주 壬辰(임진), 일주 丙辰(병진), 월주 癸卯(계묘), 연주 丁卯(정묘). 일간은 丙(병, 화·양).">
+  </picture>
+</p>
+
+## 조금 더
+
+**음력 생일, 출생지, 밤 11시 생** — 전부 `calculate_four_pillars` 의 키워드 인자입니다.
+
+```python
+from pysaju import TrueSolarTime
+
+calculate_four_pillars(1987, 2, 9, 7, 40, lunar=True)
+# 정묘연주, 계묘월주, 병진일주, 임진시주   ← 음력 1987년 2월 9일
+
+calculate_four_pillars(1987, 3, 8, 9, 15, true_solar_time=TrueSolarTime(longitude=128.6))
+# 정묘연주, 계묘월주, 병진일주, 임진시주   ← 대구의 해시계 기준(시계로는 계사시)
+
+calculate_four_pillars(2000, 1, 1, 23, 30, day_boundary="jasi")
+# 기묘연주, 병자월주, 기미일주, 갑자시주   ← 밤 11시부터 다음 날로
+```
+
+**십신 · 공망 · 대운** — 십신과 공망은 늘 함께 나오고, 대운은 `gender` 를 줄 때 계산합니다.
+
+```python
+saju = calculate_four_pillars(1987, 3, 8, 7, 40, gender="male")
+
+saju.ten_gods.month  # TenGodPair(stem='정관', branch='정인')
+saju.void_branches  # ('자', '축')
+saju.luck_pillars.start_age  # 1
+[(p.age, p.korean) for p in saju.luck_pillars.pillars[:3]]  # [(1, '임인'), (11, '신축'), (21, '경자')]
+```
+
+**양력 ↔ 음력, 24절기** — 사주와 별개로 따로 쓸 수 있습니다.
+
+```python
+from zoneinfo import ZoneInfo
+
+from pysaju import get_solar_term, lunar_to_solar, solar_to_lunar
+
+solar_to_lunar(2024, 2, 10)  # LunarDate(year=2024, month=1, day=1, is_leap_month=False)
+lunar_to_solar(2023, 2, 1, leap_month=True)  # SolarDate(year=2023, month=3, day=22)
+
+chunbun = get_solar_term(2025, 5)  # 2025년 춘분
+chunbun.date.astimezone(ZoneInfo("Asia/Seoul")).isoformat()  # '2025-03-20T18:01:00+09:00'
+```
+
+## 문서
+
+| 문서 | 내용 |
+| --- | --- |
+| [사주 계산](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md) | 결과 읽는 법, 음력 생일, 밤 11시 생, 십신·공망·대운, 입력 범위와 예외 |
+| [진태양시](https://github.com/devgyurak/pysaju/blob/main/docs/true-solar-time.md) | 출생지 경도·균시차·옛 표준시와 서머타임으로 일주·시주를 다시 판정하기 |
+| [양력·음력과 24절기](https://github.com/devgyurak/pysaju/blob/main/docs/calendar.md) | 날짜 변환, 절입 시각, 태양 황경과 균시차 |
+| [정확도와 데이터 출처](https://github.com/devgyurak/pysaju/blob/main/docs/accuracy.md) | 지원 범위, 계산에 쓰는 자료, 다른 구현과의 대조 결과 |
+| [API 레퍼런스](https://github.com/devgyurak/pysaju/blob/main/docs/reference.md) | 공개된 함수·모델·상수·예외 전부 |
+
+## 알아두면 좋은 것
+
+- **정수 자리에는 `int` 만** — `2024.0` 같은 `float` 는 `TypeError` 입니다. 참·거짓을 묻는
+  `is_valid_solar_date` 만 예외 대신 `False` 를 돌려줍니다.
+- **시각은 시간대가 붙은 `datetime` 으로** — 시간대가 없는 `datetime` 은 어느 나라 시각인지 알 수
+  없어 `TypeError` 입니다.
+- **잘못된 값은 예외로** — 범위 밖이거나 달력에 없는 날은 `pysaju.InvalidInputError` 입니다.
+  `ValueError` 를 상속하므로 `except ValueError` 로도 잡힙니다.
+- **연주는 입춘에 바뀝니다** — 양력 1월 1일도 설날도 아닙니다. 절입은 분 단위로 가릅니다.
+
+## 개발
+
+```bash
+uv sync --all-groups
+uv run ruff format && uv run ruff check && uv run ty check && uv run pytest
+```
+
+테스트는 커버리지 90% 이상이어야 통과하고, 이 README 와 `docs/` 의 예제도 함께 실행해 확인합니다.
+커밋 전에 거치는 점검 전체와 코드 규약은 [AGENTS.md](https://github.com/devgyurak/pysaju/blob/main/AGENTS.md)에 있습니다.
+
+## 라이선스
+
+Apache License 2.0. 전문은 [`LICENSE`](https://github.com/devgyurak/pysaju/blob/main/LICENSE), 저작권·데이터 출처 고지는 [`NOTICE`](https://github.com/devgyurak/pysaju/blob/main/NOTICE) 에 있습니다.

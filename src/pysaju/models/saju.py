@@ -1,0 +1,28 @@
+"""사주 계산 결과."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from pysaju.models.luck import LuckPillarInfo
+from pysaju.models.pillar import FourPillars
+from pysaju.models.ten_gods import TenGodChart
+from pysaju.options import EarthlyBranch
+
+
+@dataclass(frozen=True, slots=True)
+class SajuResult(FourPillars):
+    """사주팔자와 부가 정보.
+
+    네 기둥(``year``·``month``·``day``·``hour``)은 :class:`Pillar` 이고, 각 기둥의
+    한글·한자·오행·음양은 ``result.day.korean``·``.hanja``·``.element``·``.yin_yang`` 으로
+    읽습니다. ``str(result)`` 는 ``"경진연주, 무인월주, 갑자일주, 갑자시주"`` 형식입니다.
+
+    - ``ten_gods`` — 일간 기준 십신 차트
+    - ``void_branches`` — 일주 기준 공망 지지 두 개
+    - ``luck_pillars`` — 대운. 성별을 넘겼을 때만 있고, 아니면 ``None``
+    """
+
+    ten_gods: TenGodChart
+    void_branches: tuple[EarthlyBranch, EarthlyBranch]
+    luck_pillars: LuckPillarInfo | None = None

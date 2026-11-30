@@ -1,0 +1,110 @@
+"""입력 검증.
+
+규칙은 둘입니다.
+
+- **타입이 틀리면 ``TypeError``.** 정수 자리에는 ``int`` 만 받습니다. ``bool`` 은 ``int`` 의
+  하위형이지만 거부하고, ``2024.0`` 같은 ``float`` 도 거부합니다 — 날짜·시각에 소수가 들어오는 건
+  대개 실수이기 때문입니다.
+- **타입은 맞는데 값이 안 되면** :class:`~pysaju.exceptions.InvalidInputError`
+  (``ValueError`` 의 하위형).
+"""
+
+from __future__ import annotations
+
+import math
+from datetime import datetime
+
+from pysaju.constants import EARTHLY_BRANCHES, HEAVENLY_STEMS
+from pysaju.exceptions import InvalidInputError
+from pysaju.options import DAY_BOUNDARIES, GENDERS, DayBoundary, EarthlyBranch, Gender, HeavenlyStem
+
+
+def _show(value: object) -> str:
+    return f"{value!r} ({type(value).__name__})"
+
+
+def require_int(value: object, name: str) -> int:
+    """``int`` 인지(``bool`` 제외) 확인하고 그대로 돌려줍니다."""
+    if isinstance(value, bool) or not isinstance(value, int):
+        msg = f"{name}: int 가 와야 하는데 {_show(value)} 이(가) 왔습니다"
+        raise TypeError(msg)
+    return value
+
+
+def require_int_between(value: object, low: int, high: int, name: str) -> int:
+    """``low <= value <= high`` 인 ``int`` 인지 확인합니다."""
+    number = require_int(value, name)
+    if not low <= number <= high:
+        msg = f"{name}: {low} 이상 {high} 이하여야 합니다 (받은 값 {number})"
+        raise InvalidInputError(msg)
+    return number
+
+
+def require_real(value: object, name: str) -> float:
+    """유한한 ``int`` 또는 ``float``(``bool`` 제외)인지 확인합니다."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        msg = f"{name}: 수(int·float)가 와야 하는데 {_show(value)} 이(가) 왔습니다"
+        raise TypeError(msg)
+    try:
+        finite = math.isfinite(value)
+    except OverflowError:  # float 로 바꿀 수 없을 만큼 큰 int
+        finite = False
+    if not finite:
+        msg = f"{name}: 유한한 수여야 합니다 (받은 값 {value!r})"
+        raise InvalidInputError(msg)
+    return float(value)
+
+
+def require_bool(value: object, name: str) -> bool:
+    """``True``·``False`` 만 받습니다(``0``·``1``·문자열 거부)."""
+    if not isinstance(value, bool):
+        msg = f"{name}: bool 이 와야 하는데 {_show(value)} 이(가) 왔습니다"
+        raise TypeError(msg)
+    return value
+
+
+def require_heavenly_stem(value: object, name: str = "stem") -> HeavenlyStem:
+    """한글 천간 한 글자(갑~계)."""
+    for stem in HEAVENLY_STEMS:
+        if isinstance(value, str) and value == stem:
+            return stem
+    msg = f"{name}: 한글 천간 한 글자(갑~계)가 아닙니다 (받은 값 {value!r})"
+    raise InvalidInputError(msg)
+
+
+def require_earthly_branch(value: object, name: str = "branch") -> EarthlyBranch:
+    """한글 지지 한 글자(자~해)."""
+    for branch in EARTHLY_BRANCHES:
+        if isinstance(value, str) and value == branch:
+            return branch
+    msg = f"{name}: 한글 지지 한 글자(자~해)가 아닙니다 (받은 값 {value!r})"
+    raise InvalidInputError(msg)
+
+
+def require_gender(value: object, name: str = "gender") -> Gender:
+    """``"male"`` 또는 ``"female"``."""
+    for gender in GENDERS:
+        if isinstance(value, str) and value == gender:
+            return gender
+    msg = f"{name}: 지원하는 값은 {GENDERS!r} 입니다 (받은 값 {value!r})"
+    raise InvalidInputError(msg)
+
+
+def require_day_boundary(value: object, name: str = "day_boundary") -> DayBoundary:
+    """``"midnight"``·``"jasi"``·``"splitJasi"`` 중 하나."""
+    for boundary in DAY_BOUNDARIES:
+        if isinstance(value, str) and value == boundary:
+            return boundary
+    msg = f"{name}: 지원하는 값은 {DAY_BOUNDARIES!r} 입니다 (받은 값 {value!r})"
+    raise InvalidInputError(msg)
+
+
+def require_aware_datetime(value: object, name: str) -> datetime:
+    """시간대 정보가 있는 ``datetime`` 인지 확인합니다. naive 는 어느 시각인지 몰라 ``TypeError``."""
+    if not isinstance(value, datetime):
+        msg = f"{name}: datetime 이 와야 하는데 {_show(value)} 이(가) 왔습니다"
+        raise TypeError(msg)
+    if value.utcoffset() is None:
+        msg = f"{name}: naive datetime 은 어느 시간대인지 알 수 없습니다 — tzinfo 를 붙여 주세요 ({value!r})"
+        raise TypeError(msg)
+    return value

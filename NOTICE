@@ -1,0 +1,33 @@
+pysaju
+Copyright 2026 devgyurak
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-party data
+----------------
+
+Lunar calendar data for lunar years 1391-2050 (src/pysaju/lunar/_table.py; the
+raw data fetched by scripts/fetch_kasi.py is not included in this repository)
+was obtained from the lunisolar calendar service of
+the Korea Astronomy and Space Science Institute
+(KASI, 한국천문연구원; "한국천문연구원_음양력 정보", https://astro.kasi.re.kr/).
+
+Solar term instants for 1800-2300 (src/pysaju/astro/_terms_table.py) were
+computed with the VSOP87D planetary theory (Bretagnon & Francou, 1988), using
+the Earth series file distributed by IMCCE (data/vsop87/VSOP87D.ear), with the
+IAU 2000 precession-rate correction given in the IERS Conventions (2010).
+
+Tests can optionally compare solar term instants against the "24기" tables of
+the Korean Astronomical Almanac (역서) published annually by KASI. That data is
+fetched locally by scripts/fetch_kasi_almanac.py and is not included in this
+repository or in the distributed package.
+
+Observed Delta T for 1962 onward (src/pysaju/astro/_delta_t_table.py,
+data/delta_t/) is derived from the IERS Earth Orientation Parameters (EOP C04,
+IERS Earth Orientation Centre, Paris Observatory) and the IERS leap second
+table, and from the Delta T data of the U.S. Naval Observatory. The monthly USNO
+file kept in data/delta_t/usno_deltat.data is used only for verification and is
+not part of the distributed package.
+
+Korean civil time history (src/pysaju/solar_time/_kst_table.py) is derived from
+the IANA Time Zone Database (Asia/Seoul), which is in the public domain.

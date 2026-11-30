@@ -1,0 +1,17 @@
+name: 사용법 질문
+description: API 사용법이나 옵션 선택(자시 관법, 진태양시 등)이 헷갈릴 때
+title: "[질문] "
+labels: ["question"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: 질문
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: 해 본 것
+      description: 실행한 코드와 결과가 있으면 붙여 주세요.
+      render: python

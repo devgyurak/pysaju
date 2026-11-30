@@ -1,0 +1,281 @@
+"""독립 구현 ``lunar_python`` 과의 교차검증.
+
+표본은 **절대 순간** 으로 뽑습니다. pysaju 에는 그 순간 한국 시계가 가리킨 벽시계(IANA tz database
+기준 — 서머타임·옛 표준시 포함)를 넘기고, ``lunar_python`` 에는 연주·월주용으로 같은 순간의 UTC+8
+벽시계(중국 표준시 기준 절기), 일주·시주용으로 그 시대 한국 표준시(벽시계에서 서머타임 한 시간만 뺀 것)를
+넘깁니다.
+23시대(관법에 따라 갈림)와 절입 앞뒤 10분은 비교에서 뺍니다.
+"""
+
+from __future__ import annotations
+
+import bisect
+import statistics
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, timedelta
+from functools import cache
+from zoneinfo import ZoneInfo
+
+import pytest
+from lunar_python import Solar
+
+from pysaju import calculate_four_pillars, solar_to_lunar
+from pysaju.astro import ephemeris
+from pysaju.astro.solar_terms import term_seconds
+from tests.vsop87 import full_series, requires_vsop87
+
+SAMPLES = 3_000
+STEP_SECONDS = 2_103_456_789  # 표본 간격 — 날짜·시각이 고르게 섞이도록 고른 큰 수
+START = datetime(1900, 1, 1, tzinfo=UTC)
+SPAN_SECONDS = int((datetime(2100, 1, 1, tzinfo=UTC) - START).total_seconds())
+BOUNDARY_EXCLUSION = 600
+TERM_YEARS = range(1800, 2301, 5)
+#: 우리 절입 시각은 분으로 반올림한 값(±30초)이라, 계산 자체의 차이 1분에 반올림 30초를 더한 한도
+TERM_TOLERANCE_SECONDS = 90
+#: 1900~2015년(ΔT 를 관측으로 아는 구간)의 한도 — 반올림 전 실측 최대 차이(세차 보정 전 9초, 뒤 2.5초)에 분 반올림 30초
+OBSERVED_ERA_TOLERANCE_SECONDS = 40
+#: 대운 시작 시점의 허용 차이(대운 나이로 일). ``lunar_python`` 은 시진(2시간) 단위로 세는데, 실제 2시간은
+#: 대운 나이로 10일이라 앞뒤로 두 시진까지 봅니다.
+LUCK_START_TOLERANCE_DAYS = 20
+SEOUL = ZoneInfo("Asia/Seoul")
+
+
+@dataclass(frozen=True, slots=True)
+class Sample:
+    wall: tuple[int, int, int, int, int]
+    """그 순간 한국 시계가 가리킨 벽시계(분까지)"""
+    instant: int
+    """벽시계를 다시 순간으로 바꾼 값 — 1908년 전 지방평균시처럼 초가 잘리면 원래 순간과 조금 다릅니다"""
+
+
+def _ymdhm(t: datetime) -> tuple[int, int, int, int, int]:
+    return t.year, t.month, t.day, t.hour, t.minute
+
+
+@cache
+def samples() -> tuple[Sample, ...]:
+    jeols = sorted(term_seconds(y, i) for y in range(1899, 2101) for i in range(0, 24, 2))
+    found = []
+    for k in range(SAMPLES):
+        seed = int(START.timestamp()) + (k * STEP_SECONDS) % SPAN_SECONDS
+        wall = datetime.fromtimestamp(seed, tz=SEOUL).replace(second=0, microsecond=0)
+        instant = int(wall.timestamp())  # fold=0: 서머타임이 끝나며 겹친 시각은 앞의 것
+        local = datetime.fromtimestamp(instant, tz=SEOUL)
+        standard = local - (local.dst() or timedelta(0))
+        i = bisect.bisect(jeols, instant)
+        if standard.hour == 23 or min(instant - jeols[i - 1], jeols[i] - instant) < BOUNDARY_EXCLUSION:
+            continue
+        found.append(Sample(_ymdhm(wall), instant))
+    return tuple(found)
+
+
+@cache
+def comparisons() -> tuple[tuple[Sample, tuple[str, str], tuple[str, str], tuple[str, str], tuple[str, str]], ...]:
+    rows = []
+    for s in samples():
+        ours = calculate_four_pillars(*s.wall)
+        china = datetime.fromtimestamp(s.instant, tz=UTC) + timedelta(hours=8)
+        local = datetime.fromtimestamp(s.instant, tz=SEOUL)
+        standard = local - (local.dst() or timedelta(0))  # 그 시대 표준시 — 서머타임만 걷어 냄
+        by_instant = Solar.fromYmdHms(*_ymdhm(china), 0).getLunar().getEightChar()
+        by_wall = Solar.fromYmdHms(*_ymdhm(standard), local.second).getLunar().getEightChar()
+        rows.append(
+            (
+                s,
+                (ours.year.hanja, ours.month.hanja),
+                (by_instant.getYear(), by_instant.getMonth()),
+                (ours.day.hanja, ours.hour.hanja),
+                (by_wall.getDay(), by_wall.getTime()),
+            )
+        )
+    return tuple(rows)
+
+
+@cache
+def their_terms() -> tuple[int, ...]:
+    instants = set()
+    for year in range(TERM_YEARS.start - 1, TERM_YEARS.stop + 1):
+        for s in Solar.fromYmd(year, 6, 1).getLunar().getJieQiTable().values():
+            local = datetime(
+                s.getYear(), s.getMonth(), s.getDay(), s.getHour(), s.getMinute(), s.getSecond(), tzinfo=UTC
+            )
+            instants.add(int((local - timedelta(hours=8)).timestamp()))
+    return tuple(sorted(instants))
+
+
+def _nearest_gap(instant: int) -> int:
+    terms = their_terms()
+    i = bisect.bisect(terms, instant)
+    return min(abs(instant - terms[i - 1]), abs(terms[min(i, len(terms) - 1)] - instant))
+
+
+def test_crossvalidation_has_enough_samples() -> None:
+    # when
+    count = len(samples())
+
+    # then
+    assert count > 2_500
+
+
+def test_year_and_month_pillars_agree() -> None:
+    # given
+    rows = comparisons()
+
+    # when
+    disagreements = [(s, ours, theirs) for s, ours, theirs, _, _ in rows if ours != theirs]
+
+    # then
+    assert len(disagreements) / len(rows) <= 0.02, disagreements[:3]
+
+
+def test_day_and_hour_pillars_never_disagree() -> None:
+    # given
+    rows = comparisons()
+
+    # when
+    disagreements = [(s, ours, theirs) for s, _, _, ours, theirs in rows if ours != theirs]
+
+    # then
+    assert disagreements == []
+
+
+@pytest.mark.parametrize("year", [TERM_YEARS.start, 1900, 2000, 2100, TERM_YEARS.stop - 1])
+def test_solar_terms_agree_within_a_minute(year: int) -> None:
+    # when
+    # 차이는 두 구현의 천문 모형(몇 초)과 미래 ΔT 외삽 방식의 차이, 그리고 우리 쪽 분 반올림에서 옵니다
+    gaps = [_nearest_gap(term_seconds(year, i)) for i in range(24)]
+
+    # then
+    assert max(gaps) <= TERM_TOLERANCE_SECONDS
+
+
+def test_solar_terms_agree_every_fifth_year() -> None:
+    # when
+    gaps = [_nearest_gap(term_seconds(year, i)) for year in TERM_YEARS for i in range(24)]
+
+    # then
+    assert (len(gaps), max(gaps) <= TERM_TOLERANCE_SECONDS) == (len(TERM_YEARS) * 24, True)
+
+
+def test_lunar_dates_mostly_agree_with_the_chinese_calendar() -> None:
+    # given
+    # 한국 음력은 동경 135°, 중국 음력은 동경 120° 기준이라 하루 어긋나는 달이 있습니다
+    days = [s.wall[:3] for s in samples() if s.wall[0] < 2100]
+
+    # when
+    agree = sum(
+        1
+        for y, m, d in days
+        if (ours := solar_to_lunar(y, m, d), theirs := Solar.fromYmd(y, m, d).getLunar())
+        and (ours.year, ours.month, ours.day, ours.is_leap_month)
+        == (theirs.getYear(), abs(theirs.getMonth()), theirs.getDay(), theirs.getMonth() < 0)
+    )
+
+    # then
+    assert agree / len(days) >= 0.95
+
+
+def test_solar_terms_agree_within_seconds_while_delta_t_is_observed() -> None:
+    # when
+    gaps = [_nearest_gap(term_seconds(year, i)) for year in range(1900, 2016, 5) for i in range(24)]
+
+    # then
+    assert max(gaps) <= OBSERVED_ERA_TOLERANCE_SECONDS
+
+
+@cache
+def luck_comparisons() -> tuple[tuple[Sample, str, bool, bool, tuple[str, ...], tuple[str, ...], int, int], ...]:
+    rows = []
+    for s in samples()[::3]:
+        china = datetime.fromtimestamp(s.instant, tz=UTC) + timedelta(hours=8)
+        eight_char = Solar.fromYmdHms(*_ymdhm(china), 0).getLunar().getEightChar()
+        for gender, code in (("male", 1), ("female", 0)):
+            ours = calculate_four_pillars(*s.wall, gender=gender).luck_pillars
+            assert ours is not None
+            yun = eight_char.getYun(code)
+            theirs = yun.getDaYun()[1:9]  # 0번은 대운이 들기 전 구간
+            rows.append(
+                (
+                    s,
+                    gender,
+                    ours.forward,
+                    yun.isForward(),
+                    tuple(p.pillar.hanja for p in ours.pillars[:8]),
+                    tuple(d.getGanZhi() for d in theirs),
+                    ours.start_years * 360 + ours.start_months * 30 + ours.start_days,
+                    yun.getStartYear() * 360 + yun.getStartMonth() * 30 + yun.getStartDay(),
+                )
+            )
+    return tuple(rows)
+
+
+def test_luck_direction_and_cycle_never_disagree() -> None:
+    # given
+    rows = luck_comparisons()
+
+    # when
+    disagreements = [(s, g) for s, g, f1, f2, p1, p2, _, _ in rows if (f1, p1) != (f2, p2)]
+
+    # then
+    assert (len(rows) > 1_500, disagreements) == (True, [])
+
+
+def test_luck_start_agrees_within_two_double_hours() -> None:
+    # given
+    rows = luck_comparisons()
+
+    # when
+    far = [
+        (s, g, ours, theirs)
+        for s, g, _, _, _, _, ours, theirs in rows
+        if abs(ours - theirs) > LUCK_START_TOLERANCE_DAYS
+    ]
+
+    # then
+    assert far == []
+
+
+#: 반올림 전 절입이 1900~2015년에 ``lunar_python`` 과 벌어져도 되는 최대 차이(초). 실측은 IAU 2000 세차율
+#: 보정이 있을 때 2.8초, 빠지면 8.6초, 부호가 뒤집히면 16.1초라 그 사이에 둡니다.
+RAW_OBSERVED_ERA_TOLERANCE_SECONDS = 6.0
+#: (1800~1819년 평균 차이) − (2000~2019년 평균 차이)의 한도(초). 세차율이 틀리면 J2000 에서 멀수록 차이가
+#: 기울어지므로 이 값이 가장 크게 움직이고, 모든 해에 같은 오프셋(ΔT 스냅샷 갱신 등)에는 둔감합니다.
+#: 실측은 보정이 있을 때 −2.2초, 빠지면 +12.4초, 부호가 뒤집히면 +27.0초입니다.
+PRECESSION_DRIFT_TOLERANCE_SECONDS = 6.0
+
+
+def _raw_term_seconds(year: int, index: int) -> float:
+    """전체 VSOP87D 로 푼, 분으로 반올림하기 전의 절입 순간(유닉스 초)."""
+    target = (285 + 15 * index) % 360
+    guess = date(year, 1, 5).toordinal() + 1721424.5 + index * 15.2184
+    rough = ephemeris.solve_sun_longitude(target, guess)
+    return ephemeris.unix_seconds_from_jd(ephemeris.solve_sun_longitude(target, rough, full_series()))
+
+
+def _signed_gap(instant: float) -> float:
+    """우리 절입 − 가장 가까운 ``lunar_python`` 절입(초)."""
+    terms = their_terms()
+    i = bisect.bisect(terms, instant)
+    return min((instant - t for t in terms[max(i - 1, 0) : i + 1]), key=abs)
+
+
+def _raw_gaps(years: range) -> list[float]:
+    return [_signed_gap(_raw_term_seconds(year, index)) for year in years for index in range(24)]
+
+
+@requires_vsop87
+def test_raw_solar_terms_agree_within_seconds_while_delta_t_is_observed() -> None:
+    # when
+    gaps = _raw_gaps(range(1900, 2016))
+
+    # then
+    assert max(map(abs, gaps)) <= RAW_OBSERVED_ERA_TOLERANCE_SECONDS
+
+
+@requires_vsop87
+def test_solar_term_difference_does_not_drift_away_from_j2000() -> None:
+    # when
+    drift = statistics.mean(_raw_gaps(range(1800, 1820))) - statistics.mean(_raw_gaps(range(2000, 2020)))
+
+    # then
+    assert abs(drift) <= PRECESSION_DRIFT_TOLERANCE_SECONDS

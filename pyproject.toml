@@ -1,0 +1,192 @@
+[build-system]
+requires = ["hatchling>=1.27", "hatch-vcs>=0.4"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pysaju"
+dynamic = ["version"]
+description = "사주팔자·음양력 변환·24절기·십신·대운·공망을 계산하는 의존성 없는 순수 파이썬 라이브러리"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "devgyurak" }]
+keywords = [
+  "saju",
+  "four-pillars",
+  "bazi",
+  "lunar-calendar",
+  "solar-terms",
+  "true-solar-time",
+  "korean",
+  "사주",
+  "만세력",
+  "절기",
+  "음력",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Natural Language :: Korean",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+  "Topic :: Scientific/Engineering :: Astronomy",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+  "Typing :: Typed",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/devgyurak/pysaju"
+Source = "https://github.com/devgyurak/pysaju"
+Issues = "https://github.com/devgyurak/pysaju/issues"
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3",
+  "pytest-cov>=6.0",
+  "ruff>=0.12",
+  "ty>=0.0.1a20",
+  "actionlint-py>=1.7",
+  "lunar_python>=1.4",
+  # Windows 에는 IANA 시간대 DB 가 없어 README 예제의 ZoneInfo("Asia/Seoul") 가 실패합니다.
+  "tzdata>=2024.1; sys_platform == 'win32'",
+  "pypdf>=7.2.0",
+]
+
+# ---------------------------------------------------------------- build
+
+[tool.hatch.version]
+source = "vcs"
+
+[tool.hatch.version.raw-options]
+# 태그가 하나도 없는 체크아웃(첫 릴리스 전, 얕은 클론)에서도 빌드가 되게 합니다.
+# 실제 버전은 언제나 git 태그에서 옵니다(AGENTS.md §7).
+fallback_version = "0.0.0"
+
+[tool.hatch.build.hooks.vcs]
+version-file = "src/pysaju/_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pysaju"]
+
+[tool.hatch.build.targets.sdist]
+# 에이전트 설정·문서·1차 자료(data/)·금지 토큰 출처 체크아웃이 배포물에 실리지 않게 허용 목록으로 둡니다.
+include = [
+  "/src/pysaju",
+  "/tests",
+  "/LICENSE",
+  "/NOTICE",
+  "/README.md",
+  "/pyproject.toml",
+]
+exclude = ["/tests/**/__pycache__"]
+
+# ---------------------------------------------------------------- lint
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+src = ["src", "tests", "scripts"]
+extend-exclude = [".upstream", "src/pysaju/_version.py"]
+
+[tool.ruff.lint]
+select = [
+  "E",    # pycodestyle
+  "W",
+  "F",    # pyflakes
+  "I",    # isort
+  "UP",   # pyupgrade
+  "B",    # bugbear
+  "A",    # 빌트인·표준 라이브러리 이름 가림 (A005 = calendar/time 서브패키지)
+  "C4",
+  "SIM",
+  "PT",
+  "N",
+  "RET",
+  "PIE",
+  "PL",
+  "TID",
+  "RUF",
+  "FA",   # from __future__ import annotations
+]
+ignore = [
+  # 한글·한자 문자열과 주석 때문에 끕니다 (모호한 유니코드 경고).
+  "RUF001",
+  "RUF002",
+  "RUF003",
+  # 천문 공식의 계수·ΔT 구간 경계 연도·테스트의 공표값은 출처의 숫자 그대로가 가장 읽기 쉽습니다.
+  "PLR2004",
+  # 생년월일시(연·월·일·시·분)를 받는 공개 API 와 구간별 다항식(ΔT)은 인자·분기·return 이 많은 게
+  # 자연스러운 모양입니다.
+  "PLR0911",
+  "PLR0912",
+  "PLR0913",
+  "PLR0915",
+]
+
+[tool.ruff.lint.isort]
+required-imports = ["from __future__ import annotations"]
+known-first-party = ["pysaju"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.per-file-ignores]
+# 생성물은 긴 문자열 리터럴이 한 줄에 들어갑니다.
+"src/pysaju/astro/_terms_table.py" = ["E501"]
+"src/pysaju/lunar/_table.py" = ["E501"]
+# 스크립트는 사람이 직접 돌리는 CLI 라 print 와 subprocess 를 씁니다.
+"scripts/**" = ["T201", "S603", "S607", "PLW1510"]
+# 파이썬 버전 가드(ensure_supported_python)가 다른 import 보다 먼저 돌아야 합니다.
+"src/pysaju/__init__.py" = ["E402"]
+
+[tool.ruff.format]
+quote-style = "double"
+# 생성물은 생성기가 쓴 배치 그대로 둡니다(포매터가 바꾸면 --check 가 깨짐).
+exclude = ["src/pysaju/astro/_terms_table.py", "src/pysaju/lunar/_table.py"]
+
+# ---------------------------------------------------------------- type
+
+[tool.ty.environment]
+python-version = "3.11"
+
+[tool.ty.src]
+include = ["src", "tests", "scripts"]
+exclude = [".upstream"]
+
+# ---------------------------------------------------------------- test
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+addopts = [
+  "-ra",
+  "--strict-markers",
+  "--strict-config",
+  "--import-mode=importlib",
+  "--cov=pysaju",
+  "--cov-branch",
+  "--cov-report=term-missing:skip-covered",
+  "--cov-fail-under=90",
+]
+xfail_strict = true
+
+[tool.coverage.run]
+source = ["pysaju"]
+branch = true
+omit = ["*/pysaju/_version.py"]
+
+[tool.coverage.report]
+exclude_also = [
+  "if TYPE_CHECKING:",
+  "raise NotImplementedError",
+  "@overload",
+]

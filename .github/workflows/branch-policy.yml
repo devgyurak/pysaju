@@ -1,0 +1,25 @@
+name: Branch policy
+
+# main 은 develop 에서 온 PR 만 받습니다. 룰셋으로는 소스 브랜치를 제한할 수 없어서,
+# 이 검사를 main 룰셋의 필수 상태 검사로 둡니다(.github/rulesets/main.json).
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  source-branch:
+    name: main accepts PRs from develop only
+    runs-on: ubuntu-latest
+    steps:
+      - name: head 브랜치 확인
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          if [ "$HEAD_REF" != "develop" ]; then
+            echo "::error::main 으로 가는 PR 은 develop 에서만 열 수 있습니다 (지금: '$HEAD_REF')."
+            exit 1
+          fi
+          echo "head 브랜치가 develop 입니다"

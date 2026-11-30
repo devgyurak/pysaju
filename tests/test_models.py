@@ -1,0 +1,159 @@
+"""결과 모델 — 불변성·파생 속성·공개 API."""
+
+from __future__ import annotations
+
+import dataclasses
+import importlib
+from datetime import UTC
+
+import pytest
+
+import pysaju
+from pysaju import (
+    DayTenGodPair,
+    ElementPair,
+    FourPillars,
+    LuckPillar,
+    LuckPillarInfo,
+    LunarDate,
+    Pillar,
+    SajuResult,
+    SolarDate,
+    SolarTerm,
+    TenGodChart,
+    TenGodPair,
+    TrueSolarTime,
+    YinYangPair,
+    calculate_four_pillars,
+    get_solar_term,
+)
+from pysaju.options import EarthlyBranch, HeavenlyStem
+
+MODELS = [
+    DayTenGodPair, ElementPair, FourPillars, LuckPillar, LuckPillarInfo, LunarDate, Pillar, SajuResult,
+    SolarDate, SolarTerm, TenGodChart, TenGodPair, TrueSolarTime, YinYangPair,
+]  # fmt: skip
+
+
+@pytest.mark.parametrize("model", MODELS, ids=lambda m: m.__name__)
+def test_models_are_frozen_slotted_dataclasses(model: type) -> None:
+    # when
+    params = vars(model)["__dataclass_params__"]
+
+    # then
+    assert (params.frozen, "__slots__" in vars(model)) == (True, True)
+
+
+@pytest.mark.parametrize("model", MODELS, ids=lambda m: m.__name__)
+def test_models_have_no_mutable_collection_fields(model: type) -> None:
+    # when
+    fields = vars(model)["__dataclass_fields__"].values()
+    mutable = [f.name for f in fields if any(t in str(f.type) for t in ("list", "dict", "set["))]
+
+    # then
+    assert mutable == []
+
+
+@pytest.mark.parametrize("field", ["day", "ten_gods", "luck_pillars"])
+def test_saju_result_cannot_be_modified(field: str) -> None:
+    # given
+    saju = calculate_four_pillars(2000, 1, 1, 0, 0, gender="male")
+
+    # when & then
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        setattr(saju, field, Pillar("갑", "자"))
+
+
+def test_returned_dicts_are_copies() -> None:
+    # given
+    saju = calculate_four_pillars(2000, 1, 1, 0, 0)
+
+    # when
+    saju.to_dict()["day"] = "갑자"
+
+    # then
+    assert saju.to_dict()["day"] == "무오"
+
+
+def test_luck_pillars_are_a_tuple() -> None:
+    # when
+    luck = calculate_four_pillars(2000, 1, 1, 0, 0, gender="male").luck_pillars
+
+    # then
+    assert luck is not None
+    assert isinstance(luck.pillars, tuple)
+
+
+@pytest.mark.parametrize(
+    ("stem", "branch", "hanja", "element", "yin_yang"),
+    [
+        ("갑", "자", "甲子", ("목", "수"), ("양", "양")),
+        ("을", "축", "乙丑", ("목", "토"), ("음", "음")),
+        ("무", "진", "戊辰", ("토", "토"), ("양", "양")),
+        ("신", "유", "辛酉", ("금", "금"), ("음", "음")),
+        ("계", "해", "癸亥", ("수", "수"), ("음", "음")),
+    ],
+)
+def test_pillar_derived_properties(
+    stem: HeavenlyStem, branch: EarthlyBranch, hanja: str, element: tuple[str, str], yin_yang: tuple[str, str]
+) -> None:
+    # when
+    p = Pillar(stem, branch)
+
+    # then
+    assert (p.korean, p.hanja, (p.element.stem, p.element.branch), (p.yin_yang.stem, p.yin_yang.branch)) == (
+        stem + branch,
+        hanja,
+        element,
+        yin_yang,
+    )
+
+
+def test_hanja_dict_pairs_korean_and_hanja() -> None:
+    # when
+    shown = calculate_four_pillars(2000, 1, 1, 0, 0).to_hanja_dict()["day"]
+
+    # then
+    assert shown == {"korean": "무오", "hanja": "戊午"}
+
+
+def test_true_solar_time_defaults() -> None:
+    # when
+    options = TrueSolarTime()
+
+    # then
+    assert (options.longitude, options.equation_of_time, options.historical_dst) == (127.5, True, True)
+
+
+def test_solar_term_date_is_utc_aware() -> None:
+    # when
+    term = get_solar_term(2024, 2)
+
+    # then
+    assert term.date.tzinfo is UTC
+
+
+def test_every_public_name_is_importable_and_unique() -> None:
+    # when
+    missing = [name for name in pysaju.__all__ if not hasattr(pysaju, name)]
+
+    # then
+    assert (missing, len(set(pysaju.__all__)) == len(pysaju.__all__)) == ([], True)
+
+
+def test_public_api_exposes_no_private_names() -> None:
+    # when
+    private = [name for name in pysaju.__all__ if name.startswith("_") and name != "__version__"]
+
+    # then
+    assert private == []
+
+
+@pytest.mark.parametrize("name", [n for n in pysaju.__all__ if callable(getattr(pysaju, n))])
+def test_public_callables_live_in_public_modules(name: str) -> None:
+    # when
+    module = getattr(pysaju, name).__module__
+
+    # then
+    assert importlib.import_module(module) is not None
+    assert not any(part.startswith("_") for part in module.split(".")[1:])

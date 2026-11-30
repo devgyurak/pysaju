@@ -1,0 +1,448 @@
+# API 레퍼런스
+
+pysaju 가 공개하는 이름 전부입니다. 처음이라면 [README](../README.md)의 빠른 시작과
+[사주 계산](four-pillars.md) 안내부터 보세요.
+
+모든 이름은 패키지 최상위에서 가져옵니다 — `from pysaju import calculate_four_pillars`. 하위 모듈
+경로는 공개 API 가 아니므로 직접 import 하지 마세요.
+
+이 문서는 `tests/test_docs.py` 가 코드와 대조합니다. 공개 이름·함수 시그니처·모델의 필드가
+어긋나면 테스트가 실패하므로, 코드를 바꿨다면 여기도 함께 고쳐야 합니다.
+
+- [사주](#사주) · [십신 · 공망 · 대운](#십신--공망--대운) · [오행 · 음양](#오행--음양)
+- [양력 · 음력](#양력--음력) · [24절기 · 태양](#24절기--태양)
+- [모델](#모델) · [옵션과 타입 별칭](#옵션과-타입-별칭) · [상수](#상수) · [예외](#예외)
+
+---
+
+## 사주
+
+### `calculate_four_pillars`
+
+```py
+calculate_four_pillars(
+    year: int,
+    month: int,
+    day: int,
+    hour: int,
+    minute: int,
+    *,
+    lunar: bool = False,
+    leap_month: bool = False,
+    true_solar_time: TrueSolarTime | None = None,
+    day_boundary: DayBoundary = "midnight",
+    gender: Gender | None = None,
+) -> SajuResult
+```
+
+생년월일시로 사주팔자를 계산합니다. 안내: [사주 계산](four-pillars.md).
+
+| 인자 | 설명 |
+| --- | --- |
+| `year` · `month` · `day` | 출생 날짜. 양력은 1800~2300년, 음력은 1800~2100년 |
+| `hour` · `minute` | 한국에서 기록된 출생 시각(0~23, 0~59) |
+| `lunar` | `True` 면 날짜를 음력으로 읽습니다 |
+| `leap_month` | 음력 윤달이면 `True` |
+| `true_solar_time` | [`TrueSolarTime`](#truesolartime) 을 주면 일주·시주를 출생지 진태양시로 판정합니다. `None` 이면 입력 시각을 그때 한국 시계의 규칙(서머타임·옛 표준시)으로 읽어 절입과 비교하고, 일주·시주는 그 시대의 표준시(서머타임 한 시간만 뺀 시계)로 판정합니다 |
+| `day_boundary` | 23시대 출생의 날짜 기준. [`DayBoundary` 값](#dayboundary-값) 참조 |
+| `gender` | `"male"`·`"female"` 을 주면 대운도 계산합니다 |
+
+| | |
+| --- | --- |
+| 반환 | [`SajuResult`](#sajuresult) |
+| 예외 | 값이 범위를 벗어나거나 없는 날짜·윤달이면 [`InvalidInputError`](#invalidinputerror), 타입이 틀리면 `TypeError` |
+
+### `four_pillars_to_string`
+
+```py
+four_pillars_to_string(pillars: FourPillars) -> str
+```
+
+네 기둥을 `"정묘연주, 계묘월주, 병진일주, 임진시주"` 형식의 문자열로 만듭니다. `str(pillars)` 와
+같습니다.
+
+---
+
+## 십신 · 공망 · 대운
+
+### `get_ten_god`
+
+```py
+get_ten_god(day_master: str, target: str) -> TenGod
+```
+
+일간 `day_master` 에서 본 천간 `target` 의 십신. 한글 천간(갑~계)이 아니면 `InvalidInputError`.
+
+### `get_branch_ten_god`
+
+```py
+get_branch_ten_god(day_master: str, branch: str) -> TenGod
+```
+
+일간 `day_master` 에서 본 지지 `branch` 의 십신. 지장간의 본기로 계산합니다.
+
+### `get_ten_god_chart`
+
+```py
+get_ten_god_chart(pillars: FourPillars) -> TenGodChart
+```
+
+사주 여덟 글자의 십신을 [`TenGodChart`](#tengodchart) 로 돌려줍니다. 일간 자리는 `"일간"` 입니다.
+
+### `get_void_branches`
+
+```py
+get_void_branches(day_stem: str, day_branch: str) -> tuple[EarthlyBranch, EarthlyBranch]
+```
+
+일주(일간·일지) 기준 공망 지지 두 개. 일주가 속한 순(旬)에서 짝을 이루지 못하고 남는 두
+지지입니다. 60갑자에 없는 조합(갑축 등)은 `InvalidInputError`.
+
+### `get_luck_pillars`
+
+```py
+get_luck_pillars(
+    *,
+    moment: datetime,
+    month_pillar: Pillar,
+    year_stem_index: int,
+    gender: str,
+    count: int = 10,
+) -> LuckPillarInfo
+```
+
+대운을 계산합니다. 보통은 `calculate_four_pillars` 에 `gender` 를 넘겨 받는 편이 간단합니다.
+
+| 인자 | 설명 |
+| --- | --- |
+| `moment` | 출생의 절대 순간. 시간대가 붙은 `datetime` 이어야 합니다 |
+| `month_pillar` | 월주 |
+| `year_stem_index` | 연간의 인덱스(갑=0 … 계=9) |
+| `gender` | `"male"` 또는 `"female"` |
+| `count` | 만들 대운 개수(1~120) |
+
+---
+
+## 오행 · 음양
+
+```py
+get_heavenly_stem_element(stem: str) -> FiveElement
+get_earthly_branch_element(branch: str) -> FiveElement
+get_heavenly_stem_yin_yang(stem: str) -> YinYang
+get_earthly_branch_yin_yang(branch: str) -> YinYang
+```
+
+| 함수 | 반환 |
+| --- | --- |
+| `get_heavenly_stem_element` | 천간의 오행 |
+| `get_earthly_branch_element` | 지지의 오행 |
+| `get_heavenly_stem_yin_yang` | 천간의 음양 — 천간 순서에서 홀수 번째(갑·병·무·경·임)가 양 |
+| `get_earthly_branch_yin_yang` | 지지의 음양 — 지지 순서에서 홀수 번째(자·인·진·오·신·술)가 양 |
+
+---
+
+## 양력 · 음력
+
+안내: [양력·음력과 24절기](calendar.md#양력과-음력).
+
+### `solar_to_lunar`
+
+```py
+solar_to_lunar(year: int, month: int, day: int) -> LunarDate
+```
+
+양력 날짜를 음력으로 바꿉니다. 범위 밖이거나 없는 날짜면 `InvalidInputError`.
+
+### `lunar_to_solar`
+
+```py
+lunar_to_solar(year: int, month: int, day: int, leap_month: bool = False) -> SolarDate
+```
+
+음력 날짜를 양력으로 바꿉니다. 윤달이면 `leap_month=True`. 음력 1391~2100년을 받고, 그해에 없는
+윤달이나 그달에 없는 날이면 `InvalidInputError`.
+
+### `is_valid_solar_date`
+
+```py
+is_valid_solar_date(year: object, month: object, day: object) -> bool
+```
+
+1~9999년 사이에 실제로 있는 양력(그레고리력) 날짜인지 돌려줍니다. 예외를 내지 않으며, 정수가 아닌 인자(`bool`, `2024.0` 같은
+`float` 포함)는 `False` 입니다.
+
+---
+
+## 24절기 · 태양
+
+안내: [양력·음력과 24절기](calendar.md#24절기).
+
+### `get_solar_term`
+
+```py
+get_solar_term(year: int, index: int) -> SolarTerm
+```
+
+`year` 년의 `index` 번 절기(0 = 소한 … 23 = 동지). `year` 는 1~9999, `index` 는 0~23. 1800~2300년은
+미리 계산한 표를 읽고, 그 밖은 그 자리에서 계산합니다([정확도](accuracy.md#절입-시각)).
+
+### `get_solar_terms_of_year`
+
+```py
+get_solar_terms_of_year(year: int) -> tuple[SolarTerm, ...]
+```
+
+`year` 년의 24절기 전부(소한부터 동지까지 시간순).
+
+### `apparent_solar_longitude`
+
+```py
+apparent_solar_longitude(moment: datetime) -> float
+```
+
+`moment` 순간의 태양 겉보기 황경(도, 0 이상 360 미만). 시간대가 없는 `datetime` 은 `TypeError`.
+
+### `equation_of_time_minutes`
+
+```py
+equation_of_time_minutes(moment: datetime) -> float
+```
+
+`moment` 순간의 균시차(분). 양수면 해시계가 평균 시계보다 앞섭니다. 시간대가 없는 `datetime` 은
+`TypeError`.
+
+---
+
+## 모델
+
+전부 `frozen` 데이터클래스입니다. 만든 뒤에는 필드를 바꿀 수 없고, 컬렉션 필드는 `tuple` 입니다.
+
+### `SajuResult`
+
+`calculate_four_pillars` 의 결과. [`FourPillars`](#fourpillars) 를 상속하므로 그 속성과 메서드를
+그대로 씁니다.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `year` · `month` · `day` · `hour` | [`Pillar`](#pillar) | 연주·월주·일주·시주 |
+| `ten_gods` | [`TenGodChart`](#tengodchart) | 일간 기준 십신 차트 |
+| `void_branches` | `tuple[EarthlyBranch, EarthlyBranch]` | 일주 기준 공망 지지 두 개 |
+| `luck_pillars` | [`LuckPillarInfo`](#luckpillarinfo) `\| None` | 대운. `gender` 를 줬을 때만 있습니다 |
+
+### `FourPillars`
+
+네 기둥. `str()` 은 `"정묘연주, 계묘월주, 병진일주, 임진시주"` 형식입니다.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `year` · `month` · `day` · `hour` | [`Pillar`](#pillar) | 연주·월주·일주·시주 |
+
+| 속성 · 메서드 | 반환 | 설명 |
+| --- | --- | --- |
+| `pillars` | `tuple[Pillar, Pillar, Pillar, Pillar]` | 연·월·일·시 순서의 튜플 |
+| `to_dict()` | `dict[str, str]` | `{"year": "정묘", "month": "계묘", …}` |
+| `to_hanja_dict()` | `dict[str, dict[str, str]]` | `{"year": {"korean": "정묘", "hanja": "丁卯"}, …}` |
+| `to_hanja_string()` | `str` | `"丁卯年柱, 癸卯月柱, 丙辰日柱, 壬辰時柱"` 형식 |
+
+### `Pillar`
+
+천간 하나와 지지 하나로 된 기둥. `str()` 은 한글 두 글자입니다.
+
+```py
+Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
+```
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `heavenly_stem` | `HeavenlyStem` | 천간(갑~계) |
+| `earthly_branch` | `EarthlyBranch` | 지지(자~해) |
+
+| 속성 | 반환 | 설명 |
+| --- | --- | --- |
+| `korean` | `str` | 한글 두 글자(`"병진"`) |
+| `hanja` | `str` | 한자 두 글자(`"丙辰"`) |
+| `element` | [`ElementPair`](#elementpair) | 천간·지지의 오행 |
+| `yin_yang` | [`YinYangPair`](#yinyangpair) | 천간·지지의 음양 |
+| `stem_index` | `int` | 천간 인덱스(갑=0 … 계=9) |
+| `branch_index` | `int` | 지지 인덱스(자=0 … 해=11) |
+
+천간·지지가 각각 유효한지만 검사합니다. 갑축처럼 60갑자에 없는 조합도 만들 수는 있고, 60갑자
+인덱스가 필요한 계산(공망·대운)에서 `InvalidInputError` 가 납니다.
+
+### `ElementPair`
+
+한 기둥의 오행.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `stem` | `FiveElement` | 천간 쪽 |
+| `branch` | `FiveElement` | 지지 쪽 |
+
+### `YinYangPair`
+
+한 기둥의 음양.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `stem` | `YinYang` | 천간 쪽 |
+| `branch` | `YinYang` | 지지 쪽 |
+
+### `TenGodChart`
+
+사주 여덟 글자의 십신.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `year` · `month` · `hour` | [`TenGodPair`](#tengodpair) | 연주·월주·시주의 십신 |
+| `day` | [`DayTenGodPair`](#daytengodpair) | 일주의 십신 |
+
+### `TenGodPair`
+
+한 기둥의 십신.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `stem` | `TenGod` | 천간 쪽 |
+| `branch` | `TenGod` | 지지 쪽 |
+
+### `DayTenGodPair`
+
+일주의 십신. 일간은 기준 자신이므로 `stem` 이 언제나 `"일간"` 입니다.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `stem` | `"일간"` | 언제나 `"일간"` |
+| `branch` | `TenGod` | 일지의 십신 |
+
+### `LuckPillarInfo`
+
+대운 전체. 안내: [대운](four-pillars.md#대운).
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `forward` | `bool` | 순행이면 `True`, 역행이면 `False` |
+| `start_age` | `int` | 대운수 — 첫 대운이 드는 나이(반올림) |
+| `start_years` · `start_months` · `start_days` | `int` | 반올림하기 전의 대운수를 연·월·일로 푼 값 |
+| `pillars` | `tuple[LuckPillar, ...]` | 대운 목록 |
+
+### `LuckPillar`
+
+대운 한 칸.
+
+| 필드 · 속성 | 타입 | 설명 |
+| --- | --- | --- |
+| `age` | `int` | 이 대운이 시작하는 나이 |
+| `pillar` | [`Pillar`](#pillar) | 간지 |
+| `korean` | `str` | 간지의 한글 표기(`"임인"`) |
+
+### `SolarDate`
+
+양력(그레고리력) 날짜.
+
+| 필드 | 타입 |
+| --- | --- |
+| `year` · `month` · `day` | `int` |
+
+### `LunarDate`
+
+음력 날짜.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `year` · `month` · `day` | `int` | |
+| `is_leap_month` | `bool` | 윤달이면 `True` |
+
+### `SolarTerm`
+
+절기 하나의 절입 순간.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `index` | `int` | 절기 번호(0 = 소한 … 23 = 동지) |
+| `name` | `str` | 한글 이름 |
+| `hanja` | `str` | 한자 이름 |
+| `date` | `datetime` | 절입 순간. UTC 기준이고 시간대가 붙어 있습니다 |
+
+### `TrueSolarTime`
+
+진태양시 보정 설정. 안내: [진태양시](true-solar-time.md).
+
+```py
+TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historical_dst: bool = True)
+```
+
+| 필드 | 타입 | 기본값 | 설명 |
+| --- | --- | --- | --- |
+| `longitude` | `float` | `127.5` | 출생지 경도(동경 +, 서경 −, −180~180) |
+| `equation_of_time` | `bool` | `True` | 균시차를 반영할지 |
+| `historical_dst` | `bool` | `True` | 입력 시각을 그때 한국 시계의 규칙(1908년 전 지방평균시, UTC+8:30, 서머타임)으로 읽을지. 끄면 언제나 UTC+9 로 읽습니다 |
+
+---
+
+## 옵션과 타입 별칭
+
+선택지는 `Enum` 이 아니라 문자열입니다. 문자열을 그대로 써도 되고 상수를 써도 됩니다.
+
+### `DayBoundary` 값
+
+| 상수 | 값 | 뜻 |
+| --- | --- | --- |
+| `MIDNIGHT` | `"midnight"` | 날짜를 자정에 바꿉니다(기본) |
+| `JASI` | `"jasi"` | 23시부터 다음 날로 봅니다 |
+| `SPLIT_JASI` | `"splitJasi"` | 일주는 그날로 두고 시주의 천간만 다음 날 일간에서 셉니다 |
+
+### `Gender` 값
+
+| 상수 | 값 |
+| --- | --- |
+| `MALE` | `"male"` |
+| `FEMALE` | `"female"` |
+
+### 타입 별칭
+
+타입 힌트에 쓰는 `Literal` 별칭입니다.
+
+| 별칭 | 값 |
+| --- | --- |
+| `DayBoundary` | `"midnight"` · `"jasi"` · `"splitJasi"` |
+| `Gender` | `"male"` · `"female"` |
+| `HeavenlyStem` | `"갑"` … `"계"` |
+| `EarthlyBranch` | `"자"` … `"해"` |
+| `FiveElement` | `"목"` · `"화"` · `"토"` · `"금"` · `"수"` |
+| `YinYang` | `"양"` · `"음"` |
+| `TenGod` | `"비견"` · `"겁재"` · `"식신"` · `"상관"` · `"편재"` · `"정재"` · `"편관"` · `"정관"` · `"편인"` · `"정인"` |
+
+---
+
+## 상수
+
+| 이름 | 값 |
+| --- | --- |
+| `HEAVENLY_STEMS` | `("갑", "을", "병", "정", "무", "기", "경", "신", "임", "계")` |
+| `HEAVENLY_STEMS_HANJA` | `("甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸")` |
+| `EARTHLY_BRANCHES` | `("자", "축", "인", "묘", "진", "사", "오", "미", "신", "유", "술", "해")` |
+| `EARTHLY_BRANCHES_HANJA` | `("子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥")` |
+| `FIVE_ELEMENTS` | `("목", "화", "토", "금", "수")` |
+| `YIN_YANG` | `("양", "음")` |
+| `TEN_GOD_HANJA` | 십신 한글 → 한자 매핑(읽기 전용). `TEN_GOD_HANJA["편관"]` → `"偏官"` |
+| `SOLAR_TERM_NAMES` | 24절기 한글 이름. 번호 순서(`"소한"` … `"동지"`) |
+| `SOLAR_TERM_NAMES_HANJA` | 24절기 한자 이름. 번호 순서(`"小寒"` … `"冬至"`) |
+| `LUNAR_MIN_YEAR` · `LUNAR_MAX_YEAR` | 음력 변환이 되는 양 끝 연도. `1391` · `2100` |
+| `DEFAULT_LONGITUDE` | `TrueSolarTime` 의 기본 경도. `127.5` |
+| `__version__` | 설치된 패키지 버전 문자열 |
+
+---
+
+## 예외
+
+### `PysajuError`
+
+pysaju 가 내는 모든 예외의 기반 클래스.
+
+### `InvalidInputError`
+
+입력 값이 지원 범위를 벗어났거나 존재하지 않는 날짜·간지일 때. `PysajuError` 와 `ValueError` 를 함께
+상속하므로 `except ValueError` 로도 잡힙니다.
+
+타입 자체가 틀린 입력(정수 자리에 문자열·`float`·`bool`, 시간대 없는 `datetime`)은 이 예외가 아니라
+내장 `TypeError` 입니다.
