@@ -184,6 +184,9 @@ constants.py · options.py · exceptions.py · _compat.py
 - **시각**: 공개 경계는 시간대가 붙은 `datetime`(naive 는 `TypeError`). 내부는 UTC 초(정수)와
   율리우스일(소수)을 쓰고, 날짜는 율리우스 적일(`date.toordinal() + 1721425`)로 셉니다.
 - **텍스트 파일 I/O 는 `encoding="utf-8"` 명시** — `tests/test_style.py` 가 AST 로 강제.
+- **유닉스 초 → `datetime` 에 `fromtimestamp` 를 쓰지 않습니다.** 윈도우는 1970년 이전(음수)에서 `OSError` 를
+  냅니다. 기준 시각 + `timedelta` 로 만드세요(테스트는 `tests/clock.py` 의 `from_unix`). `tests/test_style.py` 가 강제.
+- **줄바꿈은 LF** — `.gitattributes` 가 모든 플랫폼에서 LF 로 체크아웃시킵니다(LICENSE·생성물 체크섬이 윈도우에서도 같도록).
 - **주석은 "무엇"이 아니라 "왜".** 천문 상수·관례(자시 시작, 반올림 방향)를 고른 이유를 남기세요.
 - **문서화 문자열은 한국어**, 코드 식별자는 영어.
 - 설정은 `pyproject.toml` 안에만. 줄 길이 120, 포매터가 결정. `ruff format` →
@@ -262,6 +265,10 @@ def test_every_kasi_month_start_converts_to_lunar_first_day() -> None:
   숫자를 적지 마세요. 계산 값이 바뀌는 수정(생성물 변경 포함)은 **minor** 이상입니다.
 - PyPI 업로드는 되돌릴 수 없습니다(같은 버전 번호는 삭제 후에도 재사용 불가). 그래서 첫
   공개 전에 반드시 TestPyPI 리허설을 거칩니다.
+- **Site** (`.github/workflows/site.yml`) — `site/`·`README.md`·`docs/`·`assets/` 가 바뀌면 사이트를 빌드하고
+  내부 링크·앵커를 검사합니다(경로 필터라 필수 체크 아님). 배포는 Cloudflare Workers Builds 가 하므로 저장소에
+  자격 증명이 없습니다. 사이트 페이지는 `README.md`·`docs/` 에서 만들어지니 `site/` 에서 고치지 마세요. 절차는
+  `docs/site.md`.
 - 워크플로를 고쳤으면 `uv run actionlint .github/workflows/*.yml`.
 
 ---

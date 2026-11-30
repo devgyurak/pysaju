@@ -25,7 +25,7 @@ git diff --name-only develop...HEAD              # 브랜치 전체(PR 직전)
 | --- | --- |
 | **공개 API** — `__init__.py` 의 `__all__`, 공개 함수 시그니처, 모델 필드·프로퍼티, 예외 | `docs/reference.md`, `README.md` 기능 표·예제, 해당 안내 문서(`docs/four-pillars.md`·`calendar.md`·`true-solar-time.md`), 다음 릴리스 노트 |
 | **옵션·상수** — `options.py`, `constants.py` | `docs/reference.md`, 그 옵션을 설명하는 안내 문서의 표(예: `day_boundary` → `four-pillars.md`), `README.md` 예제 |
-| **계산 값** — `astro/`·`lunar/`·`solar_time/`·`pillars.py`·`features/`, 생성기, 생성물 | `docs/accuracy.md` 의 수치(재측정 — §3), `docs/calendar.md` 의 2025년 절기 표, 예제의 출력 주석(README·`docs/`), 생성물 머리말(생성기 문구), `AGENTS.md` §4 의 숫자(반올림 여유·불확실한 달), `audit-accuracy` 스킬의 "지금 ○ ms", 허용치 근거를 적은 테스트 주석의 실측값, 다음 릴리스 노트의 "계산 값 변화" |
+| **계산 값** — `astro/`·`lunar/`·`solar_time/`·`pillars.py`·`features/`, 생성기, 생성물 | `docs/accuracy.md` 의 수치(재측정 — §3), `docs/calendar.md` 의 2025년 절기 표, 예제의 출력 주석(README·`docs/`·사이트 랜딩 `site/src/content/docs/index.mdx`), 사이트 첫 화면의 명식 카드(`site/src/components/Hero.astro`), 생성물 머리말(생성기 문구), `AGENTS.md` §4 의 숫자(반올림 여유·불확실한 달), `audit-accuracy` 스킬의 "지금 ○ ms", 허용치 근거를 적은 테스트 주석의 실측값, 다음 릴리스 노트의 "계산 값 변화" |
 | **천문 공식·상수·시간 척도** | 해당 독스트링의 출처(장·식·절), `docs/accuracy.md` 요소 표, `AGENTS.md` 머리말의 근거 목록과 §1 의 "적어도 되는 이름", `CONTRIBUTING.md` 의 근거 목록, 새 자료라면 `NOTICE` |
 | **생성물 추가·삭제·이름 변경** | `AGENTS.md` §3 계층도·§4.1 표, `CONTRIBUTING.md` 생성물 목록, `commit`·`audit-accuracy`·`audit-architecture` 스킬의 생성물 목록, `tests/test_tables.py` 의 `GENERATED`, `.agents/README.md`(구조가 바뀌면) |
 | **1차 자료·스냅샷** — `data/`, `scripts/fetch_*.py` | `NOTICE`, `AGENTS.md` §2 명령·§4.1, `CLAUDE.md` 도구 사용, `CONTRIBUTING.md`, `docs/accuracy.md` 출처, `.gitignore` 주석(커밋 여부), 다음 릴리스 노트(ΔT 스냅샷 날짜·불확실한 달) |
@@ -34,7 +34,8 @@ git diff --name-only develop...HEAD              # 브랜치 전체(PR 직전)
 | **파이썬 버전·의존성** | `pyproject.toml`(`requires-python`·classifier·dependency-groups), `_compat.MIN_PYTHON`, CI 매트릭스, `README.md` 설치, `AGENTS.md` §5 |
 | **워크플로·브랜치·룰셋** — `.github/` | `AGENTS.md` §7, `commit`·`release` 스킬, `CONTRIBUTING.md` |
 | **스킬·서브에이전트 추가·이름 변경** | `CLAUDE.md` 목록, `.agents/README.md` 지도, 그 스킬을 부르는 다른 스킬 |
-| **`docs/` 문서 추가·이름 변경·앵커 변경** | `docs/README.md` 문서 지도, `README.md` 문서 표, 그 앵커로 링크한 문서, `.agents/README.md` |
+| **`docs/` 문서 추가·이름 변경·앵커 변경** | `docs/README.md` 문서 지도, `README.md` 문서 표, 그 앵커로 링크한 문서, `.agents/README.md`, 사이트에 싣는 문서라면 `site/scripts/sync-docs.mjs` 의 `PAGES`·`site/astro.config.mjs` 의 `sidebar`·`docs/site.md` 의 경로 표 (`cd site && npm run build` 가 링크·앵커를 검사) |
+| **사이트** — `site/`, `.github/workflows/site.yml` | `docs/site.md`, `AGENTS.md` §7. 예제 사주 값이 바뀌면 `site/src/components/Hero.astro` 의 명식 카드와 `site/src/content/docs/index.mdx` 의 출력 주석 |
 | **라이선스·저작권·데이터 출처** | `LICENSE`·`NOTICE`, `pyproject.toml` `license-files`, `README.md` 라이선스 절 |
 | **훅** — `.claude/hooks/`, `.claude/settings.json` | `CLAUDE.md` 훅 절, `.agents/README.md` 지도, 이 스킬의 §6, 훅의 `TRIGGERS`·`DOCS` 목록이 이 표와 맞는지 |
 | **규범 자체** — `AGENTS.md` 의 규칙 | 그 규칙을 풀어 쓴 스킬·서브에이전트 래퍼·`CONTRIBUTING.md`·PR 템플릿, 그리고 **이 표** |

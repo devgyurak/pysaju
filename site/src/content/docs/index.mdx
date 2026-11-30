@@ -1,0 +1,97 @@
+---
+title: pysaju
+description: 생년월일시를 넣으면 사주팔자(四柱八字) 여덟 글자가 나옵니다. 음양력 변환·24절기 절입·십신·공망·대운·진태양시까지, 의존성 없이 표준 라이브러리만으로 계산하는 파이썬 라이브러리.
+template: splash
+head:
+  - tag: title
+    content: pysaju — 파이썬으로 사주팔자를 계산합니다
+  - tag: meta
+    attrs:
+      property: og:title
+      content: pysaju — 파이썬으로 사주팔자를 계산합니다
+  - tag: meta
+    attrs:
+      property: og:type
+      content: website
+editUrl: false
+hero:
+  title: 파이썬으로 사주팔자를 계산합니다.
+  tagline: 네 기둥(연주·월주·일주·시주)을 뽑고, 양력과 음력을 오가고, 24절기 절입 시각을 구합니다. 십신·공망·대운과 진태양시 보정도 들어 있습니다.
+  actions:
+    - text: 빠른 시작
+      link: overview/#빠른-시작
+    - text: 정확도와 데이터 출처
+      link: accuracy/
+    - text: GitHub
+      link: https://github.com/devgyurak/pysaju
+---
+
+import Chapter from "../../components/Chapter.astro";
+import Contents from "../../components/Contents.astro";
+import Rubric from "../../components/Rubric.astro";
+
+<Rubric han="用例">圖一 의 명식을 얻는 코드</Rubric>
+
+```python
+from pysaju import calculate_four_pillars
+
+saju = calculate_four_pillars(1987, 3, 8, 7, 40, gender="male")  # 한국에서 기록된 시각
+
+print(saju)  # 정묘연주, 계묘월주, 병진일주, 임진시주
+saju.ten_gods.month  # TenGodPair(stem='정관', branch='정인')
+saju.void_branches  # ('자', '축')
+[(p.age, p.korean) for p in saju.luck_pillars.pillars[:3]]  # [(1, '임인'), (11, '신축'), (21, '경자')]
+```
+
+<Rubric han="本文">무엇을 어떻게 계산하나</Rubric>
+
+<Chapter n="01" title="기둥은 절입에서 바뀝니다" figure="1800–2300" figureLabel="절입 시각을 미리 계산해 표로 넣어 둔 해. 어느 플랫폼에서나 같습니다" href="four-pillars/#기둥이-바뀌는-때" more="기둥이 바뀌는 때">
+  연주는 입춘에, 월주는 절입에 바뀝니다 — 양력 1월 1일도 설날도 아닙니다. 절입 시각은 VSOP87D 급수로 태양의
+  겉보기 황경을 구해 정하고, 사주는 그 시각을 표로 고정한 구간만 받습니다.
+</Chapter>
+
+<Chapter n="02" title="한국 음력" figure="8,162" figureLabel="하나하나 대조하는 KASI 자료의 음력 달" href="calendar/#양력과-음력" more="양력과 음력">
+  음력 1391년부터 2050년 11월까지는 한국천문연구원(KASI) 자료, 그 뒤 2100년 말까지는 천문 계산입니다.
+  천문 계산 규칙은 KASI 와 겹치는 1912년 이후 모든 달이 같음을 확인한 뒤에 이어 붙였습니다.
+</Chapter>
+
+<Chapter n="03" title="시계와 해시계는 다릅니다" figure="약 37분" figureLabel="3월 8일, 대구의 해시계가 표준시(동경 135°)보다 늦는 정도" href="true-solar-time/" more="진태양시">
+  동경 128.6° 인 대구에서 시계가 09:15 일 때 해시계는 08:38 무렵이라, 시계로는 사시(巳時)지만 해로는
+  진시(辰時)입니다. `TrueSolarTime` 을 주면 출생지의 경도와 균시차로 일주·시주를 다시 판정합니다. 옛 표준시와
+  서머타임(IANA tz database)은 켜지 않아도 언제나 반영됩니다.
+
+  <img class="pysaju-only-light" src="assets/true-solar-time-light.png" width="800" alt="표준 자오선 135° 에서 시계가 09:15 일 때, 동경 128.6° 인 대구의 해시계는 08:38 입니다. 경도 차 6.4° 가 25.6분, 균시차가 11.1분으로 합쳐서 약 37분 늦습니다." />
+  <img class="pysaju-only-dark" src="assets/true-solar-time-dark.png" width="800" alt="표준 자오선 135° 에서 시계가 09:15 일 때, 동경 128.6° 인 대구의 해시계는 08:38 입니다. 경도 차 6.4° 가 25.6분, 균시차가 11.1분으로 합쳐서 약 37분 늦습니다." />
+
+  ```python
+  calculate_four_pillars(1987, 3, 8, 9, 15)
+  # 정묘연주, 계묘월주, 병진일주, 계사시주   ← 시계로는 09:15, 사시
+
+  calculate_four_pillars(1987, 3, 8, 9, 15, true_solar_time=TrueSolarTime(longitude=128.6))
+  # 정묘연주, 계묘월주, 병진일주, 임진시주   ← 대구의 해시계로는 진시
+  ```
+</Chapter>
+
+<Chapter n="04" title="계산만, 표준 라이브러리만" figure="0" figureLabel="따라오는 런타임 의존성" href="reference/" more="API 레퍼런스">
+  결과는 전부 바꿀 수 없는 frozen 데이터클래스이고 타입 힌트(`py.typed`)가 붙어 있습니다. 풀이나 해석 문장은
+  만들지 않습니다 — 여덟 글자와 십신·공망·대운까지가 pysaju 의 몫입니다.
+</Chapter>
+
+<p class="pj-footnote">
+  ※ 절입 시각은 가장 가까운 분으로 반올림하지만, 정밀한 계산끼리도 몇 초씩 다릅니다. 절입 1분 안쪽에
+  태어났다면 연주나 월주가 자료마다 갈릴 수 있습니다. 어떤 자료로 계산하고 어디까지 믿을 수 있는지는
+  [정확도와 데이터 출처](accuracy/)에 있습니다.
+</p>
+
+<Rubric han="目次">문서</Rubric>
+
+<Contents
+  items={[
+    { title: "소개", description: "설치, 빠른 시작, 알아두면 좋은 것", href: "overview/" },
+    { title: "사주 계산", description: "결과 읽는 법, 음력 생일, 밤 11시 생, 십신·공망·대운, 입력 범위와 예외", href: "four-pillars/" },
+    { title: "진태양시", description: "출생지 경도·균시차·옛 표준시와 서머타임으로 일주·시주를 다시 판정하기", href: "true-solar-time/" },
+    { title: "양력·음력과 24절기", description: "날짜 변환, 절입 시각, 태양 황경과 균시차", href: "calendar/" },
+    { title: "API 레퍼런스", description: "공개된 함수·모델·상수·예외 전부", href: "reference/" },
+    { title: "정확도와 데이터 출처", description: "지원 범위, 계산에 쓰는 자료, 다른 구현과의 대조 결과", href: "accuracy/" },
+  ]}
+/>

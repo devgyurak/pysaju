@@ -1,0 +1,461 @@
+/* 역서(曆書) 편집형. 책 한 권처럼: 종이 바탕, 쪽빛 잉크, 가는 괘선. 카드와 둥근 틀은 쓰지 않습니다.
+   색은 저장소 assets/ 의 로고·명식 카드와 같습니다(assets/logo/README.md 의 색 표).
+     쪽빛  #1E3358 / #DCE6F7  — 잉크: 제목, 칸, 링크, 굵은 괘선
+     해    #F09A26 / #F7B24A  — 일간의 점 하나에만. 넓은 면·글자·링크·버튼에 쓰지 않습니다
+     바탕  #FBF9F4 / #0E1728  — 종이(어두운 테마는 "밤판")
+   글꼴은 셋 다 자체 호스팅이라 페이지를 열어도 제3자에게 요청이 가지 않습니다.
+     Pretendard — 제목·본문   ·   Noto Sans KR — Pretendard 에 없는 한자   ·   JetBrains Mono — 코드
+   한자도 고딕입니다. 명식 카드(assets/chart-*.png)와 같은 결이고, 명조는 너무 옛 책처럼 보였습니다. */
+
+:root {
+  --sl-font: "Pretendard Variable", Pretendard, "Noto Sans KR Variable", "Apple SD Gothic Neo", "Malgun Gothic",
+    system-ui, sans-serif;
+  /* 제목·한자·숫자. 본문과 같은 글꼴을 굵기와 자간으로만 나눕니다. */
+  --pj-display: var(--sl-font);
+  --sl-font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* 밤판 */
+  --pj-paper: #0e1728;
+  --pj-paper-2: #121d33;
+  --pj-rule: #263553;
+  --pj-ink: #dce6f7;
+  --pj-text: #c3cee3;
+  --pj-muted: #8fa0c2;
+  --pj-sun: #f7b24a;
+  --pj-on-ink: #0e1728;
+  --pj-on-sun: #0e1728;
+
+  --sl-color-white: #f3f6fc;
+  --sl-color-gray-1: #dce6f7;
+  --sl-color-gray-2: #c3cee3;
+  --sl-color-gray-3: #8fa0c2;
+  --sl-color-gray-4: #5b6c90;
+  --sl-color-gray-5: #263553;
+  --sl-color-gray-6: #121d33;
+  --sl-color-black: #0e1728;
+  --sl-color-accent-low: #1b2b4b;
+  --sl-color-accent: #8fa9dc;
+  --sl-color-accent-high: #dce6f7;
+}
+
+:root[data-theme="light"] {
+  /* 종이 */
+  --pj-paper: #fbf9f4;
+  --pj-paper-2: #f4f0e6;
+  --pj-rule: #e1d9c7;
+  --pj-ink: #1e3358;
+  --pj-text: #2b3245;
+  --pj-muted: #6e7791;
+  --pj-sun: #f09a26;
+  --pj-on-ink: #fbf9f4;
+  --pj-on-sun: #1e3358;
+
+  --sl-color-white: #0f1c35;
+  --sl-color-gray-1: #1e3358;
+  --sl-color-gray-2: #2b3245;
+  --sl-color-gray-3: #6e7791;
+  --sl-color-gray-4: #a0a7b8;
+  --sl-color-gray-5: #e1d9c7;
+  --sl-color-gray-6: #f4f0e6;
+  --sl-color-gray-7: #f8f5ee;
+  --sl-color-black: #fbf9f4;
+  --sl-color-accent-low: #e6edf9;
+  --sl-color-accent: #2e4a80;
+  --sl-color-accent-high: #1e3358;
+}
+
+/* Starlight 의 면과 선을 종이·괘선 하나로 모읍니다. */
+:root,
+:root[data-theme="light"] {
+  --sl-color-bg: var(--pj-paper);
+  --sl-color-bg-nav: var(--pj-paper);
+  --sl-color-bg-sidebar: var(--pj-paper);
+  --sl-color-bg-inline-code: var(--pj-paper-2);
+  --sl-color-hairline: var(--pj-rule);
+  --sl-color-hairline-light: var(--pj-rule);
+  --sl-color-hairline-shade: var(--pj-rule);
+  --sl-color-text: var(--pj-text);
+  --sl-color-text-accent: var(--pj-ink);
+  --sl-color-text-invert: var(--pj-on-ink);
+  --sl-text-h1: clamp(2rem, 4vw, 2.75rem);
+  --sl-text-h2: 1.6rem;
+  --sl-text-h3: 1.2rem;
+  --sl-line-height: 1.75;
+}
+body {
+  background: var(--pj-paper);
+  color: var(--pj-text);
+}
+::selection {
+  background: var(--pj-ink);
+  color: var(--pj-on-ink);
+}
+
+/* ---------------------------------------------------------------- 머리 */
+
+/* 로고는 가로 조합(1026×256). 로고 규정의 최소 폭 120px 보다 크게 둡니다. */
+.site-title img {
+  height: 1.6rem;
+  width: auto;
+}
+site-search button[data-open-modal] {
+  border-radius: 0;
+  border: 1px solid var(--pj-rule);
+  background: transparent;
+  color: var(--pj-muted);
+}
+site-search button[data-open-modal]:hover {
+  border-color: var(--pj-ink);
+  color: var(--pj-ink);
+}
+site-search kbd {
+  border-radius: 0;
+  background: transparent;
+  font-family: var(--sl-font-mono);
+}
+
+/* ---------------------------------------------------------------- 사이드바 */
+
+.sidebar-content .group-label .large,
+.sidebar-content summary .large {
+  font-family: var(--pj-display);
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--pj-ink);
+  letter-spacing: 0.02em;
+}
+.sidebar-content ul ul {
+  border-inline-start-color: var(--pj-rule);
+}
+.sidebar-content a {
+  border-radius: 0;
+  color: var(--pj-text);
+}
+.sidebar-content a:hover {
+  color: var(--pj-ink);
+}
+/* 지금 페이지: 덮어 칠하지 않고, 로고의 칸 하나를 앞에 세웁니다. */
+.sidebar-content a[aria-current="page"],
+.sidebar-content a[aria-current="page"]:hover,
+.sidebar-content a[aria-current="page"]:focus {
+  position: relative;
+  background: transparent;
+  color: var(--pj-ink);
+  font-weight: 700;
+}
+.sidebar-content a[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -0.95rem;
+  top: 50%;
+  width: 0.42rem;
+  height: 0.85rem;
+  border-radius: 0.12rem;
+  background: var(--pj-ink);
+  transform: translateY(-50%);
+}
+
+/* ---------------------------------------------------------------- 본문 */
+
+.sl-markdown-content,
+h1#_top {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.sl-markdown-content :is(p, li) {
+  text-wrap: pretty;
+}
+
+/* 제목: 굵고 촘촘하게. 장(h2)은 위에 잉크 괘선을 그어 책의 절처럼 끊습니다. */
+h1#_top,
+.sl-markdown-content :is(h1, h2):not(.not-content, :where(.not-content *)) {
+  font-family: var(--pj-display);
+  font-weight: 800;
+  color: var(--pj-ink);
+  letter-spacing: -0.03em;
+}
+h1#_top {
+  line-height: 1.3;
+}
+/* Starlight 는 h2 를 앵커 링크와 함께 감싸므로 괘선은 감싼 줄에 긋습니다(제목 글자 폭이 아니라 판면 폭). */
+.sl-markdown-content .sl-heading-wrapper.level-h2 {
+  margin-top: 3.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--pj-ink);
+}
+.sl-markdown-content h3 {
+  margin-top: 2.25rem;
+  font-weight: 700;
+  color: var(--pj-ink);
+  letter-spacing: -0.01em;
+}
+.sl-markdown-content :is(h2, h3) + * {
+  margin-top: 0.85rem;
+}
+
+.sl-markdown-content a:not(:where(.not-content *)) {
+  color: var(--pj-ink);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, var(--pj-ink) 35%, transparent);
+  text-underline-offset: 0.22em;
+}
+.sl-markdown-content a:not(:where(.not-content *)):hover {
+  text-decoration-color: var(--pj-ink);
+}
+.sl-markdown-content strong {
+  color: var(--pj-ink);
+}
+
+.sl-markdown-content code:not(:where(.not-content *, pre *)) {
+  border-radius: 0;
+  border: 1px solid var(--pj-rule);
+  background: var(--pj-paper-2);
+  padding: 0.08em 0.35em;
+  font-size: 0.86em;
+  color: var(--pj-ink);
+}
+
+/* 표: 머리 아래 잉크 괘선, 줄 사이는 가는 괘선. 줄무늬 없음. */
+.sl-markdown-content table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.925rem;
+}
+.sl-markdown-content :is(th, td) {
+  border: 0;
+  border-bottom: 1px solid var(--pj-rule);
+  padding: 0.65rem 1.25rem 0.65rem 0;
+  background: transparent;
+}
+.sl-markdown-content th {
+  border-bottom: 1px solid var(--pj-ink);
+  color: var(--pj-muted);
+  font-weight: 600;
+  font-size: 0.85em;
+  letter-spacing: 0.02em;
+}
+.sl-markdown-content tr:nth-child(2n) {
+  background: transparent;
+}
+
+/* 알림: 색 칠한 상자 대신 위아래 괘선 사이의 주석. 주황(caution)도 쪽빛으로 — 주황은 일간 하나에만. */
+.starlight-aside {
+  --sl-color-asides-text-accent: var(--pj-ink);
+  --sl-color-asides-border: var(--pj-ink);
+  border: 0;
+  border-top: 1px solid var(--pj-ink);
+  border-bottom: 1px solid var(--pj-rule);
+  background: transparent;
+  padding: 1rem 0 1.1rem;
+}
+.starlight-aside__title {
+  font-family: var(--pj-display);
+  font-weight: 700;
+  color: var(--pj-ink);
+}
+
+/* sync-docs.mjs 가 <picture> 를 두 장으로 나눈 그림: 사이트의 테마 버튼을 따릅니다. */
+:root[data-theme="light"] .pysaju-only-dark,
+:root:not([data-theme="light"]) .pysaju-only-light {
+  display: none;
+}
+.sl-markdown-content img {
+  max-width: 100%;
+  height: auto;
+}
+.sl-markdown-content p[align="center"] {
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------- 랜딩(index.mdx) */
+
+/* 랜딩의 본문 칸은 책 판면처럼 조금 좁힙니다. 컴포넌트끼리의 간격은 각자 정합니다. */
+[data-has-hero] .sl-markdown-content > * + .pj-chapter {
+  margin-top: 0;
+}
+[data-has-hero] .sl-markdown-content > * + .pj-rubric {
+  margin-top: clamp(3.5rem, 8vw, 5.5rem);
+}
+[data-has-hero] .sl-markdown-content > .pj-rubric + * {
+  margin-top: 1.25rem;
+}
+[data-has-hero] .sl-markdown-content > .pj-rubric + .pj-chapter {
+  margin-top: 0.5rem;
+  border-top: 0;
+}
+.pj-footnote {
+  padding-block: 1.5rem;
+  border-top: 1px solid var(--pj-rule);
+  font-size: 0.9rem;
+  line-height: 1.8;
+  color: var(--pj-muted);
+}
+.sl-markdown-content .pj-chapter + .pj-footnote {
+  margin-top: 0;
+}
+
+/* ---------------------------------------------------------------- 목차 · 쪽 넘김 */
+
+starlight-toc h2,
+mobile-starlight-toc .toggle {
+  font-family: var(--pj-display);
+  font-weight: 700;
+  color: var(--pj-ink);
+}
+starlight-toc a[aria-current="true"],
+starlight-toc a[aria-current="true"]:hover {
+  color: var(--pj-ink);
+  font-weight: 700;
+}
+.pagination-links a {
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid var(--pj-ink);
+  box-shadow: none;
+  background: transparent;
+}
+.pagination-links a:hover {
+  background: var(--pj-paper-2);
+}
+.pagination-links .link-title {
+  font-family: var(--pj-display);
+  font-weight: 700;
+  color: var(--pj-ink);
+}
+
+/* ---------------------------------------------------------------- 키보드 초점 */
+
+:focus-visible {
+  outline: 2px solid var(--pj-ink);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------- 테마 전환 */
+
+/* 스위치를 누를 때만 색을 잠깐 스며들게 합니다(ThemeToggle.astro 가 이 클래스를 붙였다 뗍니다). */
+:root.pj-theme-switching,
+:root.pj-theme-switching *,
+:root.pj-theme-switching *::before,
+:root.pj-theme-switching *::after {
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    fill 0.3s ease !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root.pj-theme-switching * {
+    transition: none !important;
+  }
+}
+
+/* ---------------------------------------------------------------- 모바일 */
+
+/* 좁은 화면의 머리: 검색·메뉴는 테두리 없는 아이콘(누르는 자리 40px), 테두리는 테마 스위치에만.
+   Starlight 의 둥근 그림자 메뉴 단추를 걷어 냅니다. */
+:root {
+  --sl-menu-button-size: 2.5rem;
+}
+.sl-menu-button {
+  border-radius: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pj-ink);
+  box-shadow: none;
+}
+.sl-menu-button:hover {
+  background: var(--pj-paper-2);
+}
+@media (max-width: 49.99rem) {
+  site-search button[data-open-modal] {
+    width: 2.5rem;
+    justify-content: center;
+    border: 0;
+    color: var(--pj-ink);
+  }
+  site-search button[data-open-modal]:hover {
+    background: var(--pj-paper-2);
+  }
+}
+/* 모바일 메뉴 아래 칸의 스위치는 머리에 이미 있으니 숨깁니다. */
+.mobile-preferences pysaju-theme-toggle {
+  display: none;
+}
+
+/* 문서의 "목차" 바: 알약 대신 괘선 하나. */
+mobile-starlight-toc .toggle {
+  border-radius: 0;
+  border-color: var(--pj-rule);
+  background: transparent;
+}
+mobile-starlight-toc .dropdown {
+  border-radius: 0;
+  border-color: var(--pj-rule);
+  box-shadow: none;
+}
+
+/* 표: 머리글은 꺾지 않고("자/세/히"), 칸 안에서도 단어 중간을 끊지 않습니다("음력으/로"). 표가 판면보다
+   넓어지면 표만 가로로 밉니다(table 은 display: block 에 overflow-x: auto). */
+.sl-markdown-content th {
+  white-space: nowrap;
+}
+.sl-markdown-content td {
+  overflow-wrap: normal;
+}
+.sl-markdown-content td code {
+  white-space: nowrap;
+}
+
+@media (max-width: 50rem) {
+  /* 코드 블록은 판면 양옆 여백까지 펼쳐(책의 도판처럼) 한 줄에 더 들어가게 합니다. */
+  .sl-markdown-content .expressive-code {
+    margin-inline: calc(-1 * var(--sl-content-pad-x));
+  }
+  .sl-markdown-content .expressive-code .frame pre {
+    border-inline: 0;
+  }
+  .sl-markdown-content .expressive-code pre > code {
+    font-size: 0.8rem;
+  }
+  .sl-markdown-content .expressive-code .ec-line .code {
+    padding-inline: var(--sl-content-pad-x);
+  }
+  .sl-markdown-content :is(th, td) {
+    padding-inline-end: 1rem;
+  }
+}
+
+/* 좁은 화면의 여백. Starlight 기본값(머리 56px, 좌우 16px)은 한국어 본문에 빽빽해서 한 단계씩 넓힙니다.
+   머리와 첫 줄(문서 제목·첫 화면 판권 줄) 사이도 띄웁니다. */
+@media (max-width: 49.99rem) {
+  :root {
+    --sl-nav-height: 3.75rem;
+    --sl-nav-pad-x: 1.25rem;
+    --sl-content-pad-x: 1.375rem;
+    --sl-mobile-toc-height: 3.25rem;
+  }
+  .content-panel {
+    padding-block: 2rem;
+  }
+  .content-panel:first-of-type {
+    padding-top: 2.5rem;
+  }
+  [data-has-hero] .content-panel:first-of-type {
+    padding-top: 1.25rem;
+  }
+  h1#_top {
+    line-height: 1.3;
+  }
+  .sl-markdown-content {
+    line-height: 1.85;
+  }
+  .sl-markdown-content .sl-heading-wrapper.level-h2 {
+    margin-top: 3.5rem;
+    padding-top: 1.5rem;
+  }
+  .sl-markdown-content td {
+    min-width: 6.5rem;
+  }
+}

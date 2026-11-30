@@ -1,0 +1,34 @@
+---
+// 랜딩의 작은 머리말 — 왼쪽에 한자 두 글자, 옆에 한국어. 위로 잉크 괘선을 긋습니다.
+interface Props {
+  han: string;
+}
+const { han } = Astro.props;
+---
+
+<div class="pj-rubric not-content">
+  <span class="pj-rubric-han" lang="zh-Hant">{han}</span>
+  <span class="pj-rubric-ko"><slot /></span>
+</div>
+
+<style>
+  .pj-rubric {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    margin-top: clamp(3.5rem, 8vw, 5.5rem);
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--pj-ink);
+  }
+  .pj-rubric-han {
+    font-family: var(--pj-display);
+    font-weight: 700;
+    font-size: 1.05rem;
+    letter-spacing: 0.3em;
+    color: var(--pj-ink);
+  }
+  .pj-rubric-ko {
+    font-size: 0.875rem;
+    color: var(--pj-muted);
+  }
+</style>

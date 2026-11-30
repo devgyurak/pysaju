@@ -1,0 +1,189 @@
+---
+// 모든 페이지의 푸터 — 책의 판권면처럼. Starlight 기본 푸터(쪽 넘김·편집 링크)를 그대로 둔 아래에 로고 심볼,
+// 바로가기, 자료 출처, 저작권을 이중 괘선 사이에 둡니다. 자료 출처는 NOTICE 의 고지를 줄인 것입니다.
+import Default from "@astrojs/starlight/components/Footer.astro";
+import markSvg from "../assets/pysaju-mark.svg?raw";
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+const repo = "https://github.com/devgyurak/pysaju";
+const mark = markSvg
+  .replace(/<title>[^<]*<\/title>/, "")
+  .replace("<svg ", '<svg aria-hidden="true" ')
+  .replaceAll('fill="#1E3358"', 'class="pj-f-ink"')
+  .replace('fill="#F09A26"', 'class="pj-f-sun"');
+
+const groups = [
+  {
+    title: "문서",
+    links: [
+      { text: "소개", href: `${base}overview/` },
+      { text: "사주 계산", href: `${base}four-pillars/` },
+      { text: "진태양시", href: `${base}true-solar-time/` },
+      { text: "양력·음력과 24절기", href: `${base}calendar/` },
+    ],
+  },
+  {
+    title: "참조",
+    links: [
+      { text: "API 레퍼런스", href: `${base}reference/` },
+      { text: "정확도와 데이터 출처", href: `${base}accuracy/` },
+    ],
+  },
+  {
+    title: "저장소",
+    links: [
+      { text: "GitHub", href: repo },
+      { text: "라이선스 (Apache-2.0)", href: `${repo}/blob/main/LICENSE` },
+      { text: "출처 고지 (NOTICE)", href: `${repo}/blob/main/NOTICE` },
+    ],
+  },
+];
+---
+
+<Default />
+
+<footer class="pj-footer not-content">
+  <div class="pj-f-top">
+    <a class="pj-f-brand" href={base} aria-label="pysaju 첫 화면">
+      <span class="pj-f-mark" set:html={mark} />
+      <span class="pj-f-name">pysaju</span>
+    </a>
+    <p class="pj-f-line">생년월일시로 사주팔자(四柱八字)를 계산하는 순수 파이썬 라이브러리.</p>
+  </div>
+
+  <nav class="pj-f-nav" aria-label="푸터">
+    {
+      groups.map((group) => (
+        <div class="pj-f-group">
+          <h2>{group.title}</h2>
+          <ul>
+            {group.links.map((link) => (
+              <li>
+                <a href={link.href}>{link.text}</a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))
+    }
+  </nav>
+
+  <p class="pj-f-sources">
+    자료 — 한국천문연구원(KASI) 음양력 · VSOP87D(IMCCE) · IERS·USNO 관측 ΔT · IANA tz database (Asia/Seoul)
+  </p>
+  <p class="pj-f-copy">© 2026 devgyurak · Apache License 2.0</p>
+</footer>
+
+<style>
+  .pj-footer {
+    margin-top: 2.5rem;
+    padding-top: 2rem;
+    border-top: 3px double var(--pj-ink);
+    font-size: 0.875rem;
+    color: var(--pj-muted);
+  }
+  .pj-f-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 2rem;
+  }
+  .pj-f-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--pj-ink);
+    text-decoration: none;
+  }
+  .pj-f-mark {
+    display: block;
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+  .pj-f-mark :global(svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .pj-f-mark :global(.pj-f-ink) {
+    fill: var(--pj-ink);
+  }
+  .pj-f-mark :global(.pj-f-sun) {
+    fill: var(--pj-sun);
+  }
+  .pj-f-name {
+    font-family: var(--sl-font-mono);
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .pj-f-line {
+    margin: 0;
+    word-break: keep-all;
+  }
+  .pj-f-nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem 2rem;
+    margin-top: 2rem;
+    padding-block: 1.5rem;
+    border-top: 1px solid var(--pj-rule);
+    border-bottom: 1px solid var(--pj-rule);
+  }
+  .pj-f-group h2 {
+    margin: 0 0 0.6rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--pj-ink);
+  }
+  .pj-f-group ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pj-f-group li + li {
+    margin-top: 0.35rem;
+  }
+  .pj-f-group a {
+    color: var(--pj-text);
+    text-decoration: none;
+  }
+  .pj-f-group a:hover {
+    color: var(--pj-ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+  }
+  .pj-f-sources,
+  .pj-f-copy {
+    margin: 0;
+    padding-top: 1rem;
+    font-size: 0.8rem;
+    word-break: keep-all;
+  }
+  .pj-f-copy {
+    padding: 0.35rem 0 1rem;
+  }
+  /* 좁은 화면: 두 칸, 링크 줄 간격을 손가락 크기로. */
+  @media (max-width: 40rem) {
+    .pj-f-nav {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .pj-f-group li + li {
+      margin-top: 0;
+    }
+    .pj-f-group a {
+      display: block;
+      padding-block: 0.5rem;
+    }
+    .pj-f-top {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .pj-f-line {
+      line-height: 1.7;
+    }
+  }
+</style>

@@ -28,6 +28,7 @@ from pysaju import (
 )
 from pysaju.astro.solar_terms import term_seconds
 from pysaju.options import DayBoundary, Gender
+from tests.clock import from_unix
 
 KST = timedelta(hours=9)
 SEOUL = ZoneInfo("Asia/Seoul")
@@ -40,7 +41,7 @@ def _kst_wall(utc_seconds: int, *, round_up: bool = False) -> tuple[int, int, in
     1908년 전 서울 지방평균시(UTC+8:27:52)처럼 오프셋에 초가 있으면 벽시계에 초가 남습니다. 분 단위
     입력으로 "그 순간 또는 직후" 를 짚으려면 ``round_up`` 으로 다음 분으로 올립니다.
     """
-    t = datetime.fromtimestamp(utc_seconds, tz=SEOUL)
+    t = from_unix(utc_seconds, SEOUL)
     if round_up and t.second:
         t += timedelta(seconds=60 - t.second)
     return t.year, t.month, t.day, t.hour, t.minute

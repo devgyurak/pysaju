@@ -1,0 +1,192 @@
+<!doctype html>
+<!--
+  공유 미리보기 카드(og:image) 원본 — 1200×630. 페이스북·링크드인·카카오톡·스레드가 권하는 1.91:1 이고,
+  X(트위터)가 2:1 로 잘라도 위아래 15px 만 빠지도록 내용은 가운데 600px 높이 안에 둡니다.
+  사이트와 같은 디자인(종이 바탕, 쪽빛 잉크, 가는 괘선, 일간 하나만 해)입니다.
+
+  글꼴은 사이트가 자체 호스팅하는 것을 그대로 씁니다 — site/ 에서 `npm ci` 를 먼저 하세요.
+  다시 찍기(저장소 루트에서):
+    uv run --with playwright python -m playwright screenshot --viewport-size "1200, 630" \
+      "file://$PWD/assets/src/og-image.html" assets/og-image.png
+  명식 값은 README 빠른 시작의 1987-03-08 07:40 을 pysaju 로 계산한 결과입니다. 계산 결과가 바뀌면 다시 찍으세요.
+-->
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>pysaju 공유 카드</title>
+    <link rel="stylesheet" href="../../site/node_modules/pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css" />
+    <link rel="stylesheet" href="../../site/node_modules/@fontsource-variable/noto-sans-kr/wght.css" />
+    <link rel="stylesheet" href="../../site/node_modules/@fontsource/jetbrains-mono/500.css" />
+    <style>
+      :root {
+        --paper: #fbf9f4;
+        --rule: #e1d9c7;
+        --ink: #1e3358;
+        --text: #2b3245;
+        --muted: #6e7791;
+        --sun: #f09a26;
+        --sans: "Pretendard Variable", "Noto Sans KR Variable", sans-serif;
+        --mono: "JetBrains Mono", monospace;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      html,
+      body {
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        background: var(--paper);
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        padding: 46px 72px 44px;
+        font-family: var(--sans);
+        color: var(--text);
+        -webkit-font-smoothing: antialiased;
+      }
+      .bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font-size: 17px;
+        color: var(--muted);
+      }
+      .top {
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--rule);
+      }
+      .han {
+        letter-spacing: 0.2em;
+      }
+      .mono {
+        font-family: var(--mono);
+        font-weight: 500;
+        font-size: 16px;
+      }
+      main {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1fr 492px;
+        align-items: center;
+        gap: 56px;
+      }
+      .logo {
+        display: block;
+        width: 300px;
+      }
+      h1 {
+        margin-top: 34px;
+        font-size: 54px;
+        font-weight: 800;
+        line-height: 1.2;
+        letter-spacing: -0.045em;
+        color: var(--ink);
+        word-break: keep-all;
+      }
+      .tagline {
+        margin-top: 22px;
+        font-size: 20px;
+        line-height: 1.6;
+        color: var(--muted);
+        word-break: keep-all;
+      }
+      /* 명식 한 판 — 사이트 첫 화면의 圖一 을 줄인 것 */
+      .plate {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        border-top: 3px double var(--ink);
+        border-bottom: 1px solid var(--ink);
+      }
+      .col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 9px;
+        padding: 20px 0 18px;
+      }
+      .col + .col {
+        border-left: 1px solid var(--rule);
+      }
+      .label {
+        margin-bottom: 6px;
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: 0.18em;
+        margin-right: -0.18em;
+        color: var(--ink);
+      }
+      .tile {
+        display: grid;
+        place-items: center;
+        width: 92px;
+        height: 81px;
+        border-radius: 11px;
+        background: var(--ink);
+        color: var(--paper);
+        font-size: 44px;
+        font-weight: 700;
+        line-height: 1;
+      }
+      .tile.slot {
+        background: none;
+      }
+      .sun {
+        display: grid;
+        place-items: center;
+        width: 81px;
+        height: 81px;
+        border-radius: 50%;
+        background: var(--sun);
+        color: var(--ink);
+      }
+      .name {
+        margin-top: 8px;
+        font-size: 23px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        color: var(--ink);
+      }
+      .bottom {
+        padding-top: 16px;
+        border-top: 3px double var(--ink);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bar top">
+      <span class="han" lang="zh-Hant">四柱八字 · 陰陽曆 · 二十四節氣</span>
+      <span class="mono">pip install pysaju</span>
+    </div>
+
+    <main>
+      <div>
+        <img class="logo" src="../logo/pysaju-lockup.svg" alt="pysaju" />
+        <h1>파이썬으로<br />사주팔자를 계산합니다.</h1>
+        <p class="tagline">네 기둥 · 음양력 · 24절기 · 십신 · 공망 · 대운 · 진태양시</p>
+      </div>
+
+      <div class="plate" lang="zh-Hant">
+        <div class="col">
+          <span class="label">時柱</span><span class="tile">壬</span><span class="tile">辰</span><span class="name" lang="ko">임진</span>
+        </div>
+        <div class="col">
+          <span class="label">日柱</span><span class="tile slot"><span class="sun">丙</span></span><span class="tile">辰</span><span class="name" lang="ko">병진</span>
+        </div>
+        <div class="col">
+          <span class="label">月柱</span><span class="tile">癸</span><span class="tile">卯</span><span class="name" lang="ko">계묘</span>
+        </div>
+        <div class="col">
+          <span class="label">年柱</span><span class="tile">丁</span><span class="tile">卯</span><span class="name" lang="ko">정묘</span>
+        </div>
+      </div>
+    </main>
+
+    <div class="bar bottom">
+      <span class="mono">Python 3.11+ · 의존성 0 · Apache-2.0</span>
+      <span class="han" lang="zh-Hant">生年月日時 → 四柱八字</span>
+    </div>
+  </body>
+</html>

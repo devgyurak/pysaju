@@ -420,10 +420,15 @@ def kst_transitions() -> tuple[int, list[Transition]]:
     return initial, transitions
 
 
+def _utc_label(utc_seconds: int) -> str:
+    # fromtimestamp 는 윈도우에서 1970년 이전(음수)을 받지 않으므로 기준 시각 + timedelta 로 만듭니다
+    return f"{datetime(1970, 1, 1, tzinfo=UTC) + timedelta(seconds=utc_seconds):%Y-%m-%dT%H:%MZ}"
+
+
 def render_kst(initial: int, transitions: list[Transition]) -> str:
     rows = "\n".join(
         f"    ({t.utc_seconds}, {t.offset_seconds}, {t.dst}),  # "
-        f"{datetime.fromtimestamp(t.utc_seconds, tz=UTC):%Y-%m-%dT%H:%MZ} → UTC{'+' if t.offset_seconds >= 0 else '-'}"
+        f"{_utc_label(t.utc_seconds)} → UTC{'+' if t.offset_seconds >= 0 else '-'}"
         f"{abs(t.offset_seconds) // 3600}:{abs(t.offset_seconds) % 3600 // 60:02d}{' 서머타임' if t.dst else ''}"
         for t in transitions
     )

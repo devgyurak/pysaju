@@ -1,0 +1,49 @@
+name: Site
+
+# site/ 의 랜딩 페이지와 문서 사이트(Astro Starlight). 페이지는 거기서 쓰지 않습니다 —
+# site/scripts/sync-docs.mjs 가 빌드할 때 README.md·docs/·assets/ 에서 만들므로 사이트가 저장소와
+# 어긋날 수 없습니다.
+#
+# 그 원본을 건드리는 PR·push 에서 사이트를 빌드하고 내부 링크(앵커 포함)를 검사해, 깨진 페이지가 배포 뒤가
+# 아니라 여기서 드러나게 합니다. 배포는 여기서 하지 않습니다: Cloudflare Workers Builds 가 자기 Git 연동으로
+# 빌드·배포하므로(docs/site.md) 이 저장소에 Cloudflare 자격 증명이 없습니다. 경로 필터가 걸려 있어
+# 필수 체크(ci-ok)로 두지 않습니다 — 관계없는 PR 에서는 보고하지 않기 때문입니다.
+on:
+  pull_request:
+    branches: [main, develop]
+    paths: &site_paths
+      - "site/**"
+      - "README.md"
+      - "docs/**"
+      - "assets/**"
+      - ".github/workflows/site.yml"
+  push:
+    branches: [main, develop]
+    paths: *site_paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: 사이트 빌드 · 링크 검사
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: site/.nvmrc
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      # `npm ci` 는 lockfile 그대로 설치합니다. build 는 sync-docs → astro build → 링크 검사입니다(package.json).
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=moderate
+      - run: npm run build

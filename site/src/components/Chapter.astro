@@ -1,0 +1,155 @@
+---
+// 랜딩의 한 절 — 책의 절처럼 왼쪽에 번호, 가운데 제목·본문, 오른쪽 여백에 그 절의 숫자 하나.
+// 여백의 숫자는 문서에 적힌 값만 씁니다(README·docs/ 에서 옮김). 지어낸 통계를 넣지 마세요.
+interface Props {
+  /** 절 번호(01, 02, …) */
+  n: string;
+  title: string;
+  /** 여백 주석의 큰 숫자와 그 설명 */
+  figure?: string;
+  figureLabel?: string;
+  /** 더 읽을 문서 */
+  href?: string;
+  more?: string;
+}
+const { n, title, figure, figureLabel, href, more } = Astro.props;
+const id = `chapter-${n}`;
+---
+
+<section class="pj-chapter" aria-labelledby={id}>
+  <span class="pj-n not-content" aria-hidden="true">{n}</span>
+  <div class="pj-body">
+    <h2 id={id} class="pj-title not-content">{title}</h2>
+    <div class="pj-text"><slot /></div>
+    {
+      href && (
+        <a class="pj-more not-content" href={href}>
+          {more}
+        </a>
+      )
+    }
+  </div>
+  {
+    figure && (
+      <aside class="pj-note not-content">
+        <span class="pj-figure">{figure}</span>
+        <span class="pj-figure-label">{figureLabel}</span>
+      </aside>
+    )
+  }
+</section>
+
+<style>
+  .pj-chapter {
+    display: grid;
+    grid-template-columns: 3.5rem minmax(0, 1fr) 13rem;
+    gap: 0 2.5rem;
+    margin-top: 0;
+    padding-block: 2.5rem 2.75rem;
+    border-top: 1px solid var(--pj-rule);
+  }
+  /* 번호는 고정폭 숫자로 작게 — 제목 첫 줄과 높이를 맞춥니다. */
+  .pj-n {
+    padding-top: 0.45rem;
+    font-family: var(--sl-font-mono);
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: 0.04em;
+    color: var(--pj-muted);
+  }
+  .pj-title {
+    margin: 0;
+    font-family: var(--pj-display);
+    font-size: clamp(1.4rem, 2.3vw, 1.8rem);
+    font-weight: 800;
+    line-height: 1.35;
+    letter-spacing: -0.03em;
+    color: var(--pj-ink);
+    word-break: keep-all;
+  }
+  .pj-text {
+    margin-top: 0.9rem;
+    max-width: 40rem;
+  }
+  .pj-text > :global(* + *) {
+    margin-top: 1rem;
+  }
+  .pj-more {
+    display: inline-block;
+    margin-top: 1.1rem;
+    color: var(--pj-ink);
+    font-weight: 600;
+    font-size: 0.925rem;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-decoration-color: color-mix(in srgb, var(--pj-ink) 35%, transparent);
+    text-underline-offset: 0.3em;
+  }
+  .pj-more:hover {
+    text-decoration-color: var(--pj-ink);
+  }
+  .pj-more::after {
+    content: " →";
+  }
+  .pj-note {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding-top: 0.25rem;
+    border-left: 1px solid var(--pj-rule);
+    padding-left: 1.25rem;
+    align-self: start;
+  }
+  .pj-figure {
+    font-family: var(--pj-display);
+    font-size: clamp(1.6rem, 2.6vw, 2.1rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+    color: var(--pj-ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .pj-figure-label {
+    font-size: 0.825rem;
+    line-height: 1.55;
+    color: var(--pj-muted);
+    word-break: keep-all;
+  }
+
+  .pj-figure {
+    white-space: nowrap;
+  }
+
+  /* 좁은 화면: 번호 | 본문 두 칸. 여백 주석은 본문 아래로 내려 가는 괘선 위에 한 줄로. */
+  @media (max-width: 56rem) {
+    .pj-chapter {
+      grid-template-columns: 2.25rem minmax(0, 1fr);
+      gap: 0 0.75rem;
+      padding-block: 2.75rem 3rem;
+    }
+    .pj-text {
+      margin-top: 1.1rem;
+      line-height: 1.85;
+    }
+    .pj-n {
+      padding-top: 0.4rem;
+    }
+    .pj-body {
+      grid-column: 2;
+    }
+    .pj-note {
+      grid-column: 2;
+      flex-direction: row;
+      align-items: baseline;
+      gap: 0.75rem;
+      margin-top: 1.5rem;
+      padding: 0.9rem 0 0;
+      border: 0;
+      border-top: 1px solid var(--pj-rule);
+    }
+    .pj-figure {
+      font-size: 1.4rem;
+    }
+  }
+</style>

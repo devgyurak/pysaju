@@ -64,6 +64,8 @@ pysaju 는 공개 1차 자료(한국천문연구원 음양력 자료, IERS·USNO
 - 공개 함수에는 타입 힌트를 달고, 독스트링·에러 메시지는 한국어로 씁니다.
 - 잘못된 타입은 `TypeError`, 범위 밖 값은 `pysaju.InvalidInputError` 입니다.
 - 주석에는 "무엇" 보다 "왜" 를 적어 주세요.
+- 유닉스 초에서 `datetime` 을 만들 때 `datetime.fromtimestamp` 를 쓰지 마세요 — 윈도우는 1970년 이전에서 `OSError`
+  를 냅니다(`tests/test_style.py` 가 검사). 테스트에서는 `tests/clock.py` 의 `from_unix` 를 씁니다.
 
 ### 테스트
 
