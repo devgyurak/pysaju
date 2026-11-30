@@ -22,6 +22,7 @@ from lunar_python import Solar
 from pysaju import calculate_four_pillars, solar_to_lunar
 from pysaju.astro import ephemeris
 from pysaju.astro.solar_terms import term_seconds
+from tests.clock import from_unix
 from tests.vsop87 import full_series, requires_vsop87
 
 SAMPLES = 3_000
@@ -58,9 +59,9 @@ def samples() -> tuple[Sample, ...]:
     found = []
     for k in range(SAMPLES):
         seed = int(START.timestamp()) + (k * STEP_SECONDS) % SPAN_SECONDS
-        wall = datetime.fromtimestamp(seed, tz=SEOUL).replace(second=0, microsecond=0)
+        wall = from_unix(seed, SEOUL).replace(second=0, microsecond=0)
         instant = int(wall.timestamp())  # fold=0: 서머타임이 끝나며 겹친 시각은 앞의 것
-        local = datetime.fromtimestamp(instant, tz=SEOUL)
+        local = from_unix(instant, SEOUL)
         standard = local - (local.dst() or timedelta(0))
         i = bisect.bisect(jeols, instant)
         if standard.hour == 23 or min(instant - jeols[i - 1], jeols[i] - instant) < BOUNDARY_EXCLUSION:
@@ -74,8 +75,8 @@ def comparisons() -> tuple[tuple[Sample, tuple[str, str], tuple[str, str], tuple
     rows = []
     for s in samples():
         ours = calculate_four_pillars(*s.wall)
-        china = datetime.fromtimestamp(s.instant, tz=UTC) + timedelta(hours=8)
-        local = datetime.fromtimestamp(s.instant, tz=SEOUL)
+        china = from_unix(s.instant) + timedelta(hours=8)
+        local = from_unix(s.instant, SEOUL)
         standard = local - (local.dst() or timedelta(0))  # 그 시대 표준시 — 서머타임만 걷어 냄
         by_instant = Solar.fromYmdHms(*_ymdhm(china), 0).getLunar().getEightChar()
         by_wall = Solar.fromYmdHms(*_ymdhm(standard), local.second).getLunar().getEightChar()
@@ -187,7 +188,7 @@ def test_solar_terms_agree_within_seconds_while_delta_t_is_observed() -> None:
 def luck_comparisons() -> tuple[tuple[Sample, str, bool, bool, tuple[str, ...], tuple[str, ...], int, int], ...]:
     rows = []
     for s in samples()[::3]:
-        china = datetime.fromtimestamp(s.instant, tz=UTC) + timedelta(hours=8)
+        china = from_unix(s.instant) + timedelta(hours=8)
         eight_char = Solar.fromYmdHms(*_ymdhm(china), 0).getLunar().getEightChar()
         for gender, code in (("male", 1), ("female", 0)):
             ours = calculate_four_pillars(*s.wall, gender=gender).luck_pillars

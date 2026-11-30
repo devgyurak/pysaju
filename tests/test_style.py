@@ -94,6 +94,17 @@ def _unencoded_io(path: Path) -> list[int]:
     ]
 
 
+def _fromtimestamp_calls(path: Path) -> list[int]:
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    return [
+        node.lineno
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr in {"fromtimestamp", "utcfromtimestamp"}
+    ]
+
+
 def test_style_rules_found_tests_to_check() -> None:
     # when
     count = len(TEST_FUNCTIONS)
@@ -130,3 +141,14 @@ def test_text_io_declares_encoding(path: Path) -> None:
 
     # then
     assert lines == [], f"{path.relative_to(ROOT)}: encoding= 없는 텍스트 I/O (줄 {lines})"
+
+
+@pytest.mark.parametrize("path", PYTHON_FILES, ids=lambda p: str(p.relative_to(ROOT)))
+def test_no_fromtimestamp_which_rejects_pre_1970_on_windows(path: Path) -> None:
+    # when
+    lines = _fromtimestamp_calls(path)
+
+    # then
+
+    # 윈도우는 음수 유닉스 초에서 OSError — 기준 시각 + timedelta 로 만드세요(tests/clock.py)
+    assert lines == [], f"{path.relative_to(ROOT)}: datetime.fromtimestamp 사용 (줄 {lines})"

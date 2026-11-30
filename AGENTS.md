@@ -184,6 +184,9 @@ constants.py · options.py · exceptions.py · _compat.py
 - **시각**: 공개 경계는 시간대가 붙은 `datetime`(naive 는 `TypeError`). 내부는 UTC 초(정수)와
   율리우스일(소수)을 쓰고, 날짜는 율리우스 적일(`date.toordinal() + 1721425`)로 셉니다.
 - **텍스트 파일 I/O 는 `encoding="utf-8"` 명시** — `tests/test_style.py` 가 AST 로 강제.
+- **유닉스 초 → `datetime` 에 `fromtimestamp` 를 쓰지 않습니다.** 윈도우는 1970년 이전(음수)에서 `OSError` 를
+  냅니다. 기준 시각 + `timedelta` 로 만드세요(테스트는 `tests/clock.py` 의 `from_unix`). `tests/test_style.py` 가 강제.
+- **줄바꿈은 LF** — `.gitattributes` 가 모든 플랫폼에서 LF 로 체크아웃시킵니다(LICENSE·생성물 체크섬이 윈도우에서도 같도록).
 - **주석은 "무엇"이 아니라 "왜".** 천문 상수·관례(자시 시작, 반올림 방향)를 고른 이유를 남기세요.
 - **문서화 문자열은 한국어**, 코드 식별자는 영어.
 - 설정은 `pyproject.toml` 안에만. 줄 길이 120, 포매터가 결정. `ruff format` →
