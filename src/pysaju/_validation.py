@@ -18,19 +18,25 @@ from datetime import datetime
 from pysaju.constants import EARTHLY_BRANCHES, HEAVENLY_STEMS, TWELVE_SPIRITS
 from pysaju.exceptions import InvalidInputError
 from pysaju.options import (
+    BLADE_RULES,
     DAY_BOUNDARIES,
     EARTH_FOLLOWS_RULES,
     GENDERS,
     HALF_COMBINATION_RULES,
+    LITERARY_XIN_RULES,
+    NOBLE_GENG_RULES,
     PUNISHMENT_RULES,
     SPIRIT_BASES,
     YIN_DIRECTIONS,
+    BladeRule,
     DayBoundary,
     EarthFollows,
     EarthlyBranch,
     Gender,
     HalfCombinationRule,
     HeavenlyStem,
+    LiteraryXin,
+    NobleGeng,
     PunishmentRule,
     SpiritBase,
     TwelveSpirit,
@@ -169,6 +175,33 @@ def require_spirit_base(value: object, name: str = "base") -> SpiritBase:
         if isinstance(value, str) and value == base:
             return base
     msg = f"{name}: 지원하는 값은 {SPIRIT_BASES!r} 입니다 (받은 값 {value!r})"
+    raise InvalidInputError(msg)
+
+
+def require_noble_geng(value: object, name: str = "noble_geng") -> NobleGeng:
+    """``"ox_goat"``·``"horse_tiger"`` 중 하나."""
+    for rule in NOBLE_GENG_RULES:
+        if isinstance(value, str) and value == rule:
+            return rule
+    msg = f"{name}: 지원하는 값은 {NOBLE_GENG_RULES!r} 입니다 (받은 값 {value!r})"
+    raise InvalidInputError(msg)
+
+
+def require_literary_xin(value: object, name: str = "literary_xin") -> LiteraryXin:
+    """``"dog"``·``"rat"`` 중 하나."""
+    for rule in LITERARY_XIN_RULES:
+        if isinstance(value, str) and value == rule:
+            return rule
+    msg = f"{name}: 지원하는 값은 {LITERARY_XIN_RULES!r} 입니다 (받은 값 {value!r})"
+    raise InvalidInputError(msg)
+
+
+def require_blade_rule(value: object, name: str = "blade") -> BladeRule:
+    """``"yang"``·``"all"`` 중 하나."""
+    for rule in BLADE_RULES:
+        if isinstance(value, str) and value == rule:
+            return rule
+    msg = f"{name}: 지원하는 값은 {BLADE_RULES!r} 입니다 (받은 값 {value!r})"
     raise InvalidInputError(msg)
 
 

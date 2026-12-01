@@ -9,6 +9,7 @@ from pysaju.models.pillar import ElementPair, FourPillars, Pillar, YinYangPair, 
 from pysaju.models.relations import Relation
 from pysaju.models.saju import SajuResult
 from pysaju.models.solar_term import SolarTerm
+from pysaju.models.spirits import Spirit
 from pysaju.models.ten_gods import DayTenGodPair, TenGodChart, TenGodPair
 from pysaju.models.true_solar_time import TrueSolarTime
 from pysaju.models.twelve_spirits import TwelveSpiritChart
@@ -31,6 +32,7 @@ __all__ = [
     "SajuResult",
     "SolarDate",
     "SolarTerm",
+    "Spirit",
     "TenGodChart",
     "TenGodPair",
     "TrueSolarTime",

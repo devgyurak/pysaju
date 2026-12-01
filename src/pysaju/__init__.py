@@ -1,4 +1,4 @@
-"""사주팔자·음양력 변환·24절기·십신·지장간·12운성·12신살·합충형파해·대운·세운·월운·공망 계산 라이브러리.
+"""사주팔자·음양력 변환·24절기·십신·지장간·12운성·12신살·신살·합충형파해·대운·세운·월운·공망 계산 라이브러리.
 
 >>> from pysaju import calculate_four_pillars
 >>> str(calculate_four_pillars(1992, 10, 24, 5, 30))
@@ -27,6 +27,8 @@ from pysaju.constants import (
     FIVE_ELEMENTS,
     HEAVENLY_STEMS,
     HEAVENLY_STEMS_HANJA,
+    SPIRITS,
+    SPIRITS_HANJA,
     TEN_GOD_HANJA,
     TWELVE_SPIRITS,
     TWELVE_SPIRITS_HANJA,
@@ -44,6 +46,7 @@ from pysaju.exceptions import InvalidInputError, PysajuError
 from pysaju.features.hidden_stems import get_hidden_stem_ten_gods, get_hidden_stems
 from pysaju.features.luck_pillars import get_luck_pillars
 from pysaju.features.relations import find_relations
+from pysaju.features.spirits import find_spirits
 from pysaju.features.ten_gods import get_branch_ten_god, get_ten_god, get_ten_god_chart
 from pysaju.features.twelve_spirits import get_twelve_spirit, get_twelve_spirit_chart
 from pysaju.features.twelve_stages import get_twelve_stage, get_twelve_stage_chart
@@ -68,6 +71,7 @@ from pysaju.models import (
     SajuResult,
     SolarDate,
     SolarTerm,
+    Spirit,
     TenGodChart,
     TenGodPair,
     TrueSolarTime,
@@ -77,6 +81,8 @@ from pysaju.models import (
     YinYangPair,
 )
 from pysaju.options import (
+    BLADE_ALL,
+    BLADE_YANG,
     EARTH_FOLLOWS_FIRE,
     EARTH_FOLLOWS_WATER,
     FEMALE,
@@ -84,8 +90,12 @@ from pysaju.options import (
     HALF_CARDINAL,
     HALF_OFF,
     JASI,
+    LITERARY_XIN_DOG,
+    LITERARY_XIN_RAT,
     MALE,
     MIDNIGHT,
+    NOBLE_GENG_HORSE_TIGER,
+    NOBLE_GENG_OX_GOAT,
     PUNISHMENT_PAIR,
     PUNISHMENT_TRIPLE,
     RELATION_BREAK,
@@ -104,6 +114,7 @@ from pysaju.options import (
     SPLIT_JASI,
     YIN_REVERSE,
     YIN_SAME,
+    BladeRule,
     DayBoundary,
     EarthFollows,
     EarthlyBranch,
@@ -111,9 +122,12 @@ from pysaju.options import (
     Gender,
     HalfCombinationRule,
     HeavenlyStem,
+    LiteraryXin,
+    NobleGeng,
     PunishmentRule,
     RelationKind,
     SpiritBase,
+    SpiritName,
     TenGod,
     TwelveSpirit,
     TwelveStage,
@@ -123,6 +137,8 @@ from pysaju.options import (
 from pysaju.saju import calculate_four_pillars, four_pillars_to_string
 
 __all__ = [
+    "BLADE_ALL",
+    "BLADE_YANG",
     "DEFAULT_LONGITUDE",
     "EARTHLY_BRANCHES",
     "EARTHLY_BRANCHES_HANJA",
@@ -136,10 +152,14 @@ __all__ = [
     "HEAVENLY_STEMS",
     "HEAVENLY_STEMS_HANJA",
     "JASI",
+    "LITERARY_XIN_DOG",
+    "LITERARY_XIN_RAT",
     "LUNAR_MAX_YEAR",
     "LUNAR_MIN_YEAR",
     "MALE",
     "MIDNIGHT",
+    "NOBLE_GENG_HORSE_TIGER",
+    "NOBLE_GENG_OX_GOAT",
     "PUNISHMENT_PAIR",
     "PUNISHMENT_TRIPLE",
     "RELATION_BREAK",
@@ -155,6 +175,8 @@ __all__ = [
     "RELATION_THREE_COMBINATION",
     "SOLAR_TERM_NAMES",
     "SOLAR_TERM_NAMES_HANJA",
+    "SPIRITS",
+    "SPIRITS_HANJA",
     "SPIRIT_BASE_DAY",
     "SPIRIT_BASE_YEAR",
     "SPLIT_JASI",
@@ -166,6 +188,7 @@ __all__ = [
     "YIN_REVERSE",
     "YIN_SAME",
     "YIN_YANG",
+    "BladeRule",
     "DayBoundary",
     "DayTenGodPair",
     "EarthFollows",
@@ -181,10 +204,12 @@ __all__ = [
     "HiddenStemTenGods",
     "HiddenStems",
     "InvalidInputError",
+    "LiteraryXin",
     "LuckPillar",
     "LuckPillarInfo",
     "LunarDate",
     "MonthlyLuck",
+    "NobleGeng",
     "Pillar",
     "PunishmentRule",
     "PysajuError",
@@ -193,7 +218,9 @@ __all__ = [
     "SajuResult",
     "SolarDate",
     "SolarTerm",
+    "Spirit",
     "SpiritBase",
+    "SpiritName",
     "TenGod",
     "TenGodChart",
     "TenGodPair",
@@ -211,6 +238,7 @@ __all__ = [
     "calculate_four_pillars",
     "equation_of_time_minutes",
     "find_relations",
+    "find_spirits",
     "four_pillars_to_string",
     "get_branch_ten_god",
     "get_earthly_branch_element",

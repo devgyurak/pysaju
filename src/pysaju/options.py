@@ -17,6 +17,8 @@ TwelveStage: TypeAlias = Literal["장생", "목욕", "관대", "건록", "제왕
 TwelveSpirit: TypeAlias = Literal[
     "겁살", "재살", "천살", "지살", "연살", "월살", "망신", "장성", "반안", "역마", "육해", "화개"
 ]  # fmt: skip
+#: 신살 이름 — 12신살(:data:`TwelveSpirit`)과 다른 묶음입니다.
+SpiritName: TypeAlias = Literal["괴강", "천을귀인", "양인", "월덕", "문창"]
 #: 십신 차트에서 일간 자리 표기
 DayMasterLabel: TypeAlias = Literal["일간"]
 
@@ -62,6 +64,34 @@ SpiritBase: TypeAlias = Literal["year", "day"]
 SPIRIT_BASE_YEAR: Final = "year"
 SPIRIT_BASE_DAY: Final = "day"
 SPIRIT_BASES: Final = (SPIRIT_BASE_YEAR, SPIRIT_BASE_DAY)
+
+#: 천을귀인에서 경(庚) 일간의 귀인을 어디에 둘지.
+#:
+#: - ``"ox_goat"`` — 축·미(소·양). 「甲戊庚牛羊」 — 「삼명통회」·「오행정기」·「성학대성」 이 같고 기본값입니다.
+#: - ``"horse_tiger"`` — 인·오(말·범). 「庚辛逢馬虎」 — 신(辛)과 같은 자리로 읽는 이문입니다.
+NobleGeng: TypeAlias = Literal["ox_goat", "horse_tiger"]
+NOBLE_GENG_OX_GOAT: Final = "ox_goat"
+NOBLE_GENG_HORSE_TIGER: Final = "horse_tiger"
+NOBLE_GENG_RULES: Final = (NOBLE_GENG_OX_GOAT, NOBLE_GENG_HORSE_TIGER)
+
+#: 문창에서 신(辛) 일간의 문창을 어디에 둘지.
+#:
+#: - ``"dog"`` — 술(개). 「성학대성」 論文昌 의 「庚猪辛戌」 와 주의 「獨辛不以生而以戌為文昌」 — 기본값입니다.
+#: - ``"rat"`` — 자(쥐). 널리 쓰이는 통용 표의 자리이고, 읽은 문헌에서 근거를 찾지 못한 통설입니다(같은 주는
+#:   「子丑地下」 라며 자를 뺍니다). 다른 만세력과 맞춰 볼 때 씁니다.
+LiteraryXin: TypeAlias = Literal["dog", "rat"]
+LITERARY_XIN_DOG: Final = "dog"
+LITERARY_XIN_RAT: Final = "rat"
+LITERARY_XIN_RULES: Final = (LITERARY_XIN_DOG, LITERARY_XIN_RAT)
+
+#: 양인을 어느 천간에 둘지.
+#:
+#: - ``"yang"`` — 양간(갑·병·무·경·임)만. 「연해자평」 의 「甲丙戊庚壬五阳有刃，乙丁己辛癸五阴无刃」 이고 기본값입니다.
+#: - ``"all"`` — 음간도 건록 앞 한 칸(을 진, 정·기 미, 신 술, 계 축). 「삼명통회」 의 「祿前一辰」 을 열 간에 씁니다.
+BladeRule: TypeAlias = Literal["yang", "all"]
+BLADE_YANG: Final = "yang"
+BLADE_ALL: Final = "all"
+BLADE_RULES: Final = (BLADE_YANG, BLADE_ALL)
 
 DAY_MASTER_LABEL: Final = "일간"
 
