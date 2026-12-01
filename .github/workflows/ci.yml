@@ -50,7 +50,8 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           python-version: ${{ matrix.python-version }}
-      - run: uv sync --all-groups --locked
+      # actionlint-py 는 sdist 빌드 중 GitHub 에서 바이너리를 받다 가끔 실패합니다 — 쓰는 린트 잡만 설치합니다.
+      - run: uv sync --all-groups --no-group workflows --locked
       - run: uv run pytest
 
   build:
