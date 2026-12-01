@@ -9,7 +9,7 @@ pysaju 가 공개하는 이름 전부입니다. 처음이라면 [README](../READ
 이 문서는 `tests/test_docs.py` 가 코드와 대조합니다. 공개 이름·함수 시그니처·모델의 필드가
 어긋나면 테스트가 실패하므로, 코드를 바꿨다면 여기도 함께 고쳐야 합니다.
 
-- [사주](#사주) · [십신 · 공망 · 대운](#십신--공망--대운) · [지장간](#지장간) · [오행 · 음양](#오행--음양)
+- [사주](#사주) · [십신 · 공망 · 대운](#십신--공망--대운) · [지장간](#지장간) · [12운성](#12운성) · [오행 · 음양](#오행--음양)
 - [양력 · 음력](#양력--음력) · [24절기 · 태양](#24절기--태양)
 - [모델](#모델) · [옵션과 타입 별칭](#옵션과-타입-별칭) · [상수](#상수) · [예외](#예외)
 
@@ -149,6 +149,45 @@ get_hidden_stem_ten_gods(day_master: str, branch: str) -> HiddenStemTenGods
 
 ---
 
+## 12운성
+
+천간이 지지에서 놓이는 12운성(장생·목욕·관대·건록·제왕·쇠·병·사·묘·절·태·양)을 돌려줍니다. 기본은 양생음사·
+화토동법이고, 다른 관법은 키워드 인자로 고릅니다([관법 값](#yindirection--earthfollows-값)). 표와 근거 문헌은
+[사주 계산의 12운성 절](four-pillars.md#12운성)에 있습니다. 일간 기준 네 지지의 12운성은 `calculate_four_pillars`
+결과의 `twelve_stages` 로도 받습니다.
+
+### `get_twelve_stage`
+
+```py
+get_twelve_stage(
+    stem: str,
+    branch: str,
+    *,
+    yin_direction: YinDirection = "reverse",
+    earth_follows: EarthFollows = "fire",
+) -> TwelveStage
+```
+
+천간 `stem` 이 지지 `branch` 에서 놓이는 단계. 한글 천간·지지가 아니거나 모르는 관법 값이면
+`InvalidInputError`. 각 기둥의 자기 천간으로 보는 좌법은 기둥마다 이 함수를 부르면 됩니다.
+
+### `get_twelve_stage_chart`
+
+```py
+get_twelve_stage_chart(
+    pillars: FourPillars,
+    *,
+    yin_direction: YinDirection = "reverse",
+    earth_follows: EarthFollows = "fire",
+) -> TwelveStageChart
+```
+
+일간에서 본 네 지지(연지·월지·일지·시지)의 12운성을 [`TwelveStageChart`](#twelvestagechart) 로 돌려줍니다.
+`SajuResult` 를 그대로 넘길 수 있고, 기본 관법이면 결과의 `twelve_stages` 와 같습니다. `FourPillars` 가 아니면
+`TypeError`.
+
+---
+
 ## 오행 · 음양
 
 ```py
@@ -255,6 +294,7 @@ equation_of_time_minutes(moment: datetime) -> float
 | `void_branches` | `tuple[EarthlyBranch, EarthlyBranch]` | 일주 기준 공망 지지 두 개 |
 | `hidden_stems` | [`HiddenStemChart`](#hiddenstemchart) | 네 지지의 지장간 |
 | `hidden_stem_ten_gods` | [`HiddenStemTenGodChart`](#hiddenstemtengodchart) | 그 지장간 각각의 십신(일간 기준) |
+| `twelve_stages` | [`TwelveStageChart`](#twelvestagechart) | 네 지지의 12운성(일간 기준, 기본 관법) |
 | `luck_pillars` | [`LuckPillarInfo`](#luckpillarinfo) `\| None` | 대운. `gender` 를 줬을 때만 있습니다 |
 
 ### `FourPillars`
@@ -382,6 +422,14 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 | `middle` | `TenGod \| None` | 중기의 십신 |
 | `main` | `TenGod` | 정기의 십신 |
 
+### `TwelveStageChart`
+
+일간에서 본 네 기둥 지지의 12운성.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `year` · `month` · `day` · `hour` | `TwelveStage` | 연지·월지·일지·시지의 단계 |
+
 ### `LuckPillarInfo`
 
 대운 전체. 안내: [대운](four-pillars.md#대운).
@@ -466,6 +514,17 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 | `MALE` | `"male"` |
 | `FEMALE` | `"female"` |
 
+### `YinDirection` · `EarthFollows` 값
+
+12운성의 관법입니다. 둘은 서로 독립이라 함께 줄 수 있습니다.
+
+| 인자 | 상수 | 값 | 뜻 |
+| --- | --- | --- | --- |
+| `yin_direction` | `YIN_REVERSE` | `"reverse"` | 양생음사 — 음간은 자기 장생지에서 역행합니다(기본) |
+| `yin_direction` | `YIN_SAME` | `"same"` | 음양동생 — 음간도 짝 양간의 장생지에서 순행합니다 |
+| `earth_follows` | `EARTH_FOLLOWS_FIRE` | `"fire"` | 화토동법 — 무·기를 병·정과 같이 셉니다(기본) |
+| `earth_follows` | `EARTH_FOLLOWS_WATER` | `"water"` | 수토동법 — 무·기를 임·계와 같이 셉니다 |
+
 ### 타입 별칭
 
 타입 힌트에 쓰는 `Literal` 별칭입니다.
@@ -479,6 +538,9 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 | `FiveElement` | `"목"` · `"화"` · `"토"` · `"금"` · `"수"` |
 | `YinYang` | `"양"` · `"음"` |
 | `TenGod` | `"비견"` · `"겁재"` · `"식신"` · `"상관"` · `"편재"` · `"정재"` · `"편관"` · `"정관"` · `"편인"` · `"정인"` |
+| `TwelveStage` | `"장생"` · `"목욕"` · `"관대"` · `"건록"` · `"제왕"` · `"쇠"` · `"병"` · `"사"` · `"묘"` · `"절"` · `"태"` · `"양"` |
+| `YinDirection` | `"reverse"` · `"same"` |
+| `EarthFollows` | `"fire"` · `"water"` |
 
 ---
 
@@ -493,6 +555,8 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 | `FIVE_ELEMENTS` | `("목", "화", "토", "금", "수")` |
 | `YIN_YANG` | `("양", "음")` |
 | `TEN_GOD_HANJA` | 십신 한글 → 한자 매핑(읽기 전용). `TEN_GOD_HANJA["편관"]` → `"偏官"` |
+| `TWELVE_STAGES` | `("장생", "목욕", "관대", "건록", "제왕", "쇠", "병", "사", "묘", "절", "태", "양")` |
+| `TWELVE_STAGES_HANJA` | `("長生", "沐浴", "冠帶", "建祿", "帝旺", "衰", "病", "死", "墓", "絶", "胎", "養")` — `TWELVE_STAGES` 와 같은 순서 |
 | `SOLAR_TERM_NAMES` | 24절기 한글 이름. 번호 순서(`"소한"` … `"동지"`) |
 | `SOLAR_TERM_NAMES_HANJA` | 24절기 한자 이름. 번호 순서(`"小寒"` … `"冬至"`) |
 | `LUNAR_MIN_YEAR` · `LUNAR_MAX_YEAR` | 음력 변환이 되는 양 끝 연도. `1391` · `2100` |

@@ -10,6 +10,7 @@ from pysaju.models.saju import SajuResult
 from pysaju.models.solar_term import SolarTerm
 from pysaju.models.ten_gods import DayTenGodPair, TenGodChart, TenGodPair
 from pysaju.models.true_solar_time import TrueSolarTime
+from pysaju.models.twelve_stages import TwelveStageChart
 
 __all__ = [
     "DayTenGodPair",
@@ -29,6 +30,7 @@ __all__ = [
     "TenGodChart",
     "TenGodPair",
     "TrueSolarTime",
+    "TwelveStageChart",
     "YinYangPair",
     "require_pillar",
 ]

@@ -1,6 +1,6 @@
 # AGENTS.md — pysaju
 
-사주팔자(四柱八字)·음양력 변환·24절기·십신·지장간·대운·공망을 계산하는 순수 파이썬 라이브러리.
+사주팔자(四柱八字)·음양력 변환·24절기·십신·지장간·12운성·대운·공망을 계산하는 순수 파이썬 라이브러리.
 런타임 의존성 0, 공개 PyPI 로 배포합니다.
 
 **독립 구현입니다.** 계산의 근거는 공개 1차 자료와 우리가 직접 짠 천문 계산뿐입니다.
@@ -73,7 +73,7 @@ __init__.py           공개 API 재수출(__all__) — 로직 없음
    │
 saju.py               calculate_four_pillars · four_pillars_to_string
    │
-features/             ten_gods · hidden_stems · void_branches · luck_pillars
+features/             ten_gods · hidden_stems · twelve_stages · void_branches · luck_pillars
    │
 pillars.py            네 기둥(연·월·일·시)
    │
@@ -239,10 +239,10 @@ def test_every_kasi_month_start_converts_to_lunar_first_day() -> None:
 | **KASI 자료** | `tests/test_lunar_calendar.py` (`tests/kasi.py`) | 음력 달 전수(양방향 변환·달 길이·윤달·일진), 천문 규칙의 KASI 재현. 자료는 커밋하지 않으므로 받은 로컬에서만 돕니다 |
 | **문헌의 풀이 예제** | `tests/test_ephemeris.py` | Meeus 의 지구 위치·겉보기 황경·장동·균시차·합삭, ΔT 기준값 |
 | **IANA tz database** | `tests/test_civil_time.py` | 한국 벽시계 → UTC (서머타임 건너뜀·겹침 포함) |
-| **규칙·산술** | `tests/test_solar_terms.py`, `tests/test_saju.py` | 오호둔·오자둔·육갑공망·십신표, 지장간표(`docs/four-pillars.md` 의 문헌 대조), 절입 경계 ±1초, 경도 1°=4분 |
+| **규칙·산술** | `tests/test_solar_terms.py`, `tests/test_saju.py` | 오호둔·오자둔·육갑공망·십신표, 지장간표(`docs/four-pillars.md` 의 문헌 대조), 12운성(문헌의 장생지·사지·녹지와 십이궁 순서로 옮긴 10×12 표, 음양동생·수토동법은 행 대응 규칙), 절입 경계 ±1초, 경도 1°=4분 |
 | **KASI 역서** | `tests/test_solar_terms.py` (`tests/kasi.py`) | 2018~2027년판 24기 표 240개: 전부 1분 이내, 분 단위 불일치 4% 이하(예외 목록 없이). 이용 조건을 확인할 때까지 자료는 커밋하지 않고 로컬에만 둡니다 — 없으면 건너뜁니다 |
 | **IERS·USNO 관측 ΔT** | `tests/test_ephemeris.py` | USNO 월별 ΔT 와 0.1초 이내 |
-| **독립 구현** | `tests/test_crossvalidation.py` | `lunar_python` 과 네 기둥(일·시주 불일치 0, 연·월주 ≥98%), 대운(방향·간지 불일치 0, 시작 시점 두 시진 안), 절입 90초(1900~2015년 40초) 이내, 반올림 전 절입 6초(1900~2015년)와 세차율 점검(1800년대−2000년대 평균 차 ±6초), 음력 ≥95%, 지장간(정기 12지지 일치, 축·인·진·사·미·신·술 구성 일치, 나머지 차이는 자·묘·오·유의 여기와 해의 무토 — 문헌 표에서 적은 기대값) |
+| **독립 구현** | `tests/test_crossvalidation.py` | `lunar_python` 과 네 기둥(일·시주 불일치 0, 연·월주 ≥98%), 대운(방향·간지 불일치 0, 시작 시점 두 시진 안), 절입 90초(1900~2015년 40초) 이내, 반올림 전 절입 6초(1900~2015년)와 세차율 점검(1800년대−2000년대 평균 차 ±6초), 음력 ≥95%, 지장간(정기 12지지 일치, 축·인·진·사·미·신·술 구성 일치, 나머지 차이는 자·묘·오·유의 여기와 해의 무토 — 문헌 표에서 적은 기대값), 12운성(기본 관법만: `lunar_python` 의 여덟 글자를 넣어 네 지지 불일치 0, 천간×지지 120쌍을 모두 지남) |
 | **생성물 고정** | `tests/test_tables.py` | 체크섬, 생성기 재실행 결과와 대조 |
 
 `data/` 가 없는 환경(sdist)에서는 KASI 자료를 쓰는 테스트가 건너뜁니다. 테스트 이름은 행동을
