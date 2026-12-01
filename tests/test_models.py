@@ -30,6 +30,7 @@ from pysaju import (
     TenGodChart,
     TenGodPair,
     TrueSolarTime,
+    TwelveSpiritChart,
     TwelveStageChart,
     YearlyLuck,
     YinYangPair,
@@ -43,7 +44,7 @@ from pysaju.options import EarthlyBranch, HeavenlyStem
 MODELS = [
     DayTenGodPair, ElementPair, FourPillars, HiddenStemChart, HiddenStemTenGodChart, HiddenStemTenGods, HiddenStems,
     LuckPillar, LuckPillarInfo, LunarDate, MonthlyLuck, Pillar, Relation, SajuResult, SolarDate, SolarTerm, TenGodChart,
-    TenGodPair, TrueSolarTime, TwelveStageChart, YearlyLuck, YinYangPair,
+    TenGodPair, TrueSolarTime, TwelveSpiritChart, TwelveStageChart, YearlyLuck, YinYangPair,
 ]  # fmt: skip
 
 
@@ -67,8 +68,10 @@ def test_models_have_no_mutable_collection_fields(model: type) -> None:
 
 
 @pytest.mark.parametrize(
-    "field", ["day", "ten_gods", "hidden_stems", "hidden_stem_ten_gods", "twelve_stages", "luck_pillars"]
-)
+    "field",
+    ["day", "ten_gods", "hidden_stems", "hidden_stem_ten_gods", "twelve_stages", "relations", "twelve_spirits",
+     "luck_pillars"],
+)  # fmt: skip
 def test_saju_result_cannot_be_modified(field: str) -> None:
     # given
     saju = calculate_four_pillars(2000, 1, 1, 0, 0, gender="male")
@@ -131,6 +134,41 @@ def test_twelve_stage_names_spell_each_stage_in_korean_and_hanja() -> None:
 def test_twelve_stage_alias_lists_the_same_names_in_order() -> None:
     # when & then
     assert get_args(pysaju.TwelveStage) == pysaju.TWELVE_STAGES
+
+
+@pytest.mark.parametrize("field", ["year", "hour"])
+def test_twelve_spirit_chart_cannot_be_modified(field: str) -> None:
+    # given
+    chart = calculate_four_pillars(2000, 1, 1, 0, 0).twelve_spirits
+
+    # when & then
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        setattr(chart, field, "겁살")
+
+
+def test_twelve_spirit_names_are_parallel_korean_and_hanja_tuples() -> None:
+    # when
+    names = (pysaju.TWELVE_SPIRITS, pysaju.TWELVE_SPIRITS_HANJA)
+
+    # then
+    assert (type(names[0]), type(names[1]), len(names[0]), len(names[1])) == (tuple, tuple, 12, 12)
+
+
+def test_twelve_spirit_names_spell_each_spirit_in_korean_and_hanja() -> None:
+    # when
+    pairs = list(zip(pysaju.TWELVE_SPIRITS, pysaju.TWELVE_SPIRITS_HANJA, strict=True))
+
+    # then
+    # 현대 한국 통용 이름과 표기 — 고전은 망신 자리를 亡神, 육해 자리를 六厄 으로 적습니다(docs/four-pillars.md)
+    assert pairs == [
+        ("겁살", "劫殺"), ("재살", "災殺"), ("천살", "天殺"), ("지살", "地殺"), ("연살", "年殺"), ("월살", "月殺"),
+        ("망신", "亡身"), ("장성", "將星"), ("반안", "攀鞍"), ("역마", "驛馬"), ("육해", "六害"), ("화개", "華蓋"),
+    ]  # fmt: skip
+
+
+def test_twelve_spirit_alias_lists_the_same_names_in_order() -> None:
+    # when & then
+    assert get_args(pysaju.TwelveSpirit) == pysaju.TWELVE_SPIRITS
 
 
 def test_luck_pillars_are_a_tuple() -> None:

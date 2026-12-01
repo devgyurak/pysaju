@@ -15,7 +15,7 @@ import math
 from collections.abc import Mapping
 from datetime import datetime
 
-from pysaju.constants import EARTHLY_BRANCHES, HEAVENLY_STEMS
+from pysaju.constants import EARTHLY_BRANCHES, HEAVENLY_STEMS, TWELVE_SPIRITS
 from pysaju.exceptions import InvalidInputError
 from pysaju.options import (
     DAY_BOUNDARIES,
@@ -23,6 +23,7 @@ from pysaju.options import (
     GENDERS,
     HALF_COMBINATION_RULES,
     PUNISHMENT_RULES,
+    SPIRIT_BASES,
     YIN_DIRECTIONS,
     DayBoundary,
     EarthFollows,
@@ -31,6 +32,8 @@ from pysaju.options import (
     HalfCombinationRule,
     HeavenlyStem,
     PunishmentRule,
+    SpiritBase,
+    TwelveSpirit,
     YinDirection,
 )
 
@@ -148,6 +151,30 @@ def require_punishment_rule(value: object, name: str = "punishment") -> Punishme
         if isinstance(value, str) and value == rule:
             return rule
     msg = f"{name}: 지원하는 값은 {PUNISHMENT_RULES!r} 입니다 (받은 값 {value!r})"
+    raise InvalidInputError(msg)
+
+
+def require_twelve_spirit(value: object, name: str = "spirit") -> TwelveSpirit:
+    """한글 12신살 이름 하나(겁살~화개). 문자열이 아니면 ``TypeError``."""
+    if not isinstance(value, str):
+        msg = f"{name}: str 이 와야 하는데 {_show(value)} 이(가) 왔습니다"
+        raise TypeError(msg)
+    for spirit in TWELVE_SPIRITS:
+        if value == spirit:
+            return spirit
+    msg = f"{name}: 12신살 이름(겁살~화개)이 아닙니다 (받은 값 {value!r})"
+    raise InvalidInputError(msg)
+
+
+def require_spirit_base(value: object, name: str = "base") -> SpiritBase:
+    """``"year"``·``"day"`` 중 하나. 문자열이 아니면 ``TypeError``."""
+    if not isinstance(value, str):
+        msg = f"{name}: str 이 와야 하는데 {_show(value)} 이(가) 왔습니다"
+        raise TypeError(msg)
+    for base in SPIRIT_BASES:
+        if value == base:
+            return base
+    msg = f"{name}: 지원하는 값은 {SPIRIT_BASES!r} 입니다 (받은 값 {value!r})"
     raise InvalidInputError(msg)
 
 

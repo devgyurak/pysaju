@@ -1,6 +1,6 @@
 # AGENTS.md — pysaju
 
-사주팔자(四柱八字)·음양력 변환·24절기·십신·지장간·12운성·합충형파해·대운·세운·월운·공망을 계산하는 순수 파이썬 라이브러리.
+사주팔자(四柱八字)·음양력 변환·24절기·십신·지장간·12운성·12신살·합충형파해·대운·세운·월운·공망을 계산하는 순수 파이썬 라이브러리.
 런타임 의존성 0, 공개 PyPI 로 배포합니다.
 
 **독립 구현입니다.** 계산의 근거는 공개 1차 자료와 우리가 직접 짠 천문 계산뿐입니다.
@@ -73,7 +73,7 @@ __init__.py           공개 API 재수출(__all__) — 로직 없음
    │
 saju.py               calculate_four_pillars · four_pillars_to_string
    │
-features/             ten_gods · hidden_stems · twelve_stages · relations · void_branches · luck_pillars · yearly_monthly_luck
+features/             ten_gods · hidden_stems · twelve_stages · relations · twelve_spirits · void_branches · luck_pillars · yearly_monthly_luck
    │
 pillars.py            네 기둥(연·월·일·시)
    │
@@ -241,6 +241,7 @@ def test_every_kasi_month_start_converts_to_lunar_first_day() -> None:
 | **IANA tz database** | `tests/test_civil_time.py` | 한국 벽시계 → UTC (서머타임 건너뜀·겹침 포함) |
 | **규칙·산술** | `tests/test_solar_terms.py`, `tests/test_saju.py`, `tests/test_yearly_monthly_luck.py` | 오호둔·오자둔·육갑공망·십신표(세운·월운 간지와 십신 포함, 세운은 공표값 1984 갑자·2026 병오와 60년 주기), 교운 순간(사흘 = 365.2425일 비례, 0.5초 반올림)과 대운 연결의 교운 ±1초 경계, 지장간표(`docs/four-pillars.md` 의 문헌 대조), 12운성(문헌의 장생지·사지·녹지와 십이궁 순서로 옮긴 10×12 표, 음양동생·수토동법은 행 대응 규칙), 절입 경계 ±1초, 경도 1°=4분 |
 | **문헌의 관계표** | `tests/test_relations.py` | 합·충·형·파·해: 「삼명통회」·「오행대의」·「육임대전」·「연해자평」 에서 한글로 옮긴 표(`docs/four-pillars.md` 의 "관계표의 근거 문헌" — 우리 `pysaju.constants` 의 번호 표와 따로 적음. **육합의 합화 오행 다섯(자축 토·인해 목·묘술 화·진유 금·사신 수)은 문헌이 아니라 통설에서 온 값이고 오미는 오행 없음(`None`)**)와 간지 산술(천간합 차 5, 천간충 차 6·무기 제외, 충 차 6, 육합 번호 합 ≡ 1 mod 12, 삼합 차 4, 방합 한 계절의 연속 세 지지), 손으로 따진 원국(1987-03-08 07:40)과 `extra` 사례, 반합 억제·세 글자 형·관법 옵션 |
+| **문헌의 신살표** | `tests/test_twelve_spirits.py` | 12신살: 「삼명통회」 권2·권3 과 「오행정기」 권20·24·28 에서 한글로 옮긴 4×12 표(`docs/four-pillars.md` 의 "12신살의 근거 문헌" — 우리 `THREE_COMBINATIONS` 와 따로 적음), 문헌이 적은 거리(겁살 앞 1·2·6·7진, 겁살 뒤 2진, 역마 뒤 1·2진, 역마 앞 1진), 삼합 신살 넷(역마·연살·화개·장성)의 표, 손으로 따진 원국(1987-03-08 07:40, 연지·일지 기준), 삼합 오행 양간의 12운성과 나란함. **지살·월살 자리는 고전 근거가 없는 현대 한국 통용 자리**(고전의 地殺 은 겁살 앞 5진)이고 겁살에서 지지 순서로 센 자리로 적음. `lunar_python` 에 원국 12신살이 없어 독립 구현 대조 없음 |
 | **KASI 역서** | `tests/test_solar_terms.py` (`tests/kasi.py`) | 2018~2027년판 24기 표 240개: 전부 1분 이내, 분 단위 불일치 4% 이하(예외 목록 없이). 이용 조건을 확인할 때까지 자료는 커밋하지 않고 로컬에만 둡니다 — 없으면 건너뜁니다 |
 | **IERS·USNO 관측 ΔT** | `tests/test_ephemeris.py` | USNO 월별 ΔT 와 0.1초 이내 |
 | **독립 구현** | `tests/test_crossvalidation.py` | `lunar_python` 과 네 기둥(일·시주 불일치 0, 연·월주 ≥98%), 대운(방향·간지 불일치 0, 시작 시점 두 시진 안), 절입 90초(1900~2015년 40초) 이내, 반올림 전 절입 6초(1900~2015년)와 세차율 점검(1800년대−2000년대 평균 차 ±6초), 음력 ≥95%, 지장간(정기 12지지 일치, 축·인·진·사·미·신·술 구성 일치, 나머지 차이는 자·묘·오·유의 여기와 해의 무토 — 문헌 표에서 적은 기대값), 12운성(기본 관법만: `lunar_python` 의 여덟 글자를 넣어 네 지지 불일치 0, 천간×지지 120쌍을 모두 지남), 교운 순간(`getStartSolar` 와 20일 안 — 달력 연도·세는나이 단위라 대운 연결은 그대로 맞대지 않음), 세운·월운 간지(불일치 0), 합·충 짝(천간합·천간충·육합·충의 글자 쌍 불일치 0 — 합화 오행과 삼합·형·파·해는 `lunar_python` 에 없음) |
