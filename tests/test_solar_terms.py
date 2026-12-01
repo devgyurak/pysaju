@@ -169,34 +169,40 @@ def test_jeol_lookup_crosses_the_new_year() -> None:
     assert (before[1:], after[1:]) == ((2023, 22), (2024, 0))
 
 
-@pytest.mark.parametrize(
-    ("year", "index", "previous", "following"),
-    [
-        (1800, 0, (1799, 22), (1800, 2)),  # 표 첫 해 — 앞 절이 표 밖
-        (1800, 22, (1800, 20), (1801, 0)),
-        (1801, 0, (1800, 22), (1801, 2)),
-        (2024, 2, (2024, 0), (2024, 4)),
-        (2299, 22, (2299, 20), (2300, 0)),
-        (2300, 0, (2299, 22), (2300, 2)),
-        (2300, 22, (2300, 20), (2301, 0)),  # 표 마지막 해 — 뒤 절이 표 밖
-    ],
-)
-def test_jeol_lookups_switch_exactly_at_each_jeol_across_table_edges(
-    year: int, index: int, previous: tuple[int, int], following: tuple[int, int]
-) -> None:
-    # given
-    at = term_seconds(year, index)
+#: 표 전체와 앞뒤 한 해
+EVERY_TERM_YEARS = range(TABLE_FIRST_YEAR - 1, TABLE_LAST_YEAR + 2)
+#: (절입에서 옮길 초, 그 순간이 속한 절기 번호의 차이)
+OFFSETS = ((-1, -1), (-0.5, -1), (0, 0), (0.5, 0))
 
+
+def _every_term_instant() -> list[tuple[int, float]]:
+    """모든 절입 앞뒤의 ``(속한 절기의 일련번호, 순간)``."""
+    return [
+        (year * 24 + index + shift, term_seconds(year, index) + offset)
+        for year in EVERY_TERM_YEARS
+        for index in range(24)
+        for offset, shift in OFFSETS
+    ]
+
+
+def _expected_lookups(number: int) -> tuple[tuple[int, int], tuple[int, int], int]:
+    """절기 ``number`` 에 속한 순간의 (직전 절, 다음 절, 사주 연도). 절은 짝수 번호, 해는 입춘에 바뀝니다."""
+    year, index = divmod(number, 24)
+    following = number + 1
+    return divmod(number - number % 2, 24), divmod(following + following % 2, 24), year if index >= 2 else year - 1
+
+
+def test_every_jeol_and_lichun_lookup_switches_exactly_at_the_term_instant() -> None:
     # when
-    lookups = (
-        jeol_at_or_before(at - 1)[1:],
-        jeol_at_or_before(at)[1:],
-        jeol_after(at - 1)[1:],
-        jeol_after(at)[1:],
-    )
+    mismatches = [
+        (number, instant, actual)
+        for number, instant in _every_term_instant()
+        if (actual := (jeol_at_or_before(instant)[1:], jeol_after(instant)[1:], saju_year_at(instant)))
+        != _expected_lookups(number)
+    ]
 
     # then
-    assert lookups == (previous, (year, index), (year, index), following)
+    assert mismatches == []
 
 
 @pytest.mark.parametrize("year", [1801, 1802, 2024, 2299, 2300])
@@ -209,7 +215,7 @@ def test_xiaohan_and_dahan_still_belong_to_the_previous_saju_year(year: int) -> 
 
     # then
 
-    # 소한·대한은 양력으로 그해지만 입춘 전이라 사주로는 전년도
+    # 소한·대한은 입춘 전이라 전년도
     assert years == (year - 1, year - 1, year - 1, year)
 
 
@@ -223,7 +229,7 @@ def test_middle_terms_do_not_open_a_month(year: int) -> None:
 
     # then
 
-    # 춘분(5)은 중기라 경칩(4)이 연 묘월(2) 안에 있고, 다음 절은 청명(6)
+    # 춘분(5)은 경칩(4)이 연 묘월(2) 안
     assert around == ((year, 4), (year, 6), 2)
 
 

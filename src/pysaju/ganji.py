@@ -11,8 +11,7 @@ from pysaju.models import Pillar
 #: (천간 번호, 지지 번호) → 60갑자 번호. 천간과 지지는 함께 한 칸씩 돌므로 i 번째 간지는
 #: (i % 10, i % 12) 이고, 짝이 맞지 않는 나머지 60개 조합은 표에 없습니다.
 _INDEX: Final = {(i % 10, i % 12): i for i in range(60)}
-#: 60갑자 기둥. 기둥은 불변이라 한 번 만들어 나눠 씁니다 — 대운처럼 기둥을 여럿 만드는 계산에서 생성·검증을
-#: 되풀이하지 않습니다.
+#: 60갑자 기둥(0 = 갑자 … 59 = 계해)
 _PILLARS: Final = tuple(Pillar(HEAVENLY_STEMS[i % 10], EARTHLY_BRANCHES[i % 12]) for i in range(60))
 
 
