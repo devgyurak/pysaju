@@ -9,7 +9,7 @@ pysaju 가 공개하는 이름 전부입니다. 처음이라면 [README](../READ
 이 문서는 `tests/test_docs.py` 가 코드와 대조합니다. 공개 이름·함수 시그니처·모델의 필드가
 어긋나면 테스트가 실패하므로, 코드를 바꿨다면 여기도 함께 고쳐야 합니다.
 
-- [사주](#사주) · [십신 · 공망 · 대운](#십신--공망--대운) · [지장간](#지장간) · [12운성](#12운성) · [오행 · 음양](#오행--음양)
+- [사주](#사주) · [십신 · 공망 · 대운](#십신--공망--대운) · [세운 · 월운](#세운--월운) · [지장간](#지장간) · [12운성](#12운성) · [오행 · 음양](#오행--음양)
 - [양력 · 음력](#양력--음력) · [24절기 · 태양](#24절기--태양)
 - [모델](#모델) · [옵션과 타입 별칭](#옵션과-타입-별칭) · [상수](#상수) · [예외](#예외)
 
@@ -120,6 +120,34 @@ get_luck_pillars(
 | `year_stem_index` | 연간의 인덱스(갑=0 … 계=9) |
 | `gender` | `"male"` 또는 `"female"` |
 | `count` | 만들 대운 개수(1~120) |
+
+마지막 대운의 교운 순간(`LuckPillar.start`)이 9999년을 넘으면 `datetime` 으로 나타낼 수 없어
+`InvalidInputError` 입니다. 교운 순간을 정하는 규칙은 [사주 계산의 대운 절](four-pillars.md#대운).
+
+---
+
+## 세운 · 월운
+
+사주 계산 결과(`SajuResult`)와 사주 연도를 받아 그해·그달의 운을 돌려줍니다. 규칙과 범위의 이유는
+[사주 계산의 세운과 월운 절](four-pillars.md#세운과-월운). `year` 는 1800~2299년이고, 범위 밖은 `InvalidInputError`,
+`int` 가 아니면(`bool`·`float` 포함) `TypeError`, `saju` 가 `SajuResult` 가 아니면 `TypeError` 입니다.
+
+### `get_yearly_luck`
+
+```py
+get_yearly_luck(saju: SajuResult, year: int) -> YearlyLuck
+```
+
+`year` 년 세운 — 그해 입춘부터 다음 해 입춘 전까지. [`YearlyLuck`](#yearlyluck) 을 돌려줍니다.
+
+### `get_monthly_luck`
+
+```py
+get_monthly_luck(saju: SajuResult, year: int) -> tuple[MonthlyLuck, ...]
+```
+
+`year` 년 세운 안의 열두 달(인월 ~ 축월, 시간순) 월운. 축월은 `year + 1` 년 소한에 시작합니다.
+[`MonthlyLuck`](#monthlyluck) 의 튜플입니다.
 
 ---
 
@@ -439,7 +467,7 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 | `forward` | `bool` | 순행이면 `True`, 역행이면 `False` |
 | `start_age` | `int` | 대운수 — 첫 대운이 드는 나이(반올림) |
 | `start_years` · `start_months` · `start_days` | `int` | 반올림하기 전의 대운수를 연·월·일로 푼 값 |
-| `pillars` | `tuple[LuckPillar, ...]` | 대운 목록 |
+| `pillars` | `tuple[LuckPillar, ...]` | 대운 목록. 교운 순간이 앞선 것부터 차례로 — 순서가 어긋나면 `InvalidInputError`, `LuckPillar` 의 튜플이 아니면 `TypeError` |
 
 ### `LuckPillar`
 
@@ -449,7 +477,36 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 | --- | --- | --- |
 | `age` | `int` | 이 대운이 시작하는 나이 |
 | `pillar` | [`Pillar`](#pillar) | 간지 |
+| `start` | `datetime` | 교운 순간. UTC 기준이고 시간대가 붙어 있습니다(직접 만들 때 시간대가 없으면 `TypeError`). 출생~절입 시간 × 121.7475 를 출생 순간에 더하고(사흘 = 365.2425일), 다음 대운부터 10년(315,569,520초)씩 |
 | `korean` | `str` | 간지의 한글 표기(`"임인"`) |
+
+### `YearlyLuck`
+
+세운 하나. 안내: [세운과 월운](four-pillars.md#세운과-월운).
+
+| 필드 · 속성 | 타입 | 설명 |
+| --- | --- | --- |
+| `year` | `int` | 사주 연도 |
+| `pillar` | [`Pillar`](#pillar) | 그해의 간지(연주와 같음) |
+| `ten_gods` | [`TenGodPair`](#tengodpair) | 일간 기준 십신(지지는 본기) |
+| `start` · `end` | `datetime` | 그해 입춘과 다음 해 입춘의 절입 순간(UTC). `start` 포함, `end` 제외 |
+| `luck_pillar` | [`LuckPillar`](#luckpillar) `\| None` | `start` 순간에 걸린 대운. 대운이 없거나 첫 대운 전·마지막 대운 뒤면 `None` |
+| `korean` | `str` | 간지의 한글 표기(`"병오"`) |
+
+### `MonthlyLuck`
+
+월운 하나.
+
+| 필드 · 속성 | 타입 | 설명 |
+| --- | --- | --- |
+| `year` | `int` | 이 달이 든 세운의 사주 연도(축월도 같음) |
+| `month` | `int` | 절기 달 번호(1 = 인월 … 12 = 축월) |
+| `pillar` | [`Pillar`](#pillar) | 그달의 간지(오호둔, 월주와 같음) |
+| `ten_gods` | [`TenGodPair`](#tengodpair) | 일간 기준 십신(지지는 본기) |
+| `term` | [`SolarTerm`](#solarterm) | 그달을 여는 절. 인월은 입춘, 축월은 다음 해 소한. `term.date` 가 시작(포함) |
+| `end` | `datetime` | 다음 달을 여는 절의 절입 순간(UTC, 제외). 축월은 다음 해 입춘 |
+| `luck_pillar` | [`LuckPillar`](#luckpillar) `\| None` | `term.date` 순간에 걸린 대운(`YearlyLuck` 과 같은 규칙) |
+| `korean` | `str` | 간지의 한글 표기(`"경인"`) |
 
 ### `SolarDate`
 

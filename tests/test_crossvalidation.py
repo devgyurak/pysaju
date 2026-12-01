@@ -29,7 +29,9 @@ from pysaju import (
     Pillar,
     calculate_four_pillars,
     get_hidden_stems,
+    get_monthly_luck,
     get_twelve_stage_chart,
+    get_yearly_luck,
     solar_to_lunar,
 )
 from pysaju.astro import ephemeris
@@ -246,6 +248,101 @@ def test_luck_start_agrees_within_two_double_hours() -> None:
 
     # then
     assert far == []
+
+
+# ---------------------------------------------------------------- 교운 순간·세운·월운
+#
+# ``lunar_python`` 의 대운은 달력 연도·세는나이 단위로 묶여 있어 "어느 해에 어느 대운" 을 그대로 맞대면 어긋납니다.
+# 그래서 대운 연결은 교운 순간(``getStartSolar``, 입력한 UTC+8 벽시계 기준)만 맞대고, 세운·월운은 간지만 맞댑니다.
+
+#: 첫 교운 순간의 허용 차이(일). ``lunar_python`` 은 출생~절입을 시진(2시간 = 대운으로 약 10일) 단위로 세어 연·월·일로
+#: 바꾼 뒤 달력에 더하므로(한 달 28~31일) 정확한 비례와 어긋납니다. 실측 최대 15.1일(평균 +0.2일)이라, 대운 시작
+#: 시점 비교와 같은 두 시진(20일) 한도를 둡니다.
+LUCK_HANDOVER_TOLERANCE_DAYS = 20
+#: 세운·월운 대조에 쓰는 표본 간격. ``lunar_python`` 의 ``LiuNian``·``LiuYue`` 간지는 부를 때마다 음력 해를 새로
+#: 계산해(한 번에 수 ms) 전 표본을 돌리면 몇 분이 걸립니다. 표본을 고르는 기준은 결과와 무관한 간격뿐입니다.
+FLOWING_LUCK_SAMPLE_STEP = 200
+
+
+@cache
+def handover_gaps() -> tuple[tuple[Sample, str, float], ...]:
+    """(표본, 성별, 우리 첫 교운 − ``lunar_python`` 첫 교운(일))."""
+    rows = []
+    for s in samples()[::3]:
+        china = from_unix(s.instant) + timedelta(hours=8)
+        eight_char = Solar.fromYmdHms(*_ymdhm(china), 0).getLunar().getEightChar()
+        for gender, code in (("male", 1), ("female", 0)):
+            ours = calculate_four_pillars(*s.wall, gender=gender).luck_pillars
+            assert ours is not None
+            t = eight_char.getYun(code).getStartSolar()
+            theirs = datetime(t.getYear(), t.getMonth(), t.getDay(), t.getHour(), t.getMinute(), tzinfo=UTC)
+            gap = ours.pillars[0].start - (theirs - timedelta(hours=8))
+            rows.append((s, gender, gap / timedelta(days=1)))
+    return tuple(rows)
+
+
+@cache
+def flowing_luck_comparisons() -> tuple[tuple[int, str, str, tuple[str, ...] | None, tuple[str, ...] | None], ...]:
+    """(연도, 우리 세운, ``lunar_python`` 세운, 우리 월운 열둘, ``lunar_python`` 월운 열둘).
+
+    세운은 표본마다 ``lunar_python`` 이 내놓는 모든 해를 맞댑니다. 월운은 대운 ``i`` 번의 ``i`` 번째 해만 맞대
+    (대운마다 해의 천간이 달라지도록) 시간을 줄이고, 나머지 해는 ``None`` 으로 둡니다.
+    """
+    rows = []
+    for k, s in enumerate(samples()[::FLOWING_LUCK_SAMPLE_STEP]):
+        china = from_unix(s.instant) + timedelta(hours=8)
+        gender, code = (("male", 1), ("female", 0))[k % 2]
+        saju = calculate_four_pillars(*s.wall, gender=gender)
+        for i, da_yun in enumerate(
+            Solar.fromYmdHms(*_ymdhm(china), 0).getLunar().getEightChar().getYun(code).getDaYun()
+        ):
+            for j, liu_nian in enumerate(da_yun.getLiuNian()):
+                year = liu_nian.getYear()
+                months = j == i % 10
+                rows.append(
+                    (
+                        year,
+                        get_yearly_luck(saju, year).pillar.hanja,
+                        liu_nian.getGanZhi(),
+                        tuple(m.pillar.hanja for m in get_monthly_luck(saju, year)) if months else None,
+                        tuple(m.getGanZhi() for m in liu_nian.getLiuYue()) if months else None,
+                    )
+                )
+    return tuple(rows)
+
+
+def test_first_handover_agrees_within_two_double_hours() -> None:
+    # given
+    rows = handover_gaps()
+
+    # when
+    far = [(s, g, gap) for s, g, gap in rows if abs(gap) > LUCK_HANDOVER_TOLERANCE_DAYS]
+
+    # then
+    assert (len(rows) > 1_500, far) == (True, [])
+
+
+def test_yearly_luck_pillars_never_disagree() -> None:
+    # given
+    rows = flowing_luck_comparisons()
+
+    # when
+    disagreements = [(year, ours, theirs) for year, ours, theirs, _, _ in rows if ours != theirs]
+
+    # then
+    assert (len(rows) > 800, len({ours for _, ours, _, _, _ in rows}), disagreements) == (True, 60, [])
+
+
+def test_monthly_luck_pillars_never_disagree() -> None:
+    # given
+    rows = [(year, ours, theirs) for year, _, _, ours, theirs in flowing_luck_comparisons() if ours is not None]
+
+    # when
+    disagreements = [(year, ours, theirs) for year, ours, theirs in rows if ours != theirs]
+
+    # then
+    # 인월 간지가 다섯 가지(병인·무인·경인·임인·갑인)면 오호둔 다섯 갈래를 다 본 것입니다
+    assert (len(rows) > 80, len({ours[0] for _, ours, _ in rows}), disagreements) == (True, 5, [])
 
 
 #: 반올림 전 절입이 1900~2015년에 ``lunar_python`` 과 벌어져도 되는 최대 차이(초). 실측은 IAU 2000 세차율

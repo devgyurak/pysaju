@@ -5,12 +5,17 @@
   바꿉니다. 같은 비율로 하루는 넉 달, 두 시간은 열흘입니다.
 - ``start_years``·``start_months``·``start_days``: 그 나이를 1년 = 12달 = 360일로 나눠 적은 값(일은
   반올림). ``start_age``: 나이를 반올림한 정수(0.5 는 올림), 최소 1.
+- 교운 순간(``LuckPillar.start``): 같은 비율의 한 해를 365.2425일(그레고리력 평균 해)로 두고 출생 순간에
+  더합니다 — 출생~절입 ``elapsed`` 초에 대해 첫 대운은 출생 + ``elapsed × 121.7475`` 초, 다음 대운부터는
+  10년(315,569,520초)씩. 달력에 연·월·일을 더하지 않는 것은 말일 처리와 기준 시계(KST·UTC)에 따라 하루씩
+  갈리기 때문입니다.
 """
 
 from __future__ import annotations
 
 import math
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from typing import Final
 
 from pysaju._validation import require_aware_datetime, require_gender, require_int_between
 from pysaju.astro.solar_terms import jeol_after, jeol_at_or_before
@@ -18,6 +23,15 @@ from pysaju.exceptions import InvalidInputError
 from pysaju.ganji import pillar_at, sexagenary_index
 from pysaju.models import LuckPillar, LuckPillarInfo, Pillar, require_pillar
 from pysaju.options import MALE
+
+#: 대운 한 칸의 길이(초) — 10년 × 365.2425일 × 86,400초
+DECADE_SECONDS: Final = 315_569_520
+#: 사흘 = 한 해의 배율 ``365.2425 / 3 = 121.7475`` 를 정수 분수로(분자 / 분모)
+_SCALE_NUMERATOR: Final = 1_217_475
+_SCALE_DENOMINATOR: Final = 10_000
+_EPOCH: Final = datetime(1970, 1, 1, tzinfo=UTC)
+#: ``datetime`` 이 표현하는 마지막 초(9999-12-31T23:59:59Z)의 유닉스 초
+_LAST_SECOND: Final = int((datetime(9999, 12, 31, 23, 59, 59, tzinfo=UTC) - _EPOCH).total_seconds())
 
 
 def _round_half_up(numerator: int, denominator: int) -> int:
@@ -48,9 +62,24 @@ def luck_pillars_from_instant(
     start_months, start_days = divmod(rest, 30)
     start_age = max(1, _round_half_up(elapsed, 259_200))
 
+    # 교운 순간: elapsed × 121.7475 초를 정수 분수로 계산해 1초 단위로 반올림합니다(0.5초는 늦은 쪽 — 대운수와
+    # 같은 방향). 출생 순간이 이미 초 단위라 그보다 잘게 둘 까닭이 없습니다.
+    first = instant + _round_half_up(elapsed * _SCALE_NUMERATOR, _SCALE_DENOMINATOR)
+    last = first + (n - 1) * DECADE_SECONDS
+    if last > _LAST_SECOND:
+        msg = f"moment·count: {n}번째 대운의 교운 순간이 9999년을 넘어 datetime 으로 나타낼 수 없습니다"
+        raise InvalidInputError(msg)
+
     base = sexagenary_index(pillar.stem_index, pillar.branch_index)
     step = 1 if forward else -1
-    pillars = tuple(LuckPillar(age=start_age + 10 * i, pillar=pillar_at(base + step * (i + 1))) for i in range(n))
+    pillars = tuple(
+        LuckPillar(
+            age=start_age + 10 * i,
+            pillar=pillar_at(base + step * (i + 1)),
+            start=_EPOCH + timedelta(seconds=first + i * DECADE_SECONDS),
+        )
+        for i in range(n)
+    )
     return LuckPillarInfo(
         forward=forward,
         start_age=start_age,
@@ -75,7 +104,8 @@ def get_luck_pillars(
     - ``month_pillar`` — 월주
     - ``year_stem_index`` — 사주 연간의 번호(갑 = 0 … 계 = 9)
     - ``gender`` — ``"male"`` 또는 ``"female"``
-    - ``count`` — 만들 대운 개수(1~120)
+    - ``count`` — 만들 대운 개수(1~120). 마지막 대운의 교운 순간이 9999년을 넘으면
+      :class:`~pysaju.exceptions.InvalidInputError` 입니다(``datetime`` 으로 나타낼 수 없음).
 
     보통은 :func:`pysaju.calculate_four_pillars` 에 ``gender`` 를 넘겨 받는 편이 간단합니다.
     """
