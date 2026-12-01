@@ -40,6 +40,11 @@ LICHUN: Final = 2
 
 _EPOCH: Final = datetime(1970, 1, 1, tzinfo=UTC)
 _TABLE_MINUTES: Final = tuple(accumulate(_terms_table.DELTAS, initial=_terms_table.FIRST_MINUTE))
+#: 표에서 바로 찾는 순간의 범위 — 1800년 소한부터 2300년 동지 전까지. 표는 해와 번호 순서가 곧 시간 순서라
+#: 위치 ``p`` 의 절기가 ``(첫 해 + p // 24)`` 년 ``p % 24`` 번이고, 그래서 이분 탐색 한 번으로 찾습니다.
+#: 2300년 동지부터는 다음 절기(2301년 소한)가 표에 없어 순간이 그것을 지났는지 알 수 없으므로 뺍니다.
+_TABLE_START_SECONDS: Final = _TABLE_MINUTES[0] * 60
+_TABLE_END_SECONDS: Final = _TABLE_MINUTES[-1] * 60
 
 
 @cache
@@ -91,8 +96,35 @@ def _recent_terms(instant_seconds: float, indices: range | tuple[int, ...]) -> l
     )
 
 
+def _term_number_at_or_before(instant_seconds: float) -> int | None:
+    """순간과 같거나 앞선 마지막 절기의 일련번호(``연도 × 24 + 번호``). 표 범위 밖이면 ``None``."""
+    if not _TABLE_START_SECONDS <= instant_seconds < _TABLE_END_SECONDS:
+        return None
+    return TABLE_FIRST_YEAR * 24 + bisect.bisect_right(_TABLE_MINUTES, instant_seconds // 60) - 1
+
+
+def _term_entry(number: int) -> tuple[int, int, int]:
+    """절기 일련번호 → ``(초, 연도, 번호)``."""
+    year, index = divmod(number, 24)
+    return term_seconds(year, index), year, index
+
+
+def _saju_year(year: int, index: int) -> int:
+    """양력 ``year`` 년 ``index`` 번 절기에 든 순간의 사주 연도."""
+    return year if index >= LICHUN else year - 1  # 소한·대한은 입춘 전
+
+
+def _month_number(index: int) -> int:
+    """절기 번호 → 절기 달의 번호(1 = 인월 … 12 = 축월). 중기(홀수)는 앞 절이 연 달에 듭니다."""
+    # 입춘(2)이 1, 경칩(4)이 2 … 대설(22)이 11, 소한(0)이 12
+    return (index // 2 + 11) % 12 + 1
+
+
 def jeol_at_or_before(instant_seconds: float) -> tuple[int, int, int]:
     """순간과 같거나 앞선 마지막 절(節) — ``(초, 연도, 번호)``."""
+    number = _term_number_at_or_before(instant_seconds)
+    if number is not None:
+        return _term_entry(number - number % 2)  # 홀수(중기)면 앞 절
     terms = _recent_terms(instant_seconds, range(0, 24, 2))
     position = bisect.bisect_right(terms, (instant_seconds, MAX_YEAR + 1, 0)) - 1
     return terms[position]
@@ -100,6 +132,10 @@ def jeol_at_or_before(instant_seconds: float) -> tuple[int, int, int]:
 
 def jeol_after(instant_seconds: float) -> tuple[int, int, int]:
     """순간보다 뒤인 첫 절(節) — ``(초, 연도, 번호)``."""
+    number = _term_number_at_or_before(instant_seconds)
+    if number is not None:
+        following = number + 1
+        return _term_entry(following + following % 2)  # 홀수(중기)면 뒤 절
     terms = _recent_terms(instant_seconds, range(0, 24, 2))
     position = bisect.bisect_right(terms, (instant_seconds, MAX_YEAR + 1, 0))
     return terms[position]
@@ -107,6 +143,9 @@ def jeol_after(instant_seconds: float) -> tuple[int, int, int]:
 
 def saju_year_at(instant_seconds: float) -> int:
     """순간이 속한 사주의 해 — 마지막으로 지난 입춘의 양력 연도."""
+    number = _term_number_at_or_before(instant_seconds)
+    if number is not None:
+        return _saju_year(*divmod(number, 24))
     lichuns = _recent_terms(instant_seconds, (LICHUN,))
     position = bisect.bisect_right(lichuns, (instant_seconds, MAX_YEAR + 1, 0)) - 1
     return lichuns[position][1]
@@ -115,5 +154,13 @@ def saju_year_at(instant_seconds: float) -> int:
 def saju_month_at(instant_seconds: float) -> int:
     """순간이 속한 절기 달의 번호(1 = 인월 … 12 = 축월)."""
     _, _, index = jeol_at_or_before(instant_seconds)
-    # 입춘(2)이 1, 경칩(4)이 2 … 대설(22)이 11, 소한(0)이 12
-    return (index // 2 + 11) % 12 + 1
+    return _month_number(index)
+
+
+def saju_year_and_month_at(instant_seconds: float) -> tuple[int, int]:
+    """순간이 속한 사주의 해와 절기 달 번호 — 연주와 월주는 같은 순간에서 나오므로 표를 한 번만 찾습니다."""
+    number = _term_number_at_or_before(instant_seconds)
+    if number is None:
+        return saju_year_at(instant_seconds), saju_month_at(instant_seconds)
+    year, index = divmod(number, 24)
+    return _saju_year(year, index), _month_number(index)

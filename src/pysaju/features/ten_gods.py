@@ -19,7 +19,7 @@ from pysaju.constants import (
     STEM_ELEMENT_INDEX,
     TEN_GODS,
 )
-from pysaju.models import DayTenGodPair, FourPillars, TenGodChart, TenGodPair
+from pysaju.models import DayTenGodPair, FourPillars, Pillar, TenGodChart, TenGodPair
 from pysaju.options import DAY_MASTER_LABEL, TenGod
 
 
@@ -27,6 +27,13 @@ def _ten_god(day_stem: int, other_stem: int) -> TenGod:
     distance = (STEM_ELEMENT_INDEX[other_stem] - STEM_ELEMENT_INDEX[day_stem]) % 5
     different_polarity = (day_stem - other_stem) % 2
     return TEN_GODS[distance * 2 + different_polarity]
+
+
+def ten_god_pair(day_stem: int, pillar: Pillar) -> TenGodPair:
+    """일간 번호 ``day_stem`` 에서 본 기둥 하나의 십신(천간, 지지 본기)."""
+    return TenGodPair(
+        _ten_god(day_stem, pillar.stem_index), _ten_god(day_stem, BRANCH_MAIN_STEM_INDEX[pillar.branch_index])
+    )
 
 
 def get_ten_god(day_master: str, target: str) -> TenGod:
@@ -49,13 +56,9 @@ def get_ten_god_chart(pillars: FourPillars) -> TenGodChart:
         msg = f"pillars: FourPillars 가 와야 하는데 {type(pillars).__name__} 이(가) 왔습니다"
         raise TypeError(msg)
     day = pillars.day.stem_index
-
-    def pair(stem_index: int, branch_index: int) -> TenGodPair:
-        return TenGodPair(_ten_god(day, stem_index), _ten_god(day, BRANCH_MAIN_STEM_INDEX[branch_index]))
-
     return TenGodChart(
-        year=pair(pillars.year.stem_index, pillars.year.branch_index),
-        month=pair(pillars.month.stem_index, pillars.month.branch_index),
+        year=ten_god_pair(day, pillars.year),
+        month=ten_god_pair(day, pillars.month),
         day=DayTenGodPair(DAY_MASTER_LABEL, _ten_god(day, BRANCH_MAIN_STEM_INDEX[pillars.day.branch_index])),
-        hour=pair(pillars.hour.stem_index, pillars.hour.branch_index),
+        hour=ten_god_pair(day, pillars.hour),
     )

@@ -4,12 +4,16 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
+from functools import cache
 
 import pytest
 
 from pysaju import (
+    FourPillars,
     InvalidInputError,
+    LuckPillar,
+    LuckPillarInfo,
     Pillar,
     PysajuError,
     TrueSolarTime,
@@ -19,14 +23,25 @@ from pysaju import (
     four_pillars_to_string,
     get_branch_ten_god,
     get_heavenly_stem_element,
+    get_hidden_stem_ten_gods,
+    get_hidden_stems,
     get_luck_pillars,
+    get_monthly_luck,
     get_solar_term,
     get_ten_god,
     get_ten_god_chart,
+    get_twelve_spirit,
+    get_twelve_spirit_chart,
+    get_twelve_stage,
+    get_twelve_stage_chart,
     get_void_branches,
+    get_yearly_luck,
     lunar_to_solar,
     solar_to_lunar,
 )
+from pysaju.astro.solar_terms import term_seconds
+from pysaju.features.hidden_stems import hidden_stem_chart, hidden_stem_ten_god_chart
+from tests.clock import from_unix
 
 NOT_INTS = [2024.0, 1.5, True, None, "2024", [2024]]
 GOOD = (2000, 6, 15, 12, 30)
@@ -93,6 +108,85 @@ def test_unknown_choices_are_invalid(kwargs: dict[str, object]) -> None:
         _loose(calculate_four_pillars)(*GOOD, **kwargs)
 
 
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"yin_direction": "forward"},
+        {"yin_direction": "Reverse"},
+        {"yin_direction": None},
+        {"earth_follows": "earth"},
+        {"earth_follows": "화"},
+        {"earth_follows": 1},
+    ],
+)
+def test_unknown_twelve_stage_rules_are_invalid(kwargs: dict[str, object]) -> None:
+    # given
+    saju = calculate_four_pillars(*GOOD)
+
+    # when & then
+    with pytest.raises(InvalidInputError):
+        _loose(get_twelve_stage)("갑", "해", **kwargs)
+    with pytest.raises(InvalidInputError):
+        _loose(get_twelve_stage_chart)(saju, **kwargs)
+
+
+def test_twelve_stage_rules_are_keyword_only() -> None:
+    # when & then
+    with pytest.raises(TypeError):
+        _loose(get_twelve_stage)("갑", "해", "same")
+
+
+@pytest.mark.parametrize("base", ["month", "hour", "Year", "", "연"])
+def test_unknown_twelve_spirit_bases_are_invalid(base: str) -> None:
+    # given
+    saju = calculate_four_pillars(*GOOD)
+
+    # when & then
+    with pytest.raises(InvalidInputError):
+        _loose(get_twelve_spirit_chart)(saju, base=base)
+
+
+@pytest.mark.parametrize("base", [None, 0, True, ("year",)], ids=repr)
+def test_non_string_twelve_spirit_bases_are_invalid(base: object) -> None:
+    # given
+    saju = calculate_four_pillars(*GOOD)
+
+    # when & then
+    with pytest.raises(InvalidInputError):
+        _loose(get_twelve_spirit_chart)(saju, base=base)
+
+
+def test_twelve_spirit_arguments_are_keyword_only() -> None:
+    # given
+    saju = calculate_four_pillars(*GOOD)
+
+    # when & then
+    with pytest.raises(TypeError):
+        _loose(get_twelve_spirit)("인", "오")
+    with pytest.raises(TypeError):
+        _loose(get_twelve_spirit_chart)(saju, "day")
+
+
+@pytest.mark.parametrize("bad", ["도화", "겁", "劫殺", "", "역마살"])
+def test_positions_rejects_names_that_are_not_twelve_spirits(bad: str) -> None:
+    # given
+    chart = calculate_four_pillars(*GOOD).twelve_spirits
+
+    # when & then
+    with pytest.raises(InvalidInputError):
+        _loose(chart.positions)(bad)
+
+
+@pytest.mark.parametrize("bad", [None, 0, ["장성"]], ids=repr)
+def test_positions_rejects_non_string_names(bad: object) -> None:
+    # given
+    chart = calculate_four_pillars(*GOOD).twelve_spirits
+
+    # when & then
+    with pytest.raises(InvalidInputError):
+        _loose(chart.positions)(bad)
+
+
 @pytest.mark.parametrize("longitude", [math.nan, math.inf, -math.inf, 180.5, -181, 10**400])
 def test_impossible_longitudes_are_invalid(longitude: float) -> None:
     # when & then
@@ -148,6 +242,126 @@ def test_impossible_luck_pillar_requests_are_invalid(kwargs: dict[str, object]) 
         _loose(get_luck_pillars)(**{**base, **kwargs})
 
 
+@pytest.mark.parametrize(
+    ("moment", "count"),
+    [
+        (datetime(9998, 12, 31, tzinfo=UTC), 2),
+        (datetime(9900, 1, 1, tzinfo=UTC), 11),
+        (datetime(8810, 1, 1, tzinfo=UTC), 120),
+    ],
+)
+def test_luck_pillars_whose_handover_passes_year_9999_are_invalid(moment: datetime, count: int) -> None:
+    # when & then
+    # 마지막 교운 = 출생 + (첫 교운까지, 0보다 큼) + (count − 1) × 10년 — 셋 다 10000년을 넘어 datetime 밖입니다
+    with pytest.raises(InvalidInputError):
+        get_luck_pillars(moment=moment, month_pillar=Pillar("경", "오"), year_stem_index=0, gender="male", count=count)
+
+
+#: datetime 이 나타내는 마지막 초 9999-12-31T23:59:59Z 의 유닉스 초
+LAST_DATETIME_SECOND = 253_402_300_799
+LAST_DATETIME = datetime(9999, 12, 31, 23, 59, 59, tzinfo=UTC)
+
+
+def _last_handover(birth: int, jeol: int, count: int) -> int:
+    """순행 출생의 마지막 교운(유닉스 초) — 규칙을 그대로 옮긴 식: 출생 + 경과 × 121.7475(0.5초 올림) + 10년씩."""
+    elapsed = jeol - birth
+    return birth + (2 * elapsed * 1_217_475 + 10_000) // 20_000 + (count - 1) * 315_569_520
+
+
+@cache
+def _latest_handover_gap(jeol: int, count: int) -> int:
+    """마지막 교운이 datetime 안에 드는 가장 긴 출생~절입 간격(초)."""
+    return max(e for e in range(30 * 86400) if _last_handover(jeol - e, jeol, count) <= LAST_DATETIME_SECOND)
+
+
+#: 9906년 경칩 — 그 앞 열흘쯤에 난 갑년 남성(순행)은 대운 열 개째가 9999년 말에 걸립니다
+LATE_JEOL = term_seconds(9906, 4)
+
+
+def _late_luck(gap: int) -> LuckPillarInfo:
+    return get_luck_pillars(
+        moment=from_unix(LATE_JEOL - gap), month_pillar=Pillar("경", "오"), year_stem_index=0, gender="male"
+    )
+
+
+def test_luck_pillars_reach_the_last_datetime_second() -> None:
+    # given
+    gap = _latest_handover_gap(LATE_JEOL, 10)
+
+    # when
+    luck = _late_luck(gap)
+
+    # then
+    # 간격이 1초 늘면 마지막 교운은 121.7475 − 1 ≈ 120.7초 늦어지므로, 한계 초에서 그만큼 안쪽이어야 경계입니다
+    assert timedelta(0) <= LAST_DATETIME - luck.pillars[-1].start < timedelta(seconds=122)
+
+
+def test_luck_pillars_one_step_past_the_last_datetime_second_are_invalid() -> None:
+    # given
+    gap = _latest_handover_gap(LATE_JEOL, 10) + 1
+
+    # when & then
+    with pytest.raises(InvalidInputError):
+        _late_luck(gap)
+
+
+@pytest.mark.parametrize("fn", [get_yearly_luck, get_monthly_luck])
+@pytest.mark.parametrize("year", [1799, 2300, 9999, -1])
+def test_yearly_and_monthly_luck_reject_years_outside_1800_to_2299(fn: Callable[..., object], year: int) -> None:
+    # given
+    saju = calculate_four_pillars(*GOOD, gender="male")
+
+    # when & then
+    with pytest.raises(InvalidInputError):
+        fn(saju, year)
+
+
+@pytest.mark.parametrize("fn", [get_yearly_luck, get_monthly_luck])
+@pytest.mark.parametrize("year", [True, 2026.0, "2026", None], ids=repr)
+def test_yearly_and_monthly_luck_reject_non_int_years(fn: Callable[..., object], year: object) -> None:
+    # given
+    saju = calculate_four_pillars(*GOOD, gender="male")
+
+    # when & then
+    with pytest.raises(TypeError):
+        fn(saju, year)
+
+
+@pytest.mark.parametrize("fn", [get_yearly_luck, get_monthly_luck])
+def test_yearly_and_monthly_luck_need_a_saju_result(fn: Callable[..., object]) -> None:
+    # given
+    # 십신은 일간만 있으면 되지만, 걸린 대운까지 보려면 사주 계산 결과여야 합니다
+    four = FourPillars(Pillar("갑", "자"), Pillar("병", "인"), Pillar("갑", "자"), Pillar("갑", "자"))
+
+    # when & then
+    with pytest.raises(TypeError):
+        fn(four, 2026)
+
+
+def test_luck_pillar_rejects_a_naive_handover() -> None:
+    # when & then
+    with pytest.raises(TypeError):
+        LuckPillar(age=1, pillar=Pillar("갑", "자"), start=datetime(2026, 1, 1))
+
+
+def test_luck_pillar_info_rejects_handovers_out_of_order() -> None:
+    # given
+    later = LuckPillar(age=11, pillar=Pillar("을", "축"), start=datetime(2036, 1, 1, tzinfo=UTC))
+    earlier = LuckPillar(age=1, pillar=Pillar("갑", "자"), start=datetime(2026, 1, 1, tzinfo=UTC))
+
+    # when & then
+    # 세운·월운이 순서를 믿고 이분 탐색하므로 만들 때 막습니다
+    with pytest.raises(InvalidInputError):
+        LuckPillarInfo(forward=True, start_age=1, start_years=0, start_months=0, start_days=0, pillars=(later, earlier))
+
+
+@pytest.mark.parametrize("pillars", [("x",), [], None], ids=repr)
+def test_luck_pillar_info_rejects_anything_but_a_tuple_of_luck_pillars(pillars: object) -> None:
+    # when & then
+    with pytest.raises(TypeError):
+        _loose(LuckPillarInfo)(forward=True, start_age=1, start_years=0, start_months=0, start_days=0, pillars=pillars)
+
+
 def test_luck_pillars_require_a_pillar_object() -> None:
     # when & then
     with pytest.raises(TypeError):
@@ -163,6 +377,20 @@ def test_luck_pillars_require_a_pillar_object() -> None:
         (get_ten_god, ("甲", "갑")),
         (get_branch_ten_god, ("갑", "갑")),
         (get_void_branches, ("갑", "축")),
+        (get_hidden_stems, ("갑",)),
+        (get_hidden_stems, ("子",)),
+        (get_hidden_stems, (0,)),
+        (get_hidden_stem_ten_gods, ("자", "인")),
+        (get_hidden_stem_ten_gods, ("갑", "을")),
+        (get_twelve_stage, ("자", "해")),
+        (get_twelve_stage, ("갑", "갑")),
+        (get_twelve_stage, ("甲", "亥")),
+        (get_twelve_stage, (None, "해")),
+        (lambda b: get_twelve_spirit(b, base_branch="오"), ("갑",)),
+        (lambda b: get_twelve_spirit(b, base_branch="오"), ("寅",)),
+        (lambda b: get_twelve_spirit(b, base_branch="오"), (None,)),
+        (lambda b: get_twelve_spirit("인", base_branch=b), ("병",)),
+        (lambda b: get_twelve_spirit("인", base_branch=b), ("午",)),
         (get_heavenly_stem_element, ("",)),
         (Pillar, ("갑", "1")),
     ],
@@ -175,7 +403,17 @@ def test_unknown_stems_branches_and_impossible_pairs_are_invalid(
         fn(*args)
 
 
-@pytest.mark.parametrize("fn", [get_ten_god_chart, four_pillars_to_string])
+@pytest.mark.parametrize(
+    "fn",
+    [
+        get_ten_god_chart,
+        four_pillars_to_string,
+        hidden_stem_chart,
+        hidden_stem_ten_god_chart,
+        get_twelve_stage_chart,
+        get_twelve_spirit_chart,
+    ],
+)
 def test_chart_helpers_require_four_pillars(fn: Callable[..., object]) -> None:
     # when & then
     with pytest.raises(TypeError):

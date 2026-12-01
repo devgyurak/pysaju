@@ -18,6 +18,9 @@ uv build && uv run python scripts/check_provenance.py --dist   # 릴리스 전: 
 - 스크립트가 "토큰을 모으지 못함" 으로 실패하면 금지 토큰 출처(gitignore 된 `.upstream/`)가
   없거나 `PROVENANCE_DENYLIST` 가 비었습니다. 이건 통과가 아니라 **검사 불능**입니다 — 그대로
   보고하세요.
+- **포크에서 온 PR 은 CI 가 이 검사를 건너뜁니다**(GitHub 가 시크릿을 넘기지 않음 — `ci-ok` 에 경고가 남습니다).
+  CI 가 초록이어도 검사한 것이 아니니, 리뷰·머지 전에 `gh pr checkout <번호>` 로 받아 위 명령을 직접 돌리고
+  스크립트가 보지 않는 PR 제목·본문은 눈으로 봅니다.
 
 ## 2. 사람 눈으로 볼 것 — 기계가 못 잡는 것
 

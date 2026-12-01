@@ -1,6 +1,6 @@
 # AGENTS.md — pysaju
 
-사주팔자(四柱八字)·음양력 변환·24절기·십신·대운·공망을 계산하는 순수 파이썬 라이브러리.
+사주팔자(四柱八字)·음양력 변환·24절기·십신·지장간·12운성·12신살·신살·합충형파해·대운·세운·월운·공망을 계산하는 순수 파이썬 라이브러리.
 런타임 의존성 0, 공개 PyPI 로 배포합니다.
 
 **독립 구현입니다.** 계산의 근거는 공개 1차 자료와 우리가 직접 짠 천문 계산뿐입니다.
@@ -73,7 +73,7 @@ __init__.py           공개 API 재수출(__all__) — 로직 없음
    │
 saju.py               calculate_four_pillars · four_pillars_to_string
    │
-features/             ten_gods · void_branches · luck_pillars
+features/             ten_gods · hidden_stems · twelve_stages · relations · twelve_spirits · spirits · void_branches · luck_pillars · yearly_monthly_luck
    │
 pillars.py            네 기둥(연·월·일·시)
    │
@@ -175,7 +175,9 @@ constants.py · options.py · exceptions.py · _compat.py
   함께 맞춥니다(`tests/test_packaging.py` 가 강제). 3.11 에 없는 문법(`type` 문,
   3.12 제네릭, `@override`)을 쓰지 마세요.
 - **런타임 의존성 0.** `dependencies = []` 를 유지합니다. 검증 도구(`lunar_python`,
-  Windows 용 `tzdata`)는 dev 그룹에만.
+  Windows 용 `tzdata`)는 dev 그룹에만. `actionlint-py` 는 wheel 이 없어 설치마다 GitHub 에서 바이너리를 받으므로
+  따로 `workflows` 그룹에 두고(`default-groups` 라 로컬 `uv sync` 에는 들어감), 테스트·릴리스 게이트 잡은
+  `--no-group workflows` 로 빼서 그 다운로드가 실패해도 깨지지 않게 합니다.
 - **모든 모듈은 `from __future__ import annotations` 로 시작.**
 - **공개 함수·메서드는 전부 타입 힌트.** `Any` 는 쓰지 않습니다(입력 검증 헬퍼의
   `object` 인자로 충분합니다).
@@ -239,10 +241,13 @@ def test_every_kasi_month_start_converts_to_lunar_first_day() -> None:
 | **KASI 자료** | `tests/test_lunar_calendar.py` (`tests/kasi.py`) | 음력 달 전수(양방향 변환·달 길이·윤달·일진), 천문 규칙의 KASI 재현. 자료는 커밋하지 않으므로 받은 로컬에서만 돕니다 |
 | **문헌의 풀이 예제** | `tests/test_ephemeris.py` | Meeus 의 지구 위치·겉보기 황경·장동·균시차·합삭, ΔT 기준값 |
 | **IANA tz database** | `tests/test_civil_time.py` | 한국 벽시계 → UTC (서머타임 건너뜀·겹침 포함) |
-| **규칙·산술** | `tests/test_solar_terms.py`, `tests/test_saju.py` | 오호둔·오자둔·육갑공망·십신표, 절입 경계 ±1초, 경도 1°=4분 |
+| **규칙·산술** | `tests/test_solar_terms.py`, `tests/test_saju.py`, `tests/test_yearly_monthly_luck.py` | 오호둔·오자둔·육갑공망·십신표(세운·월운 간지와 십신 포함, 세운은 공표값 1984 갑자·2026 병오와 60년 주기), 교운 순간(사흘 = 365.2425일 비례, 0.5초 반올림)과 대운 연결의 교운 ±1초 경계, 지장간표(`docs/four-pillars.md` 의 문헌 대조), 12운성(문헌의 장생지·사지·녹지와 십이궁 순서로 옮긴 10×12 표, 음양동생·수토동법은 행 대응 규칙), 절입 경계 ±1초, 경도 1°=4분 |
+| **문헌의 관계표** | `tests/test_relations.py` | 합·충·형·파·해: 「삼명통회」·「오행대의」·「육임대전」·「연해자평」 에서 한글로 옮긴 표(`docs/four-pillars.md` 의 "관계표의 근거 문헌" — 우리 `pysaju.constants` 의 번호 표와 따로 적음. **육합의 합화 오행 다섯(자축 토·인해 목·묘술 화·진유 금·사신 수)은 문헌이 아니라 통설에서 온 값이고 오미는 오행 없음(`None`)**)와 간지 산술(천간합 차 5, 천간충 차 6·무기 제외, 충 차 6, 육합 번호 합 ≡ 1 mod 12, 삼합 차 4, 방합 한 계절의 연속 세 지지), 손으로 따진 원국(1987-03-08 07:40)과 `extra` 사례, 반합 억제·세 글자 형·관법 옵션 |
+| **문헌의 신살표** | `tests/test_twelve_spirits.py` | 12신살: 「삼명통회」 권2·권3 과 「오행정기」 권20·24·28 에서 한글로 옮긴 4×12 표(`docs/four-pillars.md` 의 "12신살의 근거 문헌" — 우리 `THREE_COMBINATIONS` 와 따로 적음), 문헌이 적은 거리(겁살 앞 1·2·6·7진, 겁살 뒤 2진, 역마 뒤 1·2진, 역마 앞 1진), 삼합 신살 넷(역마·연살·화개·장성)의 표, 손으로 따진 원국(1987-03-08 07:40, 연지·일지 기준), 삼합 오행 양간의 12운성과 나란함. **지살·월살 자리는 고전 근거가 없는 현대 한국 통용 자리**(고전의 地殺 은 겁살 앞 5진)이고 겁살에서 지지 순서로 센 자리로 적음. `lunar_python` 에 원국 12신살이 없어 독립 구현 대조 없음 |
+| **문헌의 신살표(신살)** | `tests/test_spirits.py` | 괴강·천을귀인·양인·월덕·문창: 「삼명통회」 권3·권6, 「성학대성」 권1, 「연해자평」, 「오행정기」 권13, 「고금도서집성」 예술전 권557 에서 한글로 옮긴 표(`docs/four-pillars.md` 의 "신살의 근거 문헌" — 우리 `pysaju.constants` 의 번호 표와 따로 적음)로 일주 60 × 월주 60 × 시주 12 원국(연주는 60갑자를 돌림)을 옵션 여덟 조합마다 전수 대조, 문헌이 이름 붙인 일귀(정유·정해·계사·계묘)·일인(병오·무오·임자)과 괴강 네 일주(「獨除甲干」), 월덕의 「從寅上起丙甲壬庚」 순환, 양간 양인 = 12운성 제왕, 손으로 따진 원국(1987-12-09 03:30 다섯 신살, 음력 2020 윤4월 15일 괴강과 경 귀인 이문, 1987-03-08 07:40 없음). **월덕 사유축월은 경**(간체 전사본의 癸 는 따르지 않음), **문창 신(辛)은 술**(통용 표의 자는 근거를 찾지 못한 통설로 `literary_xin="rat"` 옵션에만 둠). `lunar_python` 의 신살 목록은 판본을 알 수 없어 대조하지 않음 |
 | **KASI 역서** | `tests/test_solar_terms.py` (`tests/kasi.py`) | 2018~2027년판 24기 표 240개: 전부 1분 이내, 분 단위 불일치 4% 이하(예외 목록 없이). 이용 조건을 확인할 때까지 자료는 커밋하지 않고 로컬에만 둡니다 — 없으면 건너뜁니다 |
 | **IERS·USNO 관측 ΔT** | `tests/test_ephemeris.py` | USNO 월별 ΔT 와 0.1초 이내 |
-| **독립 구현** | `tests/test_crossvalidation.py` | `lunar_python` 과 네 기둥(일·시주 불일치 0, 연·월주 ≥98%), 대운(방향·간지 불일치 0, 시작 시점 두 시진 안), 절입 90초(1900~2015년 40초) 이내, 반올림 전 절입 6초(1900~2015년)와 세차율 점검(1800년대−2000년대 평균 차 ±6초), 음력 ≥95% |
+| **독립 구현** | `tests/test_crossvalidation.py` | `lunar_python` 과 네 기둥(일·시주 불일치 0, 연·월주 ≥98%), 대운(방향·간지 불일치 0, 시작 시점 두 시진 안), 절입 90초(1900~2015년 40초) 이내, 반올림 전 절입 6초(1900~2015년)와 세차율 점검(1800년대−2000년대 평균 차 ±6초), 음력 ≥95%, 지장간(정기 12지지 일치, 축·인·진·사·미·신·술 구성 일치, 나머지 차이는 자·묘·오·유의 여기와 해의 무토 — 문헌 표에서 적은 기대값), 12운성(기본 관법만: `lunar_python` 의 여덟 글자를 넣어 네 지지 불일치 0, 천간×지지 120쌍을 모두 지남), 교운 순간(`getStartSolar` 와 20일 안 — 달력 연도·세는나이 단위라 대운 연결은 그대로 맞대지 않음), 세운·월운 간지(불일치 0), 합·충 짝(천간합·천간충·육합·충의 글자 쌍 불일치 0 — 합화 오행과 삼합·형·파·해는 `lunar_python` 에 없음) |
 | **생성물 고정** | `tests/test_tables.py` | 체크섬, 생성기 재실행 결과와 대조 |
 
 `data/` 가 없는 환경(sdist)에서는 KASI 자료를 쓰는 테스트가 건너뜁니다. 테스트 이름은 행동을
@@ -257,6 +262,9 @@ def test_every_kasi_month_start_converts_to_lunar_first_day() -> None:
 - **CI** (`.github/workflows/ci.yml`) — 린트·타입, Python 3.11–3.15 테스트(Linux·macOS·Windows),
   빌드·설치 확인(wheel 을 새 venv 에 깔아 `import pysaju`), 출처 검사(`PROVENANCE_DENYLIST`
   시크릿; 시크릿이 없으면 실패 — 조용히 건너뛰지 않습니다). `ci-ok` 하나를 필수 체크로 둡니다.
+  예외는 포크에서 온 PR 하나입니다 — GitHub 가 시크릿을 넘기지 않아 출처 검사를 돌릴 수 없으므로 그 잡만 건너뛰고
+  `ci-ok` 가 경고를 남깁니다. **그런 PR 은 머지 전에 메인테이너가 로컬에서 출처 검사를 돌립니다**(`CONTRIBUTING.md`).
+  머지 뒤 `develop` 의 CI 가 다시 검사하지만, 그때는 이미 이력에 들어간 뒤입니다.
 - **Release** (`.github/workflows/release.yml`) — `v*` 태그에서 동작. 태그와 패키지 버전
   대조 → 전 버전 게이트 → 출처 검사(**sdist·wheel 내용과 메타데이터까지**) → PyPI
   **Trusted Publishing**(OIDC, `pypi` environment, API 토큰 없음). `workflow_dispatch` 는

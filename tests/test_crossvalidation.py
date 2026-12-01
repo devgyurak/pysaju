@@ -14,12 +14,28 @@ import statistics
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from functools import cache
+from itertools import product
 from zoneinfo import ZoneInfo
 
 import pytest
 from lunar_python import Solar
+from lunar_python.util import LunarUtil
 
-from pysaju import calculate_four_pillars, solar_to_lunar
+from pysaju import (
+    EARTHLY_BRANCHES,
+    EARTHLY_BRANCHES_HANJA,
+    HEAVENLY_STEMS,
+    HEAVENLY_STEMS_HANJA,
+    FourPillars,
+    Pillar,
+    calculate_four_pillars,
+    find_relations,
+    get_hidden_stems,
+    get_monthly_luck,
+    get_twelve_stage_chart,
+    get_yearly_luck,
+    solar_to_lunar,
+)
 from pysaju.astro import ephemeris
 from pysaju.astro.solar_terms import term_seconds
 from tests.clock import from_unix
@@ -236,6 +252,101 @@ def test_luck_start_agrees_within_two_double_hours() -> None:
     assert far == []
 
 
+# ---------------------------------------------------------------- 교운 순간·세운·월운
+#
+# ``lunar_python`` 의 대운은 달력 연도·세는나이 단위로 묶여 있어 "어느 해에 어느 대운" 을 그대로 맞대면 어긋납니다.
+# 그래서 대운 연결은 교운 순간(``getStartSolar``, 입력한 UTC+8 벽시계 기준)만 맞대고, 세운·월운은 간지만 맞댑니다.
+
+#: 첫 교운 순간의 허용 차이(일). ``lunar_python`` 은 출생~절입을 시진(2시간 = 대운으로 약 10일) 단위로 세어 연·월·일로
+#: 바꾼 뒤 달력에 더하므로(한 달 28~31일) 정확한 비례와 어긋납니다. 실측 최대 15.1일(평균 +0.2일)이라, 대운 시작
+#: 시점 비교와 같은 두 시진(20일) 한도를 둡니다.
+LUCK_HANDOVER_TOLERANCE_DAYS = 20
+#: 세운·월운 대조에 쓰는 표본 간격. ``lunar_python`` 의 ``LiuNian``·``LiuYue`` 간지는 부를 때마다 음력 해를 새로
+#: 계산해(한 번에 수 ms) 전 표본을 돌리면 몇 분이 걸립니다. 표본을 고르는 기준은 결과와 무관한 간격뿐입니다.
+FLOWING_LUCK_SAMPLE_STEP = 200
+
+
+@cache
+def handover_gaps() -> tuple[tuple[Sample, str, float], ...]:
+    """(표본, 성별, 우리 첫 교운 − ``lunar_python`` 첫 교운(일))."""
+    rows = []
+    for s in samples()[::3]:
+        china = from_unix(s.instant) + timedelta(hours=8)
+        eight_char = Solar.fromYmdHms(*_ymdhm(china), 0).getLunar().getEightChar()
+        for gender, code in (("male", 1), ("female", 0)):
+            ours = calculate_four_pillars(*s.wall, gender=gender).luck_pillars
+            assert ours is not None
+            t = eight_char.getYun(code).getStartSolar()
+            theirs = datetime(t.getYear(), t.getMonth(), t.getDay(), t.getHour(), t.getMinute(), tzinfo=UTC)
+            gap = ours.pillars[0].start - (theirs - timedelta(hours=8))
+            rows.append((s, gender, gap / timedelta(days=1)))
+    return tuple(rows)
+
+
+@cache
+def flowing_luck_comparisons() -> tuple[tuple[int, str, str, tuple[str, ...] | None, tuple[str, ...] | None], ...]:
+    """(연도, 우리 세운, ``lunar_python`` 세운, 우리 월운 열둘, ``lunar_python`` 월운 열둘).
+
+    세운은 표본마다 ``lunar_python`` 이 내놓는 모든 해를 맞댑니다. 월운은 대운 ``i`` 번의 ``i`` 번째 해만 맞대
+    (대운마다 해의 천간이 달라지도록) 시간을 줄이고, 나머지 해는 ``None`` 으로 둡니다.
+    """
+    rows = []
+    for k, s in enumerate(samples()[::FLOWING_LUCK_SAMPLE_STEP]):
+        china = from_unix(s.instant) + timedelta(hours=8)
+        gender, code = (("male", 1), ("female", 0))[k % 2]
+        saju = calculate_four_pillars(*s.wall, gender=gender)
+        for i, da_yun in enumerate(
+            Solar.fromYmdHms(*_ymdhm(china), 0).getLunar().getEightChar().getYun(code).getDaYun()
+        ):
+            for j, liu_nian in enumerate(da_yun.getLiuNian()):
+                year = liu_nian.getYear()
+                months = j == i % 10
+                rows.append(
+                    (
+                        year,
+                        get_yearly_luck(saju, year).pillar.hanja,
+                        liu_nian.getGanZhi(),
+                        tuple(m.pillar.hanja for m in get_monthly_luck(saju, year)) if months else None,
+                        tuple(m.getGanZhi() for m in liu_nian.getLiuYue()) if months else None,
+                    )
+                )
+    return tuple(rows)
+
+
+def test_first_handover_agrees_within_two_double_hours() -> None:
+    # given
+    rows = handover_gaps()
+
+    # when
+    far = [(s, g, gap) for s, g, gap in rows if abs(gap) > LUCK_HANDOVER_TOLERANCE_DAYS]
+
+    # then
+    assert (len(rows) > 1_500, far) == (True, [])
+
+
+def test_yearly_luck_pillars_never_disagree() -> None:
+    # given
+    rows = flowing_luck_comparisons()
+
+    # when
+    disagreements = [(year, ours, theirs) for year, ours, theirs, _, _ in rows if ours != theirs]
+
+    # then
+    assert (len(rows) > 800, len({ours for _, ours, _, _, _ in rows}), disagreements) == (True, 60, [])
+
+
+def test_monthly_luck_pillars_never_disagree() -> None:
+    # given
+    rows = [(year, ours, theirs) for year, _, _, ours, theirs in flowing_luck_comparisons() if ours is not None]
+
+    # when
+    disagreements = [(year, ours, theirs) for year, ours, theirs in rows if ours != theirs]
+
+    # then
+    # 인월 간지가 다섯 가지(병인·무인·경인·임인·갑인)면 오호둔 다섯 갈래를 다 본 것입니다
+    assert (len(rows) > 80, len({ours[0] for _, ours, _ in rows}), disagreements) == (True, 5, [])
+
+
 #: 반올림 전 절입이 1900~2015년에 ``lunar_python`` 과 벌어져도 되는 최대 차이(초). 실측은 IAU 2000 세차율
 #: 보정이 있을 때 2.8초, 빠지면 8.6초, 부호가 뒤집히면 16.1초라 그 사이에 둡니다.
 RAW_OBSERVED_ERA_TOLERANCE_SECONDS = 6.0
@@ -280,3 +391,167 @@ def test_solar_term_difference_does_not_drift_away_from_j2000() -> None:
 
     # then
     assert abs(drift) <= PRECESSION_DRIFT_TOLERANCE_SECONDS
+
+
+# ---------------------------------------------------------------- 지장간
+#
+# ``lunar_python`` 의 지장간은 본기를 맨 앞에 두고, 구성은 「연해자평」 又地支藏遁歌 와 같아 왕지(자·묘·오·유)의
+# 여기와 해의 무토가 없습니다. 그 다섯은 「삼명통회」 권2 论人元司事 에는 모두 있습니다(자 임·오 병·유 경은 「연해자평」
+# 论天干地支暗藏总诀 에도 있습니다). 문헌 대조는 docs/four-pillars.md 의 "지장간" 절.
+
+#: 문헌 표의 차이 — 「삼명통회」 论人元司事 에는 있고 「연해자평」 又地支藏遁歌 에는 없는 (지지, 자리, 천간)
+LITERATURE_ONLY_IN_SAMMYEONG: list[tuple[str, str, str]] = [
+    ("자", "initial", "임"),
+    ("묘", "initial", "갑"),
+    ("오", "initial", "병"),
+    ("유", "initial", "경"),
+    ("해", "initial", "무"),
+]
+SAME_COMPOSITION = ["축", "인", "진", "사", "미", "신", "술"]
+
+
+def _theirs(branch: str) -> list[str]:
+    """``lunar_python`` 의 지장간(본기가 맨 앞)을 한글로."""
+    hidden = LunarUtil.ZHI_HIDE_GAN[EARTHLY_BRANCHES_HANJA[EARTHLY_BRANCHES.index(branch)]]
+    return [HEAVENLY_STEMS[HEAVENLY_STEMS_HANJA.index(stem)] for stem in hidden]
+
+
+def _placed(branch: str) -> list[tuple[str, str]]:
+    """우리 지장간을 (자리, 천간)으로 — 없는 자리는 뺍니다."""
+    h = get_hidden_stems(branch)
+    return [(place, stem) for place, stem in (("initial", h.initial), ("middle", h.middle), ("main", h.main)) if stem]
+
+
+def test_main_hidden_stem_agrees_for_every_branch() -> None:
+    # when
+    mismatches = [b for b in EARTHLY_BRANCHES if get_hidden_stems(b).main != _theirs(b)[0]]
+
+    # then
+    assert mismatches == []
+
+
+def test_hidden_stem_composition_agrees_outside_the_five_disputed_branches() -> None:
+    # when
+    mismatches = [b for b in SAME_COMPOSITION if sorted(get_hidden_stems(b).stems) != sorted(_theirs(b))]
+
+    # then
+    assert mismatches == []
+
+
+def test_hidden_stem_differences_are_exactly_the_literature_differences() -> None:
+    # when
+    ours_only = [(b, place, stem) for b in EARTHLY_BRANCHES for place, stem in _placed(b) if stem not in _theirs(b)]
+    theirs_only = [(b, stem) for b in EARTHLY_BRANCHES for stem in _theirs(b) if stem not in get_hidden_stems(b).stems]
+
+    # then
+    assert (ours_only, theirs_only) == (LITERATURE_ONLY_IN_SAMMYEONG, [])
+
+
+# ---------------------------------------------------------------- 12운성
+#
+# ``lunar_python`` 의 12운성(``EightChar.get*DiShi``)은 일간 기준 · 양생음사 · 화토동법 하나뿐이라 기본 관법만
+# 대조합니다. 음양동생·수토동법은 tests/test_saju.py 에서 규칙과 문헌으로 검증합니다. 절입·자시 관법 차이가
+# 끼지 않도록 ``lunar_python`` 이 뽑은 여덟 글자를 그대로 우리 함수에 넣습니다.
+
+#: ``lunar_python`` 의 단계 이름(간체) → 우리 이름. 临官 은 우리 건록, 绝 은 절입니다.
+THEIR_STAGE_NAMES = {
+    "长生": "장생",
+    "沐浴": "목욕",
+    "冠带": "관대",
+    "临官": "건록",
+    "帝旺": "제왕",
+    "衰": "쇠",
+    "病": "병",
+    "死": "사",
+    "墓": "묘",
+    "绝": "절",
+    "胎": "태",
+    "养": "양",
+}
+
+
+def _pillar(ganzhi: str) -> Pillar:
+    """``lunar_python`` 의 한자 간지 두 글자 → 우리 기둥."""
+    return Pillar(
+        HEAVENLY_STEMS[HEAVENLY_STEMS_HANJA.index(ganzhi[0])], EARTHLY_BRANCHES[EARTHLY_BRANCHES_HANJA.index(ganzhi[1])]
+    )
+
+
+@cache
+def stage_comparisons() -> tuple[tuple[FourPillars, tuple[str, ...], tuple[str, ...]], ...]:
+    rows = []
+    for s in samples():
+        local = from_unix(s.instant, SEOUL)
+        standard = local - (local.dst() or timedelta(0))
+        eight = Solar.fromYmdHms(*_ymdhm(standard), local.second).getLunar().getEightChar()
+        four = FourPillars(*(_pillar(g) for g in (eight.getYear(), eight.getMonth(), eight.getDay(), eight.getTime())))
+        chart = get_twelve_stage_chart(four)
+        theirs = (eight.getYearDiShi(), eight.getMonthDiShi(), eight.getDayDiShi(), eight.getTimeDiShi())
+        rows.append(
+            (four, (chart.year, chart.month, chart.day, chart.hour), tuple(THEIR_STAGE_NAMES[t] for t in theirs))
+        )
+    return tuple(rows)
+
+
+def test_twelve_stages_of_all_four_branches_agree() -> None:
+    # when
+    mismatches = [(four, ours, theirs) for four, ours, theirs in stage_comparisons() if ours != theirs]
+
+    # then
+    assert mismatches == []
+
+
+def test_twelve_stage_comparison_covers_every_stem_and_branch_pair() -> None:
+    # when
+    pairs = {(four.day.heavenly_stem, p.earthly_branch) for four, _, _ in stage_comparisons() for p in four.pillars}
+
+    # then
+    assert len(pairs) == len(HEAVENLY_STEMS) * len(EARTHLY_BRANCHES)
+
+
+# ---------------------------------------------------------------- 합·충
+#
+# ``lunar_python`` 의 ``LunarUtil`` 은 천간합(``HE_GAN_5``)·천간충(``CHONG_GAN_4``)·육합(``HE_ZHI_6``)·충(``CHONG``)
+# 짝을 글자마다 하나씩 표로 둡니다(천간충은 무·기 자리가 빈 문자열). 합화 오행과 삼합·형·파·해는 없어 짝만 맞댑니다.
+# 연·월 두 자리에 글자를 놓고 그 사이에 나온 관계만 봅니다.
+
+
+def _relation_pairs(kind: str, glyphs: tuple[str, ...], stems: bool) -> set[tuple[str, str]]:
+    """``kind`` 관계가 나오는 (연, 월) 글자 쌍 — 순서쌍 전부."""
+    found = set()
+    for i, j in product(range(len(glyphs)), repeat=2):
+        year, month = (
+            (Pillar(HEAVENLY_STEMS[i], "축"), Pillar(HEAVENLY_STEMS[j], "축"))
+            if stems
+            else (Pillar("갑", EARTHLY_BRANCHES[i]), Pillar("갑", EARTHLY_BRANCHES[j]))
+        )
+        relations = find_relations(FourPillars(year, month, Pillar("갑", "축"), Pillar("갑", "축")))
+        if any(r.kind == kind and [p for p, _ in r.members] == ["year", "month"] for r in relations):
+            found.add((glyphs[i], glyphs[j]))
+    return found
+
+
+def _their_pairs(table: tuple[str, ...], glyphs: tuple[str, ...], hanja: tuple[str, ...]) -> set[tuple[str, str]]:
+    """``lunar_python`` 표의 (글자, 짝) — 빈 칸은 짝이 없는 글자."""
+    return {(glyph, glyphs[hanja.index(partner)]) for glyph, partner in zip(glyphs, table, strict=True) if partner}
+
+
+@pytest.mark.parametrize(
+    ("kind", "table", "stems"),
+    [
+        ("천간합", LunarUtil.HE_GAN_5, True),
+        ("천간충", LunarUtil.CHONG_GAN_4, True),
+        ("육합", LunarUtil.HE_ZHI_6, False),
+        ("충", LunarUtil.CHONG, False),
+    ],
+)
+def test_combination_and_clash_pairs_agree(kind: str, table: tuple[str, ...], stems: bool) -> None:
+    # given
+    glyphs, hanja = (HEAVENLY_STEMS, HEAVENLY_STEMS_HANJA) if stems else (EARTHLY_BRANCHES, EARTHLY_BRANCHES_HANJA)
+
+    # when
+    ours = _relation_pairs(kind, glyphs, stems)
+    theirs = _their_pairs(table, glyphs, hanja)
+
+    # then
+    assert (sorted(ours - theirs), sorted(theirs - ours)) == ([], [])

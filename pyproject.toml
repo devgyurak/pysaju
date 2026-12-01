@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "pysaju"
 dynamic = ["version"]
-description = "사주팔자·음양력 변환·24절기·십신·대운·공망을 계산하는 의존성 없는 순수 파이썬 라이브러리"
+description = "사주팔자·음양력 변환·24절기·십신·지장간·12운성·12신살·신살·합충형파해·대운·세운·월운·공망을 계산하는 의존성 없는 순수 파이썬 라이브러리"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
@@ -54,12 +54,20 @@ dev = [
   "pytest-cov>=6.0",
   "ruff>=0.12",
   "ty>=0.0.1a20",
-  "actionlint-py>=1.7",
   "lunar_python>=1.4",
   # Windows 에는 IANA 시간대 DB 가 없어 README 예제의 ZoneInfo("Asia/Seoul") 가 실패합니다.
   "tzdata>=2024.1; sys_platform == 'win32'",
   "pypdf>=7.2.0",
 ]
+# actionlint-py 는 wheel 없이 sdist 만 있어, 설치할 때마다 GitHub Releases 에서 바이너리를 받아 빌드합니다.
+# 그 다운로드가 가끔 실패하므로 워크플로 검사가 필요 없는 CI 잡(테스트·릴리스 게이트)은 이 그룹을 빼고 설치합니다.
+workflows = [
+  "actionlint-py>=1.7",
+]
+
+[tool.uv]
+# 맨 `uv sync` 도 `--all-groups` 와 같은 환경을 만들도록 둘 다 기본으로 켭니다.
+default-groups = ["dev", "workflows"]
 
 # ---------------------------------------------------------------- build
 

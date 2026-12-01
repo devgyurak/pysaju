@@ -21,13 +21,17 @@ from pysaju import (
     get_earthly_branch_yin_yang,
     get_heavenly_stem_element,
     get_heavenly_stem_yin_yang,
+    get_hidden_stem_ten_gods,
+    get_hidden_stems,
     get_luck_pillars,
     get_ten_god,
     get_ten_god_chart,
+    get_twelve_stage,
+    get_twelve_stage_chart,
     get_void_branches,
 )
 from pysaju.astro.solar_terms import term_seconds
-from pysaju.options import DayBoundary, Gender
+from pysaju.options import DayBoundary, EarthFollows, Gender, YinDirection
 from tests.clock import from_unix
 
 KST = timedelta(hours=9)
@@ -421,6 +425,99 @@ def test_get_luck_pillars_matches_the_saju_result() -> None:
     assert luck == saju.luck_pillars
 
 
+#: 그레고리력 평균 한 해(365.2425일)의 초
+GREGORIAN_YEAR_SECONDS = 31_556_952
+
+
+@pytest.mark.parametrize(
+    ("days", "seconds"),
+    [
+        (6, 2 * GREGORIAN_YEAR_SECONDS),
+        (1.5, GREGORIAN_YEAR_SECONDS // 2),
+        (0.25, GREGORIAN_YEAR_SECONDS // 12),
+        (4.5, 3 * GREGORIAN_YEAR_SECONDS // 2),
+        (25, 25 * GREGORIAN_YEAR_SECONDS // 3),
+    ],
+)
+def test_first_handover_adds_a_gregorian_year_for_every_three_days(days: float, seconds: int) -> None:
+    # given
+    # 순행(갑진년 남성): 출생에서 경칩까지 ``days`` 일 → 교운은 출생 + ``days / 3`` 해(365.2425일 기준)
+    birth = term_seconds(2024, 4) - round(days * 86400)
+
+    # when
+    luck = calculate_four_pillars(*_kst_wall(birth), gender="male").luck_pillars
+
+    # then
+    assert luck is not None
+    assert luck.pillars[0].start == from_unix(birth + seconds)
+
+
+def test_backward_handover_counts_from_the_previous_jeol() -> None:
+    # given
+    # 역행(갑진년 여성): 경칩에서 출생까지 6일 → 교운은 출생 두 해(2 × 365.2425일) 뒤
+    birth = term_seconds(2024, 4) + 6 * 86400
+
+    # when
+    luck = calculate_four_pillars(*_kst_wall(birth), gender="female").luck_pillars
+
+    # then
+    assert luck is not None
+    assert (luck.forward, luck.pillars[0].start) == (False, from_unix(birth + 2 * GREGORIAN_YEAR_SECONDS))
+
+
+@pytest.mark.parametrize(("elapsed", "offset"), [(60, 7_305), (120, 14_610), (600, 73_049)])
+def test_handover_rounds_to_the_nearest_second_with_halves_going_later(elapsed: int, offset: int) -> None:
+    # given
+    # elapsed × 121.7475 초 = 7,304.85 · 14,609.7 · 73,048.5 — 마지막은 정확히 0.5초라 늦은 쪽으로
+    birth = term_seconds(2024, 4) - elapsed
+
+    # when
+    luck = calculate_four_pillars(*_kst_wall(birth), gender="male").luck_pillars
+
+    # then
+    assert luck is not None
+    assert luck.pillars[0].start == from_unix(birth + offset)
+
+
+@pytest.mark.parametrize("gender", ["male", "female"])
+def test_later_handovers_follow_every_ten_gregorian_years(gender: Gender) -> None:
+    # given
+    luck = calculate_four_pillars(2024, 6, 1, 12, 0, gender=gender).luck_pillars
+    assert luck is not None
+
+    # when
+    gaps = [b.start - a.start for a, b in pairwise(luck.pillars)]
+
+    # then
+    assert gaps == [timedelta(seconds=10 * GREGORIAN_YEAR_SECONDS)] * 9
+
+
+def test_handovers_are_utc_aware() -> None:
+    # when
+    luck = calculate_four_pillars(2024, 6, 1, 12, 0, gender="male").luck_pillars
+
+    # then
+    assert luck is not None
+    assert {p.start.tzinfo for p in luck.pillars} == {UTC}
+
+
+def test_a_hundred_and_twenty_luck_pillars_fit_from_modern_births() -> None:
+    # when
+    luck = get_luck_pillars(
+        moment=datetime(2024, 6, 1, tzinfo=UTC), month_pillar=Pillar("경", "오"), year_stem_index=0, gender="male"
+    )
+    longest = get_luck_pillars(
+        moment=datetime(2024, 6, 1, tzinfo=UTC),
+        month_pillar=Pillar("경", "오"),
+        year_stem_index=0,
+        gender="male",
+        count=120,
+    )
+
+    # then
+    assert (len(longest.pillars), longest.pillars[:10]) == (120, luck.pillars)
+
+
 # ---------------------------------------------------------------- 십신·공망·음양오행
 
 
@@ -519,6 +616,368 @@ def test_stem_element_and_polarity(stem: str, element: str, polarity: str) -> No
 def test_branch_element_and_polarity(branch: str, element: str, polarity: str) -> None:
     # when & then
     assert (get_earthly_branch_element(branch), get_earthly_branch_yin_yang(branch)) == (element, polarity)
+
+
+# ---------------------------------------------------------------- 지장간
+
+
+@pytest.mark.parametrize(
+    ("branch", "expected"),
+    [
+        ("자", ("임", None, "계")),
+        ("축", ("계", "신", "기")),
+        ("인", ("무", "병", "갑")),
+        ("묘", ("갑", None, "을")),
+        ("진", ("을", "계", "무")),
+        ("사", ("무", "경", "병")),
+        ("오", ("병", "기", "정")),
+        ("미", ("정", "을", "기")),
+        ("신", ("무", "임", "경")),
+        ("유", ("경", None, "신")),
+        ("술", ("신", "정", "무")),
+        ("해", ("무", "갑", "임")),
+    ],
+)
+def test_hidden_stems_follow_the_initial_middle_main_table(branch: str, expected: tuple[str | None, ...]) -> None:
+    # when
+    hidden = get_hidden_stems(branch)
+
+    # then
+    assert (hidden.initial, hidden.middle, hidden.main) == expected
+
+
+@pytest.mark.parametrize(
+    ("day_master", "branch", "expected"),
+    [
+        # 갑(양목) 기준: 갑 비견, 을 겁재, 병 식신, 정 상관, 무 편재, 기 정재, 경 편관, 신 정관, 임 편인, 계 정인
+        ("갑", "자", ("편인", None, "정인")),
+        ("갑", "축", ("정인", "정관", "정재")),
+        ("갑", "인", ("편재", "식신", "비견")),
+        ("갑", "묘", ("비견", None, "겁재")),
+        ("갑", "진", ("겁재", "정인", "편재")),
+        ("갑", "사", ("편재", "편관", "식신")),
+        ("갑", "오", ("식신", "정재", "상관")),
+        ("갑", "미", ("상관", "겁재", "정재")),
+        ("갑", "신", ("편재", "편인", "편관")),
+        ("갑", "유", ("편관", None, "정관")),
+        ("갑", "술", ("정관", "상관", "편재")),
+        ("갑", "해", ("편재", "비견", "편인")),
+        # 계(음수) 기준: 갑 상관, 을 식신, 병 정재, 정 편재, 무 정관, 기 편관, 경 정인, 신 편인, 임 겁재, 계 비견
+        ("계", "축", ("비견", "편인", "편관")),
+        ("계", "오", ("정재", "편관", "편재")),
+        ("계", "유", ("정인", None, "편인")),
+        ("계", "해", ("정관", "상관", "겁재")),
+    ],
+)
+def test_hidden_stem_ten_gods_are_counted_from_the_day_master(
+    day_master: str, branch: str, expected: tuple[str | None, ...]
+) -> None:
+    # when
+    gods = get_hidden_stem_ten_gods(day_master, branch)
+
+    # then
+    assert (gods.initial, gods.middle, gods.main) == expected
+
+
+def test_main_hidden_stem_ten_god_is_the_branch_ten_god() -> None:
+    # when
+    mismatches = [
+        (day, branch)
+        for day in HEAVENLY_STEMS
+        for branch in EARTHLY_BRANCHES
+        if get_hidden_stem_ten_gods(day, branch).main != get_branch_ten_god(day, branch)
+    ]
+
+    # then
+    assert mismatches == []
+
+
+@pytest.mark.parametrize(("branch", "stems"), [("자", ("임", "계")), ("인", ("무", "병", "갑"))])
+def test_hidden_stems_list_only_the_present_stems_in_order(branch: str, stems: tuple[str, ...]) -> None:
+    # when & then
+    assert get_hidden_stems(branch).stems == stems
+
+
+def test_saju_result_carries_hidden_stems_of_all_four_branches() -> None:
+    # when
+    # 1987-03-08 07:40 은 정묘연주, 계묘월주, 병진일주, 임진시주 — 일간 병(양화)
+    saju = calculate_four_pillars(1987, 3, 8, 7, 40)
+
+    # then
+    stems = saju.hidden_stems
+    gods = saju.hidden_stem_ten_gods
+    myo = ("갑", None, "을")
+    jin = ("을", "계", "무")
+    assert [(h.initial, h.middle, h.main) for h in (stems.year, stems.month, stems.day, stems.hour)] == [
+        myo,
+        myo,
+        jin,
+        jin,
+    ]
+    # 병 기준: 갑 편인, 을 정인, 계 정관, 무 식신
+    assert [(g.initial, g.middle, g.main) for g in (gods.year, gods.month, gods.day, gods.hour)] == [
+        ("편인", None, "정인"),
+        ("편인", None, "정인"),
+        ("정인", "정관", "식신"),
+        ("정인", "정관", "식신"),
+    ]
+
+
+def test_hidden_stem_charts_keep_each_pillar_in_its_place() -> None:
+    # when
+    # 1992-10-24 05:30 은 임신연주, 경술월주, 계유일주, 을묘시주 — 네 지지가 모두 달라 자리가 바뀌면 드러납니다
+    saju = calculate_four_pillars(1992, 10, 24, 5, 30)
+
+    # then
+    stems = saju.hidden_stems
+    gods = saju.hidden_stem_ten_gods
+    assert [(h.initial, h.middle, h.main) for h in (stems.year, stems.month, stems.day, stems.hour)] == [
+        ("무", "임", "경"),
+        ("신", "정", "무"),
+        ("경", None, "신"),
+        ("갑", None, "을"),
+    ]
+    # 계(음수) 기준: 갑 상관, 을 식신, 정 편재, 무 정관, 경 정인, 신 편인, 임 겁재
+    assert [(g.initial, g.middle, g.main) for g in (gods.year, gods.month, gods.day, gods.hour)] == [
+        ("정관", "겁재", "정인"),
+        ("편인", "편재", "정관"),
+        ("정인", None, "편인"),
+        ("상관", None, "식신"),
+    ]
+
+
+# ---------------------------------------------------------------- 12운성
+#
+# 기대값은 문헌에서 손으로 옮긴 것입니다(docs/four-pillars.md 의 "12운성" 절).
+# - 장생지와 사지: 「삼명통회」 권2 论天干阴阳生死 — 甲 生亥死午, 乙 生午死亥, 丙·戊 生寅死酉, 丁·己 生酉死寅,
+#   庚 生巳死子, 辛 生子死巳, 壬 生申死卯, 癸 生卯死申
+# - 단계의 순서: 같은 권 论五行旺相休囚死并寄生十二宫 — 长生·沐浴·冠带·临官·帝旺·衰·病·死·墓·绝·胎·养
+# - 건록(임관) 자리: 「삼명통회」 권3 论十干禄 — 甲禄寅, 乙禄卯, 丙·戊禄巳, 丁·己禄午, 庚禄申, 辛禄酉, 壬禄亥, 癸禄子
+
+#: 천간마다 자·축·인·묘·진·사·오·미·신·유·술·해 순서의 12운성(양생음사·화토동법)
+STAGE_TABLE = {
+    "갑": ("목욕", "관대", "건록", "제왕", "쇠", "병", "사", "묘", "절", "태", "양", "장생"),
+    "을": ("병", "쇠", "제왕", "건록", "관대", "목욕", "장생", "양", "태", "절", "묘", "사"),
+    "병": ("태", "양", "장생", "목욕", "관대", "건록", "제왕", "쇠", "병", "사", "묘", "절"),
+    "정": ("절", "묘", "사", "병", "쇠", "제왕", "건록", "관대", "목욕", "장생", "양", "태"),
+    "무": ("태", "양", "장생", "목욕", "관대", "건록", "제왕", "쇠", "병", "사", "묘", "절"),
+    "기": ("절", "묘", "사", "병", "쇠", "제왕", "건록", "관대", "목욕", "장생", "양", "태"),
+    "경": ("사", "묘", "절", "태", "양", "장생", "목욕", "관대", "건록", "제왕", "쇠", "병"),
+    "신": ("장생", "양", "태", "절", "묘", "사", "병", "쇠", "제왕", "건록", "관대", "목욕"),
+    "임": ("제왕", "쇠", "병", "사", "묘", "절", "태", "양", "장생", "목욕", "관대", "건록"),
+    "계": ("건록", "관대", "목욕", "장생", "양", "태", "절", "묘", "사", "병", "쇠", "제왕"),
+}
+YANG_PARTNER = {"을": "갑", "정": "병", "기": "무", "신": "경", "계": "임"}
+WATER_PARTNER = {"무": "임", "기": "계"}
+
+
+@pytest.mark.parametrize(
+    ("stem", "branch"),
+    [
+        ("갑", "해"), ("병", "인"), ("무", "인"), ("경", "사"), ("임", "신"),
+        ("을", "오"), ("정", "유"), ("기", "유"), ("신", "자"), ("계", "묘"),
+    ],
+)  # fmt: skip
+def test_each_stem_is_born_at_its_long_life_branch(stem: str, branch: str) -> None:
+    # when & then
+    assert get_twelve_stage(stem, branch) == "장생"
+
+
+@pytest.mark.parametrize(
+    ("stem", "branch"),
+    [
+        ("갑", "오"), ("병", "유"), ("무", "유"), ("경", "자"), ("임", "묘"),
+        ("을", "해"), ("정", "인"), ("기", "인"), ("신", "사"), ("계", "신"),
+    ],
+)  # fmt: skip
+def test_each_stem_dies_where_the_literature_says(stem: str, branch: str) -> None:
+    # when & then
+    assert get_twelve_stage(stem, branch) == "사"
+
+
+@pytest.mark.parametrize(
+    ("stem", "branch"),
+    [
+        ("갑", "인"), ("을", "묘"), ("병", "사"), ("정", "오"), ("무", "사"),
+        ("기", "오"), ("경", "신"), ("신", "유"), ("임", "해"), ("계", "자"),
+    ],
+)  # fmt: skip
+def test_geonrok_is_the_rok_branch_of_the_stem(stem: str, branch: str) -> None:
+    # when & then
+    assert get_twelve_stage(stem, branch) == "건록"
+
+
+@pytest.mark.parametrize("stem", HEAVENLY_STEMS)
+def test_twelve_stages_follow_the_literature_table(stem: str) -> None:
+    # when
+    stages = tuple(get_twelve_stage(stem, branch) for branch in EARTHLY_BRANCHES)
+
+    # then
+    assert stages == STAGE_TABLE[stem]
+
+
+def test_same_birth_counts_each_yin_stem_like_its_yang_partner() -> None:
+    # when
+    mismatches = [
+        (yin, branch, rule)
+        for yin, yang in YANG_PARTNER.items()
+        for branch in EARTHLY_BRANCHES
+        for rule in ("fire", "water")
+        if get_twelve_stage(yin, branch, yin_direction="same", earth_follows=rule)
+        != get_twelve_stage(yang, branch, yin_direction="same", earth_follows=rule)
+    ]
+
+    # then
+    assert mismatches == []
+
+
+def test_same_birth_leaves_yang_stems_alone() -> None:
+    # when
+    changed = [
+        (yang, branch)
+        for yang in YANG_PARTNER.values()
+        for branch in EARTHLY_BRANCHES
+        if get_twelve_stage(yang, branch, yin_direction="same") != STAGE_TABLE[yang][EARTHLY_BRANCHES.index(branch)]
+    ]
+
+    # then
+    assert changed == []
+
+
+@pytest.mark.parametrize(
+    ("yin", "branch", "expected"), [("을", "해", "장생"), ("을", "오", "사"), ("계", "신", "장생")]
+)
+def test_same_birth_starts_yin_stems_at_the_yang_long_life_branch(yin: str, branch: str, expected: str) -> None:
+    # when & then
+    assert get_twelve_stage(yin, branch, yin_direction="same") == expected
+
+
+def test_water_rule_counts_mu_and_gi_like_im_and_gye() -> None:
+    # when
+    mismatches = [
+        (earth, branch, direction)
+        for earth, water in WATER_PARTNER.items()
+        for branch in EARTHLY_BRANCHES
+        for direction in ("reverse", "same")
+        if get_twelve_stage(earth, branch, yin_direction=direction, earth_follows="water")
+        != get_twelve_stage(water, branch, yin_direction=direction)
+    ]
+
+    # then
+    assert mismatches == []
+
+
+def test_water_rule_leaves_other_stems_alone() -> None:
+    # when
+    changed = [
+        (stem, branch)
+        for stem in HEAVENLY_STEMS
+        for branch in EARTHLY_BRANCHES
+        if stem not in WATER_PARTNER
+        and get_twelve_stage(stem, branch, earth_follows="water") != STAGE_TABLE[stem][EARTHLY_BRANCHES.index(branch)]
+    ]
+
+    # then
+    assert changed == []
+
+
+@pytest.mark.parametrize(("stem", "branch"), [("무", "신"), ("기", "묘")])
+def test_water_rule_moves_the_earth_long_life_branch(stem: str, branch: str) -> None:
+    # when & then
+    assert get_twelve_stage(stem, branch, earth_follows="water") == "장생"
+
+
+@pytest.mark.parametrize(
+    ("yin_direction", "earth_follows", "expected"),
+    [
+        # 기토가 유에서 — 관법 네 조합마다 빌리는 행이 다릅니다
+        ("reverse", "fire", "장생"),  # 정화의 행: 유에서 장생
+        ("reverse", "water", "병"),  # 계수의 행: 묘에서 장생해 역행하면 유는 병
+        ("same", "fire", "사"),  # 병화의 행: 인에서 장생해 순행하면 유는 사
+        ("same", "water", "목욕"),  # 임수의 행: 신에서 장생해 순행하면 유는 목욕
+    ],
+)
+def test_gi_at_yu_under_every_rule_combination(
+    yin_direction: YinDirection, earth_follows: EarthFollows, expected: str
+) -> None:
+    # when & then
+    assert get_twelve_stage("기", "유", yin_direction=yin_direction, earth_follows=earth_follows) == expected
+
+
+def test_saju_result_carries_the_twelve_stages_seen_from_the_day_master() -> None:
+    # when
+    # 1987-03-08 07:40 은 정묘연주, 계묘월주, 병진일주, 임진시주 — 병화는 인에서 장생해 순행하므로 묘는 목욕, 진은 관대
+    saju = calculate_four_pillars(1987, 3, 8, 7, 40)
+
+    # then
+    stages = saju.twelve_stages
+    assert (stages.year, stages.month, stages.day, stages.hour) == ("목욕", "목욕", "관대", "관대")
+
+
+def test_twelve_stage_chart_keeps_each_pillar_in_its_place() -> None:
+    # when
+    # 1992-10-24 05:30 은 임신·경술·계유·을묘 — 계수는 묘에서 장생해 역행하므로 신 사, 술 쇠, 유 병, 묘 장생
+    saju = calculate_four_pillars(1992, 10, 24, 5, 30)
+
+    # then
+    stages = saju.twelve_stages
+    assert (stages.year, stages.month, stages.day, stages.hour) == ("사", "쇠", "병", "장생")
+
+
+def test_twelve_stage_chart_of_a_saju_equals_its_field() -> None:
+    # given
+    saju = calculate_four_pillars(1992, 10, 24, 5, 30)
+
+    # when & then
+    assert get_twelve_stage_chart(saju) == saju.twelve_stages
+
+
+@pytest.mark.parametrize(
+    ("yin_direction", "earth_follows", "expected"),
+    [
+        # 2000-01-01 00:00 은 기묘·병자·무오·임자 — 일간 무토
+        ("reverse", "fire", ("목욕", "태", "제왕", "태")),  # 병화처럼 인에서 장생
+        ("reverse", "water", ("사", "제왕", "태", "제왕")),  # 임수처럼 신에서 장생
+        ("same", "fire", ("목욕", "태", "제왕", "태")),  # 양간이라 그대로
+        ("same", "water", ("사", "제왕", "태", "제왕")),  # 양간이라 수토동법만 반영
+    ],
+)
+def test_twelve_stage_chart_applies_the_chosen_rules(
+    yin_direction: YinDirection, earth_follows: EarthFollows, expected: tuple[str, ...]
+) -> None:
+    # given
+    saju = calculate_four_pillars(2000, 1, 1, 0, 0)
+
+    # when
+    chart = get_twelve_stage_chart(saju, yin_direction=yin_direction, earth_follows=earth_follows)
+
+    # then
+    assert (chart.year, chart.month, chart.day, chart.hour) == expected
+
+
+def test_same_birth_chart_counts_a_yin_day_master_forward() -> None:
+    # given
+    # 1992-10-24 05:30 은 임신·경술·계유·을묘 — 음양동생이면 계수도 임수처럼 신에서 장생해 순행
+    saju = calculate_four_pillars(1992, 10, 24, 5, 30)
+
+    # when
+    chart = get_twelve_stage_chart(saju, yin_direction="same")
+
+    # then
+    assert (chart.year, chart.month, chart.day, chart.hour) == ("장생", "관대", "목욕", "사")
+
+
+def test_sitting_stages_come_from_each_pillar_own_stem() -> None:
+    # given
+    # 좌법: 각 기둥의 천간으로 자기 지지를 봅니다. 1987-03-08 07:40 은 정묘·계묘·병진·임진
+    saju = calculate_four_pillars(1987, 3, 8, 7, 40)
+
+    # when
+    sitting = [get_twelve_stage(p.heavenly_stem, p.earthly_branch) for p in saju.pillars]
+
+    # then
+    # 정 묘 병, 계 묘 장생, 병 진 관대, 임 진 묘
+    assert sitting == ["병", "장생", "관대", "묘"]
 
 
 # ---------------------------------------------------------------- 결과 모양

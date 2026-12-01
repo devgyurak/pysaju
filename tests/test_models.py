@@ -5,6 +5,7 @@ from __future__ import annotations
 import dataclasses
 import importlib
 from datetime import UTC
+from typing import get_args
 
 import pytest
 
@@ -13,25 +14,38 @@ from pysaju import (
     DayTenGodPair,
     ElementPair,
     FourPillars,
+    HiddenStemChart,
+    HiddenStems,
+    HiddenStemTenGodChart,
+    HiddenStemTenGods,
     LuckPillar,
     LuckPillarInfo,
     LunarDate,
+    MonthlyLuck,
     Pillar,
+    Relation,
     SajuResult,
     SolarDate,
     SolarTerm,
+    Spirit,
     TenGodChart,
     TenGodPair,
     TrueSolarTime,
+    TwelveSpiritChart,
+    TwelveStageChart,
+    YearlyLuck,
     YinYangPair,
     calculate_four_pillars,
+    get_monthly_luck,
     get_solar_term,
+    get_yearly_luck,
 )
 from pysaju.options import EarthlyBranch, HeavenlyStem
 
 MODELS = [
-    DayTenGodPair, ElementPair, FourPillars, LuckPillar, LuckPillarInfo, LunarDate, Pillar, SajuResult,
-    SolarDate, SolarTerm, TenGodChart, TenGodPair, TrueSolarTime, YinYangPair,
+    DayTenGodPair, ElementPair, FourPillars, HiddenStemChart, HiddenStemTenGodChart, HiddenStemTenGods, HiddenStems,
+    LuckPillar, LuckPillarInfo, LunarDate, MonthlyLuck, Pillar, Relation, SajuResult, SolarDate, SolarTerm, Spirit,
+    TenGodChart, TenGodPair, TrueSolarTime, TwelveSpiritChart, TwelveStageChart, YearlyLuck, YinYangPair,
 ]  # fmt: skip
 
 
@@ -54,7 +68,11 @@ def test_models_have_no_mutable_collection_fields(model: type) -> None:
     assert mutable == []
 
 
-@pytest.mark.parametrize("field", ["day", "ten_gods", "luck_pillars"])
+@pytest.mark.parametrize(
+    "field",
+    ["day", "ten_gods", "hidden_stems", "hidden_stem_ten_gods", "twelve_stages", "relations", "twelve_spirits",
+     "spirits", "luck_pillars"],
+)  # fmt: skip
 def test_saju_result_cannot_be_modified(field: str) -> None:
     # given
     saju = calculate_four_pillars(2000, 1, 1, 0, 0, gender="male")
@@ -75,6 +93,85 @@ def test_returned_dicts_are_copies() -> None:
     assert saju.to_dict()["day"] == "무오"
 
 
+def test_hidden_stems_are_a_tuple() -> None:
+    # when
+    stems = calculate_four_pillars(2000, 1, 1, 0, 0).hidden_stems.day.stems
+
+    # then
+    assert isinstance(stems, tuple)
+
+
+@pytest.mark.parametrize("field", ["year", "day"])
+def test_twelve_stage_chart_cannot_be_modified(field: str) -> None:
+    # given
+    chart = calculate_four_pillars(2000, 1, 1, 0, 0).twelve_stages
+
+    # when & then
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        setattr(chart, field, "장생")
+
+
+def test_twelve_stage_names_are_parallel_korean_and_hanja_tuples() -> None:
+    # when
+    names = (pysaju.TWELVE_STAGES, pysaju.TWELVE_STAGES_HANJA)
+
+    # then
+    assert (type(names[0]), type(names[1]), len(names[0]), len(names[1])) == (tuple, tuple, 12, 12)
+
+
+def test_twelve_stage_names_spell_each_stage_in_korean_and_hanja() -> None:
+    # when
+    pairs = list(zip(pysaju.TWELVE_STAGES, pysaju.TWELVE_STAGES_HANJA, strict=True))
+
+    # then
+    # 「삼명통회」 권2 寄生十二宫 의 순서(长生·沐浴·冠带·临官·帝旺·衰·病·死·墓·绝·胎·养)
+    # 임관 자리는 우리 이름 건록(建祿)
+    assert pairs == [
+        ("장생", "長生"), ("목욕", "沐浴"), ("관대", "冠帶"), ("건록", "建祿"), ("제왕", "帝旺"), ("쇠", "衰"),
+        ("병", "病"), ("사", "死"), ("묘", "墓"), ("절", "絶"), ("태", "胎"), ("양", "養"),
+    ]  # fmt: skip
+
+
+def test_twelve_stage_alias_lists_the_same_names_in_order() -> None:
+    # when & then
+    assert get_args(pysaju.TwelveStage) == pysaju.TWELVE_STAGES
+
+
+@pytest.mark.parametrize("field", ["year", "hour"])
+def test_twelve_spirit_chart_cannot_be_modified(field: str) -> None:
+    # given
+    chart = calculate_four_pillars(2000, 1, 1, 0, 0).twelve_spirits
+
+    # when & then
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        setattr(chart, field, "겁살")
+
+
+def test_twelve_spirit_names_are_parallel_korean_and_hanja_tuples() -> None:
+    # when
+    names = (pysaju.TWELVE_SPIRITS, pysaju.TWELVE_SPIRITS_HANJA)
+
+    # then
+    assert (type(names[0]), type(names[1]), len(names[0]), len(names[1])) == (tuple, tuple, 12, 12)
+
+
+def test_twelve_spirit_names_spell_each_spirit_in_korean_and_hanja() -> None:
+    # when
+    pairs = list(zip(pysaju.TWELVE_SPIRITS, pysaju.TWELVE_SPIRITS_HANJA, strict=True))
+
+    # then
+    # 현대 한국 통용 이름과 표기 — 고전은 망신 자리를 亡神, 육해 자리를 六厄 으로 적습니다(docs/four-pillars.md)
+    assert pairs == [
+        ("겁살", "劫殺"), ("재살", "災殺"), ("천살", "天殺"), ("지살", "地殺"), ("연살", "年殺"), ("월살", "月殺"),
+        ("망신", "亡身"), ("장성", "將星"), ("반안", "攀鞍"), ("역마", "驛馬"), ("육해", "六害"), ("화개", "華蓋"),
+    ]  # fmt: skip
+
+
+def test_twelve_spirit_alias_lists_the_same_names_in_order() -> None:
+    # when & then
+    assert get_args(pysaju.TwelveSpirit) == pysaju.TWELVE_SPIRITS
+
+
 def test_luck_pillars_are_a_tuple() -> None:
     # when
     luck = calculate_four_pillars(2000, 1, 1, 0, 0, gender="male").luck_pillars
@@ -82,6 +179,24 @@ def test_luck_pillars_are_a_tuple() -> None:
     # then
     assert luck is not None
     assert isinstance(luck.pillars, tuple)
+
+
+def test_monthly_luck_is_a_tuple_of_twelve() -> None:
+    # when
+    months = get_monthly_luck(calculate_four_pillars(2000, 1, 1, 0, 0), 2026)
+
+    # then
+    assert (type(months), len(months)) == (tuple, 12)
+
+
+@pytest.mark.parametrize("field", ["pillar", "ten_gods", "start", "luck_pillar"])
+def test_yearly_luck_cannot_be_modified(field: str) -> None:
+    # given
+    luck = get_yearly_luck(calculate_four_pillars(2000, 1, 1, 0, 0, gender="male"), 2026)
+
+    # when & then
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        setattr(luck, field, None)
 
 
 @pytest.mark.parametrize(

@@ -12,11 +12,36 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from datetime import datetime
 
-from pysaju.constants import EARTHLY_BRANCHES, HEAVENLY_STEMS
+from pysaju.constants import EARTHLY_BRANCHES, HEAVENLY_STEMS, TWELVE_SPIRITS
 from pysaju.exceptions import InvalidInputError
-from pysaju.options import DAY_BOUNDARIES, GENDERS, DayBoundary, EarthlyBranch, Gender, HeavenlyStem
+from pysaju.options import (
+    BLADE_RULES,
+    DAY_BOUNDARIES,
+    EARTH_FOLLOWS_RULES,
+    GENDERS,
+    HALF_COMBINATION_RULES,
+    LITERARY_XIN_RULES,
+    NOBLE_GENG_RULES,
+    PUNISHMENT_RULES,
+    SPIRIT_BASES,
+    YIN_DIRECTIONS,
+    BladeRule,
+    DayBoundary,
+    EarthFollows,
+    EarthlyBranch,
+    Gender,
+    HalfCombinationRule,
+    HeavenlyStem,
+    LiteraryXin,
+    NobleGeng,
+    PunishmentRule,
+    SpiritBase,
+    TwelveSpirit,
+    YinDirection,
+)
 
 
 def _show(value: object) -> str:
@@ -97,6 +122,110 @@ def require_day_boundary(value: object, name: str = "day_boundary") -> DayBounda
             return boundary
     msg = f"{name}: 지원하는 값은 {DAY_BOUNDARIES!r} 입니다 (받은 값 {value!r})"
     raise InvalidInputError(msg)
+
+
+def require_yin_direction(value: object, name: str = "yin_direction") -> YinDirection:
+    """``"reverse"``·``"same"`` 중 하나."""
+    for direction in YIN_DIRECTIONS:
+        if isinstance(value, str) and value == direction:
+            return direction
+    msg = f"{name}: 지원하는 값은 {YIN_DIRECTIONS!r} 입니다 (받은 값 {value!r})"
+    raise InvalidInputError(msg)
+
+
+def require_earth_follows(value: object, name: str = "earth_follows") -> EarthFollows:
+    """``"fire"``·``"water"`` 중 하나."""
+    for rule in EARTH_FOLLOWS_RULES:
+        if isinstance(value, str) and value == rule:
+            return rule
+    msg = f"{name}: 지원하는 값은 {EARTH_FOLLOWS_RULES!r} 입니다 (받은 값 {value!r})"
+    raise InvalidInputError(msg)
+
+
+def require_half_combination(value: object, name: str = "half_combination") -> HalfCombinationRule:
+    """``"cardinal"``·``"any"``·``"off"`` 중 하나."""
+    for rule in HALF_COMBINATION_RULES:
+        if isinstance(value, str) and value == rule:
+            return rule
+    msg = f"{name}: 지원하는 값은 {HALF_COMBINATION_RULES!r} 입니다 (받은 값 {value!r})"
+    raise InvalidInputError(msg)
+
+
+def require_punishment_rule(value: object, name: str = "punishment") -> PunishmentRule:
+    """``"pair"``·``"triple"`` 중 하나."""
+    for rule in PUNISHMENT_RULES:
+        if isinstance(value, str) and value == rule:
+            return rule
+    msg = f"{name}: 지원하는 값은 {PUNISHMENT_RULES!r} 입니다 (받은 값 {value!r})"
+    raise InvalidInputError(msg)
+
+
+def require_twelve_spirit(value: object, name: str = "spirit") -> TwelveSpirit:
+    """한글 12신살 이름 하나(겁살~화개)."""
+    for spirit in TWELVE_SPIRITS:
+        if isinstance(value, str) and value == spirit:
+            return spirit
+    msg = f"{name}: 12신살 이름(겁살~화개)이 아닙니다 (받은 값 {value!r})"
+    raise InvalidInputError(msg)
+
+
+def require_spirit_base(value: object, name: str = "base") -> SpiritBase:
+    """``"year"``·``"day"`` 중 하나."""
+    for base in SPIRIT_BASES:
+        if isinstance(value, str) and value == base:
+            return base
+    msg = f"{name}: 지원하는 값은 {SPIRIT_BASES!r} 입니다 (받은 값 {value!r})"
+    raise InvalidInputError(msg)
+
+
+def require_noble_geng(value: object, name: str = "noble_geng") -> NobleGeng:
+    """``"ox_goat"``·``"horse_tiger"`` 중 하나."""
+    for rule in NOBLE_GENG_RULES:
+        if isinstance(value, str) and value == rule:
+            return rule
+    msg = f"{name}: 지원하는 값은 {NOBLE_GENG_RULES!r} 입니다 (받은 값 {value!r})"
+    raise InvalidInputError(msg)
+
+
+def require_literary_xin(value: object, name: str = "literary_xin") -> LiteraryXin:
+    """``"dog"``·``"rat"`` 중 하나."""
+    for rule in LITERARY_XIN_RULES:
+        if isinstance(value, str) and value == rule:
+            return rule
+    msg = f"{name}: 지원하는 값은 {LITERARY_XIN_RULES!r} 입니다 (받은 값 {value!r})"
+    raise InvalidInputError(msg)
+
+
+def require_blade_rule(value: object, name: str = "blade") -> BladeRule:
+    """``"yang"``·``"all"`` 중 하나."""
+    for rule in BLADE_RULES:
+        if isinstance(value, str) and value == rule:
+            return rule
+    msg = f"{name}: 지원하는 값은 {BLADE_RULES!r} 입니다 (받은 값 {value!r})"
+    raise InvalidInputError(msg)
+
+
+def require_labeled_items(value: object, reserved: tuple[str, ...], name: str) -> tuple[tuple[str, object], ...]:
+    """문자열 키의 ``Mapping`` 인지 확인하고 ``(키, 값)`` 을 입력 순서대로 돌려줍니다.
+
+    키는 호출자가 정하는 위치 이름입니다. ``str`` 이 아니면 ``TypeError``, 빈 문자열이거나 ``reserved`` 와
+    겹치면 :class:`~pysaju.exceptions.InvalidInputError`. 값은 검사하지 않습니다 — 값의 타입은 부르는 쪽이 봅니다.
+    """
+    if not isinstance(value, Mapping):
+        msg = f"{name}: Mapping(dict 등)이 와야 하는데 {_show(value)} 이(가) 왔습니다"
+        raise TypeError(msg)
+    items = tuple(value.items())
+    for key, _ in items:
+        if not isinstance(key, str):
+            msg = f"{name}: 키는 str 이어야 하는데 {_show(key)} 이(가) 왔습니다"
+            raise TypeError(msg)
+        if not key:
+            msg = f"{name}: 키에 빈 문자열은 쓸 수 없습니다"
+            raise InvalidInputError(msg)
+        if key in reserved:
+            msg = f"{name}: 키 {key!r} 는 {reserved!r} 와 겹칩니다 — 다른 이름을 쓰세요"
+            raise InvalidInputError(msg)
+    return items
 
 
 def require_aware_datetime(value: object, name: str) -> datetime:

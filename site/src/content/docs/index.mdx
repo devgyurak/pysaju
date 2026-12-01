@@ -1,6 +1,6 @@
 ---
 title: pysaju
-description: 생년월일시를 넣으면 사주팔자(四柱八字) 여덟 글자가 나옵니다. 음양력 변환·24절기 절입·십신·공망·대운·진태양시까지, 의존성 없이 표준 라이브러리만으로 계산하는 파이썬 라이브러리.
+description: 생년월일시를 넣으면 사주팔자(四柱八字) 여덟 글자가 나옵니다. 음양력 변환·24절기 절입·십신·공망·지장간·12운성·합충형파해·12신살·신살·대운·세운·월운·진태양시까지, 의존성 없이 표준 라이브러리만으로 계산하는 파이썬 라이브러리.
 template: splash
 head:
   - tag: title
@@ -16,7 +16,7 @@ head:
 editUrl: false
 hero:
   title: 파이썬으로 사주팔자를 계산합니다.
-  tagline: 네 기둥(연주·월주·일주·시주)을 뽑고, 양력과 음력을 오가고, 24절기 절입 시각을 구합니다. 십신·공망·대운과 진태양시 보정도 들어 있습니다.
+  tagline: 네 기둥(연주·월주·일주·시주)을 뽑고, 양력과 음력을 오가고, 24절기 절입 시각을 구합니다. 십신·공망·지장간·12운성·합충형파해·12신살·신살·대운·세운·월운과 진태양시 보정도 들어 있습니다.
   actions:
     - text: 빠른 시작
       link: overview/#빠른-시작
@@ -40,6 +40,8 @@ saju = calculate_four_pillars(1987, 3, 8, 7, 40, gender="male")  # 한국에서 
 print(saju)  # 정묘연주, 계묘월주, 병진일주, 임진시주
 saju.ten_gods.month  # TenGodPair(stem='정관', branch='정인')
 saju.void_branches  # ('자', '축')
+saju.hidden_stems.month  # HiddenStems(initial='갑', middle=None, main='을')
+saju.twelve_stages.day  # '관대'
 [(p.age, p.korean) for p in saju.luck_pillars.pillars[:3]]  # [(1, '임인'), (11, '신축'), (21, '경자')]
 ```
 
@@ -74,7 +76,7 @@ saju.void_branches  # ('자', '축')
 
 <Chapter n="04" title="계산만, 표준 라이브러리만" figure="0" figureLabel="따라오는 런타임 의존성" href="reference/" more="API 레퍼런스">
   결과는 전부 바꿀 수 없는 frozen 데이터클래스이고 타입 힌트(`py.typed`)가 붙어 있습니다. 풀이나 해석 문장은
-  만들지 않습니다 — 여덟 글자와 십신·공망·대운까지가 pysaju 의 몫입니다.
+  만들지 않습니다 — 여덟 글자와 십신·공망·지장간·12운성·합충형파해·12신살·신살·대운·세운·월운까지가 pysaju 의 몫입니다.
 </Chapter>
 
 <p class="pj-footnote">
@@ -88,7 +90,7 @@ saju.void_branches  # ('자', '축')
 <Contents
   items={[
     { title: "소개", description: "설치, 빠른 시작, 알아두면 좋은 것", href: "overview/" },
-    { title: "사주 계산", description: "결과 읽는 법, 음력 생일, 밤 11시 생, 십신·공망·대운, 입력 범위와 예외", href: "four-pillars/" },
+    { title: "사주 계산", description: "결과 읽는 법, 음력 생일, 밤 11시 생, 십신·공망·지장간·12운성·합충형파해·12신살·신살·대운·세운·월운, 입력 범위와 예외", href: "four-pillars/" },
     { title: "진태양시", description: "출생지 경도·균시차·옛 표준시와 서머타임으로 일주·시주를 다시 판정하기", href: "true-solar-time/" },
     { title: "양력·음력과 24절기", description: "날짜 변환, 절입 시각, 태양 황경과 균시차", href: "calendar/" },
     { title: "API 레퍼런스", description: "공개된 함수·모델·상수·예외 전부", href: "reference/" },
