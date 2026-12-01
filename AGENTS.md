@@ -257,6 +257,9 @@ def test_every_kasi_month_start_converts_to_lunar_first_day() -> None:
 - **CI** (`.github/workflows/ci.yml`) — 린트·타입, Python 3.11–3.15 테스트(Linux·macOS·Windows),
   빌드·설치 확인(wheel 을 새 venv 에 깔아 `import pysaju`), 출처 검사(`PROVENANCE_DENYLIST`
   시크릿; 시크릿이 없으면 실패 — 조용히 건너뛰지 않습니다). `ci-ok` 하나를 필수 체크로 둡니다.
+  예외는 포크에서 온 PR 하나입니다 — GitHub 가 시크릿을 넘기지 않아 출처 검사를 돌릴 수 없으므로 그 잡만 건너뛰고
+  `ci-ok` 가 경고를 남깁니다. **그런 PR 은 머지 전에 메인테이너가 로컬에서 출처 검사를 돌립니다**(`CONTRIBUTING.md`).
+  머지 뒤 `develop` 의 CI 가 다시 검사하지만, 그때는 이미 이력에 들어간 뒤입니다.
 - **Release** (`.github/workflows/release.yml`) — `v*` 태그에서 동작. 태그와 패키지 버전
   대조 → 전 버전 게이트 → 출처 검사(**sdist·wheel 내용과 메타데이터까지**) → PyPI
   **Trusted Publishing**(OIDC, `pypi` environment, API 토큰 없음). `workflow_dispatch` 는

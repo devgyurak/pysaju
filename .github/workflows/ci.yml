@@ -76,6 +76,11 @@ jobs:
 
   provenance:
     name: 출처 검사
+    # 포크에서 온 PR 에는 GitHub 가 저장소 시크릿을 넘기지 않아 금지 토큰 목록을 받을 수 없습니다. 여기서 실패시키면
+    # 외부 기여 PR 은 무엇을 고쳐도 통과할 수 없으므로 그때만 건너뛰고, ci-ok 가 "검사하지 않았다" 는 경고를 남깁니다.
+    # 그런 PR 은 메인테이너가 머지 전에 로컬에서 돌리고(CONTRIBUTING.md), 머지 뒤 develop 의 push 실행이 다시 검사합니다.
+    # 저장소 안의 브랜치에서 시크릿이 없으면 지금처럼 실패합니다.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     needs: build
     steps:
@@ -107,11 +112,25 @@ jobs:
     steps:
       - name: 모든 잡이 성공했는지 확인
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          REQUIRED: ${{ needs.lint.result }} ${{ needs.test.result }} ${{ needs.build.result }}
+          PROVENANCE: ${{ needs.provenance.result }}
+          # provenance 잡의 if 와 같은 조건이어야 합니다
+          FROM_FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
         run: |
-          for r in $RESULTS; do
+          for r in $REQUIRED; do
             if [ "$r" != "success" ]; then
-              echo "::error::실패하거나 건너뛴 잡이 있습니다: $RESULTS"
+              echo "::error::실패하거나 건너뛴 잡이 있습니다(린트·테스트·빌드): $REQUIRED / 출처 검사: $PROVENANCE"
               exit 1
             fi
           done
+          # 출처 검사가 건너뛰어져도 되는 경우는 포크에서 온 PR 하나뿐입니다. 그 밖의 건너뜀·실패는 통과가 아닙니다.
+          if [ "$PROVENANCE" = "skipped" ] && [ "$FROM_FORK" = "true" ]; then
+            message="포크에서 온 PR 이라 출처 검사를 돌리지 못했습니다(시크릿이 전달되지 않음). 머지 전에 메인테이너가 로컬에서 scripts/check_provenance.py 를 돌려야 합니다 — CONTRIBUTING.md"
+            echo "::warning::$message"
+            echo "⚠️ $message" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [ "$PROVENANCE" != "success" ]; then
+            echo "::error::출처 검사가 성공하지 않았습니다: $PROVENANCE"
+            exit 1
+          fi

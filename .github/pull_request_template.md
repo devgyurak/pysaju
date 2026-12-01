@@ -21,7 +21,7 @@ Closes #
 
 - [ ] `uv run ruff format` · `uv run ruff check` · `uv run ty check`
 - [ ] `uv run pytest` (커버리지 ≥ 90%)
-- [ ] `uv run python scripts/check_provenance.py`
+- [ ] `uv run python scripts/check_provenance.py` (금지 토큰 목록이 없어 돌릴 수 없으면 비워 두세요 — 포크에서 온 PR 은 메인테이너가 머지 전에 돌립니다)
 - [ ] 바꾼 것을 설명하는 문서를 이 PR 에서 함께 고쳤습니다(`docs-sync` 스킬의 표 — README·`docs/`·AGENTS.md·NOTICE·릴리스 노트, 숫자는 다시 잰 값)
 - [ ] 데이터 표를 건드렸다면 `uv run python scripts/generate_tables.py` 로 다시 만들었고 손으로 고치지 않았습니다
 - [ ] 새 테스트의 기대값은 독립 출처(KASI·문헌·IANA·규칙)에서 왔습니다 — 구현을 돌려 얻은 값이 아닙니다
