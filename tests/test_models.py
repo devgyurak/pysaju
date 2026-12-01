@@ -110,6 +110,19 @@ def test_twelve_stage_names_are_parallel_korean_and_hanja_tuples() -> None:
     assert (type(names[0]), type(names[1]), len(names[0]), len(names[1])) == (tuple, tuple, 12, 12)
 
 
+def test_twelve_stage_names_spell_each_stage_in_korean_and_hanja() -> None:
+    # when
+    pairs = list(zip(pysaju.TWELVE_STAGES, pysaju.TWELVE_STAGES_HANJA, strict=True))
+
+    # then
+    # 「삼명통회」 권2 寄生十二宫 의 순서(长生·沐浴·冠带·临官·帝旺·衰·病·死·墓·绝·胎·养)
+    # 임관 자리는 우리 이름 건록(建祿)
+    assert pairs == [
+        ("장생", "長生"), ("목욕", "沐浴"), ("관대", "冠帶"), ("건록", "建祿"), ("제왕", "帝旺"), ("쇠", "衰"),
+        ("병", "病"), ("사", "死"), ("묘", "墓"), ("절", "絶"), ("태", "胎"), ("양", "養"),
+    ]  # fmt: skip
+
+
 def test_twelve_stage_alias_lists_the_same_names_in_order() -> None:
     # when & then
     assert get_args(pysaju.TwelveStage) == pysaju.TWELVE_STAGES

@@ -78,5 +78,5 @@ def get_twelve_stage_chart(
     direction = require_yin_direction(yin_direction)
     earth = require_earth_follows(earth_follows)
     day = pillars.day.stem_index
-    year, month, day_branch, hour = (_stage(day, p.branch_index, direction, earth) for p in pillars.pillars)
-    return TwelveStageChart(year=year, month=month, day=day_branch, hour=hour)
+    year, month, day_stage, hour = (_stage(day, p.branch_index, direction, earth) for p in pillars.pillars)
+    return TwelveStageChart(year=year, month=month, day=day_stage, hour=hour)
