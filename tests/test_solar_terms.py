@@ -15,6 +15,7 @@ from pysaju.astro.solar_terms import (
     jeol_after,
     jeol_at_or_before,
     saju_month_at,
+    saju_year_and_month_at,
     saju_year_at,
     term_minute,
     term_seconds,
@@ -199,6 +200,23 @@ def test_every_jeol_and_lichun_lookup_switches_exactly_at_the_term_instant() -> 
         for number, instant in _every_term_instant()
         if (actual := (jeol_at_or_before(instant)[1:], jeol_after(instant)[1:], saju_year_at(instant)))
         != _expected_lookups(number)
+    ]
+
+    # then
+    assert mismatches == []
+
+
+#: 절기(번호 ÷ 2)가 든 절기 달 — 소한·대한 축월(12), 입춘·우수 인월(1) … 대설·동지 자월(11)
+MONTH_OF_TERM_PAIR = (12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11)
+
+
+def test_saju_year_and_month_come_out_together_at_every_term_instant() -> None:
+    # when
+    mismatches = [
+        (number, instant, actual)
+        for number, instant in _every_term_instant()
+        if (actual := saju_year_and_month_at(instant))
+        != (_expected_lookups(number)[2], MONTH_OF_TERM_PAIR[number % 24 // 2])
     ]
 
     # then

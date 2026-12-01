@@ -15,9 +15,8 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Final
 
-from pysaju.astro.solar_terms import saju_month_at, saju_year_at
-from pysaju.constants import EARTHLY_BRANCHES, HEAVENLY_STEMS
-from pysaju.ganji import pillar_at
+from pysaju.astro.solar_terms import saju_year_and_month_at
+from pysaju.ganji import pillar_at, sexagenary_index
 from pysaju.models import FourPillars, Pillar
 from pysaju.options import JASI, SPLIT_JASI, DayBoundary
 from pysaju.solar_time.true_solar_time import BirthMoment
@@ -38,11 +37,7 @@ def month_pillar(saju_year: int, month_number: int) -> Pillar:
     first_stem = (year_stem % 5) * 2 + 2  # 그해 인월의 천간: 갑기→병, 을경→무, 병신→경, 정임→임, 무계→갑
     stem = (first_stem + month_number - 1) % 10
     branch = (month_number + 1) % 12  # 인월(1)의 지지는 인(2)
-    return _pillar(stem, branch)
-
-
-def _pillar(stem: int, branch: int) -> Pillar:
-    return Pillar(HEAVENLY_STEMS[stem], EARTHLY_BRANCHES[branch])
+    return pillar_at(sexagenary_index(stem, branch))
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,16 +67,16 @@ def day_and_hour_pillars(clock: LocalClock, day_boundary: DayBoundary) -> tuple[
     branch = shichen(clock.minute_of_day)
     day_stem = (stem_day_jdn + JDN_TO_SEXAGENARY) % 10
     hour_stem = ((day_stem % 5) * 2 + branch) % 10
-    return pillar_at(day_jdn + JDN_TO_SEXAGENARY), _pillar(hour_stem, branch)
+    return pillar_at(day_jdn + JDN_TO_SEXAGENARY), pillar_at(sexagenary_index(hour_stem, branch))
 
 
 def four_pillars(moment: BirthMoment, day_boundary: DayBoundary) -> FourPillars:
     """출생 시각 → 네 기둥."""
-    saju_year = saju_year_at(moment.instant)
+    saju_year, month_number = saju_year_and_month_at(moment.instant)
     day, hour = day_and_hour_pillars(local_clock(moment.local), day_boundary)
     return FourPillars(
         year=year_pillar(saju_year),
-        month=month_pillar(saju_year, saju_month_at(moment.instant)),
+        month=month_pillar(saju_year, month_number),
         day=day,
         hour=hour,
     )
