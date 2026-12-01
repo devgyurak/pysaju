@@ -240,7 +240,7 @@ get_twelve_spirit_chart(pillars: FourPillars, *, base: SpiritBase = "year") -> T
 
 네 지지(연지·월지·일지·시지)의 12신살을 [`TwelveSpiritChart`](#twelvespiritchart) 로 돌려줍니다. `base` 는
 `"year"`(연지 기준, 기본)·`"day"`(일지 기준) 입니다([`SpiritBase` 값](#spiritbase-값)). `SajuResult` 를 그대로 넘길 수 있고, 기본값이면 결과의
-`twelve_spirits` 와 같습니다. `FourPillars` 가 아니거나 `base` 가 문자열이 아니면 `TypeError`, 모르는 `base` 값이면
+`twelve_spirits` 와 같습니다. `FourPillars` 가 아니면 `TypeError`, `base` 가 `"year"`·`"day"` 가 아니면(문자열이 아닌 값 포함)
 `InvalidInputError`.
 
 ---
@@ -527,7 +527,7 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 | 필드 · 메서드 | 타입 | 설명 |
 | --- | --- | --- |
 | `year` · `month` · `day` · `hour` | `TwelveSpirit` | 연지·월지·일지·시지의 신살 |
-| `positions(spirit)` | `tuple[str, ...]` | 그 신살이 놓인 기둥 이름(`"year"`·`"month"`·`"day"`·`"hour"`)을 연→시 순서로. 없으면 빈 튜플. 12신살 이름이 아니면 `InvalidInputError`, 문자열이 아니면 `TypeError` |
+| `positions(spirit)` | `tuple[str, ...]` | 그 신살이 놓인 기둥 이름(`"year"`·`"month"`·`"day"`·`"hour"`)을 연→시 순서로. 없으면 빈 튜플. 12신살 이름이 아니면(문자열이 아닌 값 포함) `InvalidInputError` |
 
 ### `Relation`
 

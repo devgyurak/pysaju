@@ -155,24 +155,18 @@ def require_punishment_rule(value: object, name: str = "punishment") -> Punishme
 
 
 def require_twelve_spirit(value: object, name: str = "spirit") -> TwelveSpirit:
-    """한글 12신살 이름 하나(겁살~화개). 문자열이 아니면 ``TypeError``."""
-    if not isinstance(value, str):
-        msg = f"{name}: str 이 와야 하는데 {_show(value)} 이(가) 왔습니다"
-        raise TypeError(msg)
+    """한글 12신살 이름 하나(겁살~화개)."""
     for spirit in TWELVE_SPIRITS:
-        if value == spirit:
+        if isinstance(value, str) and value == spirit:
             return spirit
     msg = f"{name}: 12신살 이름(겁살~화개)이 아닙니다 (받은 값 {value!r})"
     raise InvalidInputError(msg)
 
 
 def require_spirit_base(value: object, name: str = "base") -> SpiritBase:
-    """``"year"``·``"day"`` 중 하나. 문자열이 아니면 ``TypeError``."""
-    if not isinstance(value, str):
-        msg = f"{name}: str 이 와야 하는데 {_show(value)} 이(가) 왔습니다"
-        raise TypeError(msg)
+    """``"year"``·``"day"`` 중 하나."""
     for base in SPIRIT_BASES:
-        if value == base:
+        if isinstance(value, str) and value == base:
             return base
     msg = f"{name}: 지원하는 값은 {SPIRIT_BASES!r} 입니다 (받은 값 {value!r})"
     raise InvalidInputError(msg)

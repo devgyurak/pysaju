@@ -147,12 +147,12 @@ def test_unknown_twelve_spirit_bases_are_invalid(base: str) -> None:
 
 
 @pytest.mark.parametrize("base", [None, 0, True, ("year",)], ids=repr)
-def test_wrongly_typed_twelve_spirit_bases_raise_type_error(base: object) -> None:
+def test_non_string_twelve_spirit_bases_are_invalid(base: object) -> None:
     # given
     saju = calculate_four_pillars(*GOOD)
 
     # when & then
-    with pytest.raises(TypeError):
+    with pytest.raises(InvalidInputError):
         _loose(get_twelve_spirit_chart)(saju, base=base)
 
 
@@ -183,7 +183,7 @@ def test_positions_rejects_non_string_names(bad: object) -> None:
     chart = calculate_four_pillars(*GOOD).twelve_spirits
 
     # when & then
-    with pytest.raises(TypeError):
+    with pytest.raises(InvalidInputError):
         _loose(chart.positions)(bad)
 
 

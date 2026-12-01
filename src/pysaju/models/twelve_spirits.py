@@ -24,8 +24,8 @@ class TwelveSpiritChart:
         """``spirit`` 이 놓인 기둥의 이름(``"year"``·``"month"``·``"day"``·``"hour"``)을 연→시 순서로.
 
         없으면 빈 튜플입니다. 12신살 이름(:data:`pysaju.TWELVE_SPIRITS`)이 아니면
-        :class:`~pysaju.exceptions.InvalidInputError`, 문자열이 아니면 ``TypeError`` — 철자가 틀린 이름이 조용히
-        "없음" 으로 읽히지 않게 합니다.
+        :class:`~pysaju.exceptions.InvalidInputError`(문자열이 아닌 값도) — 철자가 틀린 이름이 조용히 "없음" 으로
+        읽히지 않게 합니다.
         """
         wanted = require_twelve_spirit(spirit)
         spirits = (self.year, self.month, self.day, self.hour)
