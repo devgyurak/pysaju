@@ -21,6 +21,7 @@ from pysaju import (
     LuckPillar,
     LuckPillarInfo,
     LunarDate,
+    MonthlyLuck,
     Pillar,
     SajuResult,
     SolarDate,
@@ -29,16 +30,19 @@ from pysaju import (
     TenGodPair,
     TrueSolarTime,
     TwelveStageChart,
+    YearlyLuck,
     YinYangPair,
     calculate_four_pillars,
+    get_monthly_luck,
     get_solar_term,
+    get_yearly_luck,
 )
 from pysaju.options import EarthlyBranch, HeavenlyStem
 
 MODELS = [
     DayTenGodPair, ElementPair, FourPillars, HiddenStemChart, HiddenStemTenGodChart, HiddenStemTenGods, HiddenStems,
-    LuckPillar, LuckPillarInfo, LunarDate, Pillar, SajuResult, SolarDate, SolarTerm, TenGodChart, TenGodPair,
-    TrueSolarTime, TwelveStageChart, YinYangPair,
+    LuckPillar, LuckPillarInfo, LunarDate, MonthlyLuck, Pillar, SajuResult, SolarDate, SolarTerm, TenGodChart,
+    TenGodPair, TrueSolarTime, TwelveStageChart, YearlyLuck, YinYangPair,
 ]  # fmt: skip
 
 
@@ -135,6 +139,24 @@ def test_luck_pillars_are_a_tuple() -> None:
     # then
     assert luck is not None
     assert isinstance(luck.pillars, tuple)
+
+
+def test_monthly_luck_is_a_tuple_of_twelve() -> None:
+    # when
+    months = get_monthly_luck(calculate_four_pillars(2000, 1, 1, 0, 0), 2026)
+
+    # then
+    assert (type(months), len(months)) == (tuple, 12)
+
+
+@pytest.mark.parametrize("field", ["pillar", "ten_gods", "start", "luck_pillar"])
+def test_yearly_luck_cannot_be_modified(field: str) -> None:
+    # given
+    luck = get_yearly_luck(calculate_four_pillars(2000, 1, 1, 0, 0, gender="male"), 2026)
+
+    # when & then
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        setattr(luck, field, None)
 
 
 @pytest.mark.parametrize(

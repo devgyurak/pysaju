@@ -425,6 +425,99 @@ def test_get_luck_pillars_matches_the_saju_result() -> None:
     assert luck == saju.luck_pillars
 
 
+#: 그레고리력 평균 한 해(365.2425일)의 초
+GREGORIAN_YEAR_SECONDS = 31_556_952
+
+
+@pytest.mark.parametrize(
+    ("days", "seconds"),
+    [
+        (6, 2 * GREGORIAN_YEAR_SECONDS),
+        (1.5, GREGORIAN_YEAR_SECONDS // 2),
+        (0.25, GREGORIAN_YEAR_SECONDS // 12),
+        (4.5, 3 * GREGORIAN_YEAR_SECONDS // 2),
+        (25, 25 * GREGORIAN_YEAR_SECONDS // 3),
+    ],
+)
+def test_first_handover_adds_a_gregorian_year_for_every_three_days(days: float, seconds: int) -> None:
+    # given
+    # 순행(갑진년 남성): 출생에서 경칩까지 ``days`` 일 → 교운은 출생 + ``days / 3`` 해(365.2425일 기준)
+    birth = term_seconds(2024, 4) - round(days * 86400)
+
+    # when
+    luck = calculate_four_pillars(*_kst_wall(birth), gender="male").luck_pillars
+
+    # then
+    assert luck is not None
+    assert luck.pillars[0].start == from_unix(birth + seconds)
+
+
+def test_backward_handover_counts_from_the_previous_jeol() -> None:
+    # given
+    # 역행(갑진년 여성): 경칩에서 출생까지 6일 → 교운은 출생 두 해(2 × 365.2425일) 뒤
+    birth = term_seconds(2024, 4) + 6 * 86400
+
+    # when
+    luck = calculate_four_pillars(*_kst_wall(birth), gender="female").luck_pillars
+
+    # then
+    assert luck is not None
+    assert (luck.forward, luck.pillars[0].start) == (False, from_unix(birth + 2 * GREGORIAN_YEAR_SECONDS))
+
+
+@pytest.mark.parametrize(("elapsed", "offset"), [(60, 7_305), (120, 14_610), (600, 73_049)])
+def test_handover_rounds_to_the_nearest_second_with_halves_going_later(elapsed: int, offset: int) -> None:
+    # given
+    # elapsed × 121.7475 초 = 7,304.85 · 14,609.7 · 73,048.5 — 마지막은 정확히 0.5초라 늦은 쪽으로
+    birth = term_seconds(2024, 4) - elapsed
+
+    # when
+    luck = calculate_four_pillars(*_kst_wall(birth), gender="male").luck_pillars
+
+    # then
+    assert luck is not None
+    assert luck.pillars[0].start == from_unix(birth + offset)
+
+
+@pytest.mark.parametrize("gender", ["male", "female"])
+def test_later_handovers_follow_every_ten_gregorian_years(gender: Gender) -> None:
+    # given
+    luck = calculate_four_pillars(2024, 6, 1, 12, 0, gender=gender).luck_pillars
+    assert luck is not None
+
+    # when
+    gaps = [b.start - a.start for a, b in pairwise(luck.pillars)]
+
+    # then
+    assert gaps == [timedelta(seconds=10 * GREGORIAN_YEAR_SECONDS)] * 9
+
+
+def test_handovers_are_utc_aware() -> None:
+    # when
+    luck = calculate_four_pillars(2024, 6, 1, 12, 0, gender="male").luck_pillars
+
+    # then
+    assert luck is not None
+    assert {p.start.tzinfo for p in luck.pillars} == {UTC}
+
+
+def test_a_hundred_and_twenty_luck_pillars_fit_from_modern_births() -> None:
+    # when
+    luck = get_luck_pillars(
+        moment=datetime(2024, 6, 1, tzinfo=UTC), month_pillar=Pillar("경", "오"), year_stem_index=0, gender="male"
+    )
+    longest = get_luck_pillars(
+        moment=datetime(2024, 6, 1, tzinfo=UTC),
+        month_pillar=Pillar("경", "오"),
+        year_stem_index=0,
+        gender="male",
+        count=120,
+    )
+
+    # then
+    assert (len(longest.pillars), longest.pillars[:10]) == (120, luck.pillars)
+
+
 # ---------------------------------------------------------------- 십신·공망·음양오행
 
 
