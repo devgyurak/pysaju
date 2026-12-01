@@ -169,6 +169,70 @@ def test_jeol_lookup_crosses_the_new_year() -> None:
     assert (before[1:], after[1:]) == ((2023, 22), (2024, 0))
 
 
+#: 표 전체와 앞뒤 한 해
+EVERY_TERM_YEARS = range(TABLE_FIRST_YEAR - 1, TABLE_LAST_YEAR + 2)
+#: (절입에서 옮길 초, 그 순간이 속한 절기 번호의 차이)
+OFFSETS = ((-1, -1), (-0.5, -1), (0, 0), (0.5, 0))
+
+
+def _every_term_instant() -> list[tuple[int, float]]:
+    """모든 절입 앞뒤의 ``(속한 절기의 일련번호, 순간)``."""
+    return [
+        (year * 24 + index + shift, term_seconds(year, index) + offset)
+        for year in EVERY_TERM_YEARS
+        for index in range(24)
+        for offset, shift in OFFSETS
+    ]
+
+
+def _expected_lookups(number: int) -> tuple[tuple[int, int], tuple[int, int], int]:
+    """절기 ``number`` 에 속한 순간의 (직전 절, 다음 절, 사주 연도). 절은 짝수 번호, 해는 입춘에 바뀝니다."""
+    year, index = divmod(number, 24)
+    following = number + 1
+    return divmod(number - number % 2, 24), divmod(following + following % 2, 24), year if index >= 2 else year - 1
+
+
+def test_every_jeol_and_lichun_lookup_switches_exactly_at_the_term_instant() -> None:
+    # when
+    mismatches = [
+        (number, instant, actual)
+        for number, instant in _every_term_instant()
+        if (actual := (jeol_at_or_before(instant)[1:], jeol_after(instant)[1:], saju_year_at(instant)))
+        != _expected_lookups(number)
+    ]
+
+    # then
+    assert mismatches == []
+
+
+@pytest.mark.parametrize("year", [1801, 1802, 2024, 2299, 2300])
+def test_xiaohan_and_dahan_still_belong_to_the_previous_saju_year(year: int) -> None:
+    # given
+    xiaohan, dahan, lichun = term_seconds(year, 0), term_seconds(year, 1), term_seconds(year, 2)
+
+    # when
+    years = (saju_year_at(xiaohan), saju_year_at(dahan + 0.5), saju_year_at(lichun - 0.5), saju_year_at(lichun + 0.5))
+
+    # then
+
+    # 소한·대한은 입춘 전이라 전년도
+    assert years == (year - 1, year - 1, year - 1, year)
+
+
+@pytest.mark.parametrize("year", [1800, 2024, 2300])
+def test_middle_terms_do_not_open_a_month(year: int) -> None:
+    # given
+    chunfen = term_seconds(year, 5)
+
+    # when
+    around = (jeol_at_or_before(chunfen)[1:], jeol_after(chunfen)[1:], saju_month_at(chunfen))
+
+    # then
+
+    # 춘분(5)은 경칩(4)이 연 묘월(2) 안
+    assert around == ((year, 4), (year, 6), 2)
+
+
 #: 역서와 분 단위로 갈려도 되는 비율의 상한. 반올림 전 값이 한쪽으로 δ초 치우치면 분 단위로 갈리는 비율은
 #: 약 δ/60 이므로, 4% 는 평균 약 2.4초의 치우침에 해당합니다. 이보다 크면 ΔT 같은 체계 오차로 봅니다.
 #: (관측 ΔT 를 넣기 전, 2005년 이후를 다항식으로 외삽하던 표는 약 5초 일러 21/240 = 8.8% 였습니다.)
