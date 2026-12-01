@@ -8,6 +8,7 @@ from pysaju._validation import require_bool, require_day_boundary, require_gende
 from pysaju.astro.solar_terms import TABLE_FIRST_YEAR, TABLE_LAST_YEAR
 from pysaju.constants import HEAVENLY_STEMS
 from pysaju.exceptions import InvalidInputError
+from pysaju.features.hidden_stems import hidden_stem_chart, hidden_stem_ten_god_chart
 from pysaju.features.luck_pillars import luck_pillars_from_instant
 from pysaju.features.ten_gods import get_ten_god_chart
 from pysaju.features.void_branches import get_void_branches
@@ -95,6 +96,8 @@ def calculate_four_pillars(
         hour=pillars.hour,
         ten_gods=get_ten_god_chart(pillars),
         void_branches=get_void_branches(pillars.day.heavenly_stem, pillars.day.earthly_branch),
+        hidden_stems=hidden_stem_chart(pillars),
+        hidden_stem_ten_gods=hidden_stem_ten_god_chart(pillars),
         luck_pillars=luck,
     )
 
