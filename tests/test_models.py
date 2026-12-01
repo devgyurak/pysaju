@@ -5,6 +5,7 @@ from __future__ import annotations
 import dataclasses
 import importlib
 from datetime import UTC
+from typing import get_args
 
 import pytest
 
@@ -27,6 +28,7 @@ from pysaju import (
     TenGodChart,
     TenGodPair,
     TrueSolarTime,
+    TwelveStageChart,
     YinYangPair,
     calculate_four_pillars,
     get_solar_term,
@@ -36,7 +38,7 @@ from pysaju.options import EarthlyBranch, HeavenlyStem
 MODELS = [
     DayTenGodPair, ElementPair, FourPillars, HiddenStemChart, HiddenStemTenGodChart, HiddenStemTenGods, HiddenStems,
     LuckPillar, LuckPillarInfo, LunarDate, Pillar, SajuResult, SolarDate, SolarTerm, TenGodChart, TenGodPair,
-    TrueSolarTime, YinYangPair,
+    TrueSolarTime, TwelveStageChart, YinYangPair,
 ]  # fmt: skip
 
 
@@ -59,7 +61,9 @@ def test_models_have_no_mutable_collection_fields(model: type) -> None:
     assert mutable == []
 
 
-@pytest.mark.parametrize("field", ["day", "ten_gods", "hidden_stems", "hidden_stem_ten_gods", "luck_pillars"])
+@pytest.mark.parametrize(
+    "field", ["day", "ten_gods", "hidden_stems", "hidden_stem_ten_gods", "twelve_stages", "luck_pillars"]
+)
 def test_saju_result_cannot_be_modified(field: str) -> None:
     # given
     saju = calculate_four_pillars(2000, 1, 1, 0, 0, gender="male")
@@ -86,6 +90,42 @@ def test_hidden_stems_are_a_tuple() -> None:
 
     # then
     assert isinstance(stems, tuple)
+
+
+@pytest.mark.parametrize("field", ["year", "day"])
+def test_twelve_stage_chart_cannot_be_modified(field: str) -> None:
+    # given
+    chart = calculate_four_pillars(2000, 1, 1, 0, 0).twelve_stages
+
+    # when & then
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        setattr(chart, field, "장생")
+
+
+def test_twelve_stage_names_are_parallel_korean_and_hanja_tuples() -> None:
+    # when
+    names = (pysaju.TWELVE_STAGES, pysaju.TWELVE_STAGES_HANJA)
+
+    # then
+    assert (type(names[0]), type(names[1]), len(names[0]), len(names[1])) == (tuple, tuple, 12, 12)
+
+
+def test_twelve_stage_names_spell_each_stage_in_korean_and_hanja() -> None:
+    # when
+    pairs = list(zip(pysaju.TWELVE_STAGES, pysaju.TWELVE_STAGES_HANJA, strict=True))
+
+    # then
+    # 「삼명통회」 권2 寄生十二宫 의 순서(长生·沐浴·冠带·临官·帝旺·衰·病·死·墓·绝·胎·养)
+    # 임관 자리는 우리 이름 건록(建祿)
+    assert pairs == [
+        ("장생", "長生"), ("목욕", "沐浴"), ("관대", "冠帶"), ("건록", "建祿"), ("제왕", "帝旺"), ("쇠", "衰"),
+        ("병", "病"), ("사", "死"), ("묘", "墓"), ("절", "絶"), ("태", "胎"), ("양", "養"),
+    ]  # fmt: skip
+
+
+def test_twelve_stage_alias_lists_the_same_names_in_order() -> None:
+    # when & then
+    assert get_args(pysaju.TwelveStage) == pysaju.TWELVE_STAGES
 
 
 def test_luck_pillars_are_a_tuple() -> None:

@@ -11,6 +11,7 @@ from pysaju.exceptions import InvalidInputError
 from pysaju.features.hidden_stems import hidden_stem_chart, hidden_stem_ten_god_chart
 from pysaju.features.luck_pillars import luck_pillars_from_instant
 from pysaju.features.ten_gods import get_ten_god_chart
+from pysaju.features.twelve_stages import get_twelve_stage_chart
 from pysaju.features.void_branches import get_void_branches
 from pysaju.lunar.calendar_table import LUNAR_MAX_YEAR
 from pysaju.lunar.convert import is_valid_solar_date, lunar_to_solar
@@ -98,6 +99,7 @@ def calculate_four_pillars(
         void_branches=get_void_branches(pillars.day.heavenly_stem, pillars.day.earthly_branch),
         hidden_stems=hidden_stem_chart(pillars),
         hidden_stem_ten_gods=hidden_stem_ten_god_chart(pillars),
+        twelve_stages=get_twelve_stage_chart(pillars),
         luck_pillars=luck,
     )
 

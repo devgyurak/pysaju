@@ -25,6 +25,8 @@ from pysaju import (
     get_solar_term,
     get_ten_god,
     get_ten_god_chart,
+    get_twelve_stage,
+    get_twelve_stage_chart,
     get_void_branches,
     lunar_to_solar,
     solar_to_lunar,
@@ -94,6 +96,34 @@ def test_unknown_choices_are_invalid(kwargs: dict[str, object]) -> None:
     # when & then
     with pytest.raises(InvalidInputError):
         _loose(calculate_four_pillars)(*GOOD, **kwargs)
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"yin_direction": "forward"},
+        {"yin_direction": "Reverse"},
+        {"yin_direction": None},
+        {"earth_follows": "earth"},
+        {"earth_follows": "화"},
+        {"earth_follows": 1},
+    ],
+)
+def test_unknown_twelve_stage_rules_are_invalid(kwargs: dict[str, object]) -> None:
+    # given
+    saju = calculate_four_pillars(*GOOD)
+
+    # when & then
+    with pytest.raises(InvalidInputError):
+        _loose(get_twelve_stage)("갑", "해", **kwargs)
+    with pytest.raises(InvalidInputError):
+        _loose(get_twelve_stage_chart)(saju, **kwargs)
+
+
+def test_twelve_stage_rules_are_keyword_only() -> None:
+    # when & then
+    with pytest.raises(TypeError):
+        _loose(get_twelve_stage)("갑", "해", "same")
 
 
 @pytest.mark.parametrize("longitude", [math.nan, math.inf, -math.inf, 180.5, -181, 10**400])
@@ -171,6 +201,10 @@ def test_luck_pillars_require_a_pillar_object() -> None:
         (get_hidden_stems, (0,)),
         (get_hidden_stem_ten_gods, ("자", "인")),
         (get_hidden_stem_ten_gods, ("갑", "을")),
+        (get_twelve_stage, ("자", "해")),
+        (get_twelve_stage, ("갑", "갑")),
+        (get_twelve_stage, ("甲", "亥")),
+        (get_twelve_stage, (None, "해")),
         (get_heavenly_stem_element, ("",)),
         (Pillar, ("갑", "1")),
     ],
@@ -184,7 +218,8 @@ def test_unknown_stems_branches_and_impossible_pairs_are_invalid(
 
 
 @pytest.mark.parametrize(
-    "fn", [get_ten_god_chart, four_pillars_to_string, hidden_stem_chart, hidden_stem_ten_god_chart]
+    "fn",
+    [get_ten_god_chart, four_pillars_to_string, hidden_stem_chart, hidden_stem_ten_god_chart, get_twelve_stage_chart],
 )
 def test_chart_helpers_require_four_pillars(fn: Callable[..., object]) -> None:
     # when & then

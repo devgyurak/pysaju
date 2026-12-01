@@ -25,8 +25,11 @@ from pysaju import (
     EARTHLY_BRANCHES_HANJA,
     HEAVENLY_STEMS,
     HEAVENLY_STEMS_HANJA,
+    FourPillars,
+    Pillar,
     calculate_four_pillars,
     get_hidden_stems,
+    get_twelve_stage_chart,
     solar_to_lunar,
 )
 from pysaju.astro import ephemeris
@@ -343,3 +346,65 @@ def test_hidden_stem_differences_are_exactly_the_literature_differences() -> Non
 
     # then
     assert (ours_only, theirs_only) == (LITERATURE_ONLY_IN_SAMMYEONG, [])
+
+
+# ---------------------------------------------------------------- 12운성
+#
+# ``lunar_python`` 의 12운성(``EightChar.get*DiShi``)은 일간 기준 · 양생음사 · 화토동법 하나뿐이라 기본 관법만
+# 대조합니다. 음양동생·수토동법은 tests/test_saju.py 에서 규칙과 문헌으로 검증합니다. 절입·자시 관법 차이가
+# 끼지 않도록 ``lunar_python`` 이 뽑은 여덟 글자를 그대로 우리 함수에 넣습니다.
+
+#: ``lunar_python`` 의 단계 이름(간체) → 우리 이름. 临官 은 우리 건록, 绝 은 절입니다.
+THEIR_STAGE_NAMES = {
+    "长生": "장생",
+    "沐浴": "목욕",
+    "冠带": "관대",
+    "临官": "건록",
+    "帝旺": "제왕",
+    "衰": "쇠",
+    "病": "병",
+    "死": "사",
+    "墓": "묘",
+    "绝": "절",
+    "胎": "태",
+    "养": "양",
+}
+
+
+def _pillar(ganzhi: str) -> Pillar:
+    """``lunar_python`` 의 한자 간지 두 글자 → 우리 기둥."""
+    return Pillar(
+        HEAVENLY_STEMS[HEAVENLY_STEMS_HANJA.index(ganzhi[0])], EARTHLY_BRANCHES[EARTHLY_BRANCHES_HANJA.index(ganzhi[1])]
+    )
+
+
+@cache
+def stage_comparisons() -> tuple[tuple[FourPillars, tuple[str, ...], tuple[str, ...]], ...]:
+    rows = []
+    for s in samples():
+        local = from_unix(s.instant, SEOUL)
+        standard = local - (local.dst() or timedelta(0))
+        eight = Solar.fromYmdHms(*_ymdhm(standard), local.second).getLunar().getEightChar()
+        four = FourPillars(*(_pillar(g) for g in (eight.getYear(), eight.getMonth(), eight.getDay(), eight.getTime())))
+        chart = get_twelve_stage_chart(four)
+        theirs = (eight.getYearDiShi(), eight.getMonthDiShi(), eight.getDayDiShi(), eight.getTimeDiShi())
+        rows.append(
+            (four, (chart.year, chart.month, chart.day, chart.hour), tuple(THEIR_STAGE_NAMES[t] for t in theirs))
+        )
+    return tuple(rows)
+
+
+def test_twelve_stages_of_all_four_branches_agree() -> None:
+    # when
+    mismatches = [(four, ours, theirs) for four, ours, theirs in stage_comparisons() if ours != theirs]
+
+    # then
+    assert mismatches == []
+
+
+def test_twelve_stage_comparison_covers_every_stem_and_branch_pair() -> None:
+    # when
+    pairs = {(four.day.heavenly_stem, p.earthly_branch) for four, _, _ in stage_comparisons() for p in four.pillars}
+
+    # then
+    assert len(pairs) == len(HEAVENLY_STEMS) * len(EARTHLY_BRANCHES)

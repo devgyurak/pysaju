@@ -16,7 +16,18 @@ from datetime import datetime
 
 from pysaju.constants import EARTHLY_BRANCHES, HEAVENLY_STEMS
 from pysaju.exceptions import InvalidInputError
-from pysaju.options import DAY_BOUNDARIES, GENDERS, DayBoundary, EarthlyBranch, Gender, HeavenlyStem
+from pysaju.options import (
+    DAY_BOUNDARIES,
+    EARTH_FOLLOWS_RULES,
+    GENDERS,
+    YIN_DIRECTIONS,
+    DayBoundary,
+    EarthFollows,
+    EarthlyBranch,
+    Gender,
+    HeavenlyStem,
+    YinDirection,
+)
 
 
 def _show(value: object) -> str:
@@ -96,6 +107,24 @@ def require_day_boundary(value: object, name: str = "day_boundary") -> DayBounda
         if isinstance(value, str) and value == boundary:
             return boundary
     msg = f"{name}: 지원하는 값은 {DAY_BOUNDARIES!r} 입니다 (받은 값 {value!r})"
+    raise InvalidInputError(msg)
+
+
+def require_yin_direction(value: object, name: str = "yin_direction") -> YinDirection:
+    """``"reverse"``·``"same"`` 중 하나."""
+    for direction in YIN_DIRECTIONS:
+        if isinstance(value, str) and value == direction:
+            return direction
+    msg = f"{name}: 지원하는 값은 {YIN_DIRECTIONS!r} 입니다 (받은 값 {value!r})"
+    raise InvalidInputError(msg)
+
+
+def require_earth_follows(value: object, name: str = "earth_follows") -> EarthFollows:
+    """``"fire"``·``"water"`` 중 하나."""
+    for rule in EARTH_FOLLOWS_RULES:
+        if isinstance(value, str) and value == rule:
+            return rule
+    msg = f"{name}: 지원하는 값은 {EARTH_FOLLOWS_RULES!r} 입니다 (받은 값 {value!r})"
     raise InvalidInputError(msg)
 
 
