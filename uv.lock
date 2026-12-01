@@ -200,7 +200,6 @@ source = { editable = "." }
 
 [package.dev-dependencies]
 dev = [
-    { name = "actionlint-py" },
     { name = "lunar-python" },
     { name = "pypdf" },
     { name = "pytest" },
@@ -209,12 +208,14 @@ dev = [
     { name = "ty" },
     { name = "tzdata", marker = "sys_platform == 'win32'" },
 ]
+workflows = [
+    { name = "actionlint-py" },
+]
 
 [package.metadata]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "actionlint-py", specifier = ">=1.7" },
     { name = "lunar-python", specifier = ">=1.4" },
     { name = "pypdf", specifier = ">=7.2.0" },
     { name = "pytest", specifier = ">=8.3" },
@@ -223,6 +224,7 @@ dev = [
     { name = "ty", specifier = ">=0.0.1a20" },
     { name = "tzdata", marker = "sys_platform == 'win32'", specifier = ">=2024.1" },
 ]
+workflows = [{ name = "actionlint-py", specifier = ">=1.7" }]
 
 [[package]]
 name = "pytest"
