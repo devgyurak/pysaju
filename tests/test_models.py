@@ -27,6 +27,7 @@ from pysaju import (
     SajuResult,
     SolarDate,
     SolarTerm,
+    Spirit,
     TenGodChart,
     TenGodPair,
     TrueSolarTime,
@@ -43,8 +44,8 @@ from pysaju.options import EarthlyBranch, HeavenlyStem
 
 MODELS = [
     DayTenGodPair, ElementPair, FourPillars, HiddenStemChart, HiddenStemTenGodChart, HiddenStemTenGods, HiddenStems,
-    LuckPillar, LuckPillarInfo, LunarDate, MonthlyLuck, Pillar, Relation, SajuResult, SolarDate, SolarTerm, TenGodChart,
-    TenGodPair, TrueSolarTime, TwelveSpiritChart, TwelveStageChart, YearlyLuck, YinYangPair,
+    LuckPillar, LuckPillarInfo, LunarDate, MonthlyLuck, Pillar, Relation, SajuResult, SolarDate, SolarTerm, Spirit,
+    TenGodChart, TenGodPair, TrueSolarTime, TwelveSpiritChart, TwelveStageChart, YearlyLuck, YinYangPair,
 ]  # fmt: skip
 
 
@@ -70,7 +71,7 @@ def test_models_have_no_mutable_collection_fields(model: type) -> None:
 @pytest.mark.parametrize(
     "field",
     ["day", "ten_gods", "hidden_stems", "hidden_stem_ten_gods", "twelve_stages", "relations", "twelve_spirits",
-     "luck_pillars"],
+     "spirits", "luck_pillars"],
 )  # fmt: skip
 def test_saju_result_cannot_be_modified(field: str) -> None:
     # given
