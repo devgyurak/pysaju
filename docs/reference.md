@@ -9,7 +9,7 @@ pysaju 가 공개하는 이름 전부입니다. 처음이라면 [README](../READ
 이 문서는 `tests/test_docs.py` 가 코드와 대조합니다. 공개 이름·함수 시그니처·모델의 필드가
 어긋나면 테스트가 실패하므로, 코드를 바꿨다면 여기도 함께 고쳐야 합니다.
 
-- [사주](#사주) · [십신 · 공망 · 대운](#십신--공망--대운) · [세운 · 월운](#세운--월운) · [지장간](#지장간) · [12운성](#12운성) · [오행 · 음양](#오행--음양)
+- [사주](#사주) · [십신 · 공망 · 대운](#십신--공망--대운) · [세운 · 월운](#세운--월운) · [지장간](#지장간) · [12운성](#12운성) · [합·충·형·파·해](#합충형파해) · [오행 · 음양](#오행--음양)
 - [양력 · 음력](#양력--음력) · [24절기 · 태양](#24절기--태양)
 - [모델](#모델) · [옵션과 타입 별칭](#옵션과-타입-별칭) · [상수](#상수) · [예외](#예외)
 
@@ -216,6 +216,36 @@ get_twelve_stage_chart(
 
 ---
 
+## 합·충·형·파·해
+
+기둥 사이의 천간합·천간충·육합·삼합·반합·방합·충·형·파·해를 찾습니다. 관계가 있는지만 내고 해석·길흉·합화 성립
+여부는 판정하지 않습니다. 표·규칙·근거 문헌은 [사주 계산의 합·충·형·파·해 절](four-pillars.md#합충형파해)에 있습니다.
+네 기둥 사이의 관계(기본 관법)는 `calculate_four_pillars` 결과의 `relations` 로도 받습니다.
+
+### `find_relations`
+
+```py
+find_relations(
+    pillars: FourPillars,
+    *,
+    extra: Mapping[str, Pillar] | None = None,
+    half_combination: HalfCombinationRule = "cardinal",
+    punishment: PunishmentRule = "pair",
+) -> tuple[Relation, ...]
+```
+
+네 기둥과 `extra` 의 기둥들을 한데 모아, 두 자리·세 자리 조합마다 관계를 [`Relation`](#relation) 으로 돌려줍니다.
+`SajuResult` 를 그대로 넘길 수 있습니다. `extra` 의 키는 위치 이름(예: `"luck"`·`"year_luck"`)이고 값은
+[`Pillar`](#pillar) 입니다 — `extra` 끼리의 관계도 나옵니다. 순서는 `RELATION_KINDS` 순서, 같은 종류 안에서는 구성원
+위치를 기둥 순서(연·월·일·시, 이어서 `extra` 를 넣은 순서)로 놓고 사전식으로 비교한 순서입니다. 관법 값은
+[`HalfCombinationRule` · `PunishmentRule` 값](#halfcombinationrule--punishmentrule-값).
+
+`pillars` 가 `FourPillars` 가 아니거나, `extra` 가 `Mapping` 이 아니거나, 키가 `str` 이 아니거나, 값이 `Pillar` 가
+아니면 `TypeError`. 키가 빈 문자열이거나 `"year"`·`"month"`·`"day"`·`"hour"` 와 겹치거나, 모르는 관법 값이면
+`InvalidInputError`.
+
+---
+
 ## 오행 · 음양
 
 ```py
@@ -323,6 +353,7 @@ equation_of_time_minutes(moment: datetime) -> float
 | `hidden_stems` | [`HiddenStemChart`](#hiddenstemchart) | 네 지지의 지장간 |
 | `hidden_stem_ten_gods` | [`HiddenStemTenGodChart`](#hiddenstemtengodchart) | 그 지장간 각각의 십신(일간 기준) |
 | `twelve_stages` | [`TwelveStageChart`](#twelvestagechart) | 네 지지의 12운성(일간 기준, 기본 관법) |
+| `relations` | `tuple[`[`Relation`](#relation)`, ...]` | 네 기둥 사이의 합·충·형·파·해(기본 관법) |
 | `luck_pillars` | [`LuckPillarInfo`](#luckpillarinfo) `\| None` | 대운. `gender` 를 줬을 때만 있습니다 |
 
 ### `FourPillars`
@@ -458,6 +489,16 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 | --- | --- | --- |
 | `year` · `month` · `day` · `hour` | `TwelveStage` | 연지·월지·일지·시지의 단계 |
 
+### `Relation`
+
+기둥 사이의 관계 하나. 안내: [합·충·형·파·해](four-pillars.md#합충형파해).
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `kind` | `RelationKind` | 관계의 종류(`"천간합"` … `"해"`) |
+| `members` | `tuple[tuple[str, str], ...]` | `(위치, 글자)` 들을 기둥 순서로. 위치는 `"year"`·`"month"`·`"day"`·`"hour"` 또는 `extra` 의 키, 글자는 천간 관계면 천간·지지 관계면 지지 |
+| `result` | `FiveElement \| None` | 합의 명목 오행(천간합·육합·삼합·반합·방합). 충·형·파·해와 오미 육합은 `None` |
+
 ### `LuckPillarInfo`
 
 대운 전체. 안내: [대운](four-pillars.md#대운).
@@ -582,6 +623,35 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 | `earth_follows` | `EARTH_FOLLOWS_FIRE` | `"fire"` | 화토동법 — 무·기를 병·정과 같이 셉니다(기본) |
 | `earth_follows` | `EARTH_FOLLOWS_WATER` | `"water"` | 수토동법 — 무·기를 임·계와 같이 셉니다 |
 
+### `HalfCombinationRule` · `PunishmentRule` 값
+
+합·충·형·파·해의 관법입니다. 둘은 서로 독립입니다.
+
+| 인자 | 상수 | 값 | 뜻 |
+| --- | --- | --- | --- |
+| `half_combination` | `HALF_CARDINAL` | `"cardinal"` | 왕지(자·오·묘·유)가 낀 두 글자만 반합(기본) |
+| `half_combination` | `HALF_ANY` | `"any"` | 생지와 묘지(신진·해미·인술·사축)도 반합 |
+| `half_combination` | `HALF_OFF` | `"off"` | 반합을 내지 않습니다 |
+| `punishment` | `PUNISHMENT_PAIR` | `"pair"` | 인사신·축술미의 두 글자도 형, 세 글자가 모이면 세 글자 형을 더합니다(기본) |
+| `punishment` | `PUNISHMENT_TRIPLE` | `"triple"` | 인사신·축술미는 세 글자가 다 모였을 때만 형입니다 |
+
+### `RelationKind` 값
+
+`Relation.kind` 의 값과 그 상수입니다. `RELATION_KINDS` 는 이 열 개를 출력 순서대로 담은 튜플입니다.
+
+| 상수 | 값 |
+| --- | --- |
+| `RELATION_STEM_COMBINATION` | `"천간합"` |
+| `RELATION_STEM_CLASH` | `"천간충"` |
+| `RELATION_SIX_COMBINATION` | `"육합"` |
+| `RELATION_THREE_COMBINATION` | `"삼합"` |
+| `RELATION_HALF_COMBINATION` | `"반합"` |
+| `RELATION_DIRECTIONAL_COMBINATION` | `"방합"` |
+| `RELATION_CLASH` | `"충"` |
+| `RELATION_PUNISHMENT` | `"형"` |
+| `RELATION_BREAK` | `"파"` |
+| `RELATION_HARM` | `"해"` |
+
 ### 타입 별칭
 
 타입 힌트에 쓰는 `Literal` 별칭입니다.
@@ -598,6 +668,9 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 | `TwelveStage` | `"장생"` · `"목욕"` · `"관대"` · `"건록"` · `"제왕"` · `"쇠"` · `"병"` · `"사"` · `"묘"` · `"절"` · `"태"` · `"양"` |
 | `YinDirection` | `"reverse"` · `"same"` |
 | `EarthFollows` | `"fire"` · `"water"` |
+| `RelationKind` | `"천간합"` · `"천간충"` · `"육합"` · `"삼합"` · `"반합"` · `"방합"` · `"충"` · `"형"` · `"파"` · `"해"` |
+| `HalfCombinationRule` | `"cardinal"` · `"any"` · `"off"` |
+| `PunishmentRule` | `"pair"` · `"triple"` |
 
 ---
 
@@ -614,6 +687,7 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 | `TEN_GOD_HANJA` | 십신 한글 → 한자 매핑(읽기 전용). `TEN_GOD_HANJA["편관"]` → `"偏官"` |
 | `TWELVE_STAGES` | `("장생", "목욕", "관대", "건록", "제왕", "쇠", "병", "사", "묘", "절", "태", "양")` |
 | `TWELVE_STAGES_HANJA` | `("長生", "沐浴", "冠帶", "建祿", "帝旺", "衰", "病", "死", "墓", "絶", "胎", "養")` — `TWELVE_STAGES` 와 같은 순서 |
+| `RELATION_KINDS` | `("천간합", "천간충", "육합", "삼합", "반합", "방합", "충", "형", "파", "해")` — `find_relations` 의 출력 순서 |
 | `SOLAR_TERM_NAMES` | 24절기 한글 이름. 번호 순서(`"소한"` … `"동지"`) |
 | `SOLAR_TERM_NAMES_HANJA` | 24절기 한자 이름. 번호 순서(`"小寒"` … `"冬至"`) |
 | `LUNAR_MIN_YEAR` · `LUNAR_MAX_YEAR` | 음력 변환이 되는 양 끝 연도. `1391` · `2100` |

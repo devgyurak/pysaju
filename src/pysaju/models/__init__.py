@@ -6,6 +6,7 @@ from pysaju.models.dates import LunarDate, SolarDate
 from pysaju.models.hidden_stems import HiddenStemChart, HiddenStems, HiddenStemTenGodChart, HiddenStemTenGods
 from pysaju.models.luck import LuckPillar, LuckPillarInfo, MonthlyLuck, YearlyLuck
 from pysaju.models.pillar import ElementPair, FourPillars, Pillar, YinYangPair, require_pillar
+from pysaju.models.relations import Relation
 from pysaju.models.saju import SajuResult
 from pysaju.models.solar_term import SolarTerm
 from pysaju.models.ten_gods import DayTenGodPair, TenGodChart, TenGodPair
@@ -25,6 +26,7 @@ __all__ = [
     "LunarDate",
     "MonthlyLuck",
     "Pillar",
+    "Relation",
     "SajuResult",
     "SolarDate",
     "SolarTerm",

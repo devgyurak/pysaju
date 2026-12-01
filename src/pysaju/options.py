@@ -52,3 +52,54 @@ EARTH_FOLLOWS_WATER: Final = "water"
 EARTH_FOLLOWS_RULES: Final = (EARTH_FOLLOWS_FIRE, EARTH_FOLLOWS_WATER)
 
 DAY_MASTER_LABEL: Final = "일간"
+
+#: 합·충·형·파·해 관계의 종류. :data:`RELATION_KINDS` 의 순서가 :func:`~pysaju.find_relations` 의 출력 순서입니다.
+RelationKind: TypeAlias = Literal["천간합", "천간충", "육합", "삼합", "반합", "방합", "충", "형", "파", "해"]
+RELATION_STEM_COMBINATION: Final = "천간합"
+RELATION_STEM_CLASH: Final = "천간충"
+RELATION_SIX_COMBINATION: Final = "육합"
+RELATION_THREE_COMBINATION: Final = "삼합"
+RELATION_HALF_COMBINATION: Final = "반합"
+RELATION_DIRECTIONAL_COMBINATION: Final = "방합"
+RELATION_CLASH: Final = "충"
+RELATION_PUNISHMENT: Final = "형"
+RELATION_BREAK: Final = "파"
+RELATION_HARM: Final = "해"
+RELATION_KINDS: Final = (
+    RELATION_STEM_COMBINATION,
+    RELATION_STEM_CLASH,
+    RELATION_SIX_COMBINATION,
+    RELATION_THREE_COMBINATION,
+    RELATION_HALF_COMBINATION,
+    RELATION_DIRECTIONAL_COMBINATION,
+    RELATION_CLASH,
+    RELATION_PUNISHMENT,
+    RELATION_BREAK,
+    RELATION_HARM,
+)
+
+#: 삼합의 두 글자(반합)를 어디까지 낼지.
+#:
+#: - ``"cardinal"`` — 왕지(자·오·묘·유)가 낀 두 글자만(신자·자진·해묘·묘미 …).
+#: - ``"any"`` — 생지와 묘지만 있는 두 글자(신진·해미·인술·사축)까지.
+#: - ``"off"`` — 반합을 내지 않습니다.
+HalfCombinationRule: TypeAlias = Literal["cardinal", "any", "off"]
+HALF_CARDINAL: Final = "cardinal"
+HALF_ANY: Final = "any"
+HALF_OFF: Final = "off"
+HALF_COMBINATION_RULES: Final = (HALF_CARDINAL, HALF_ANY, HALF_OFF)
+
+#: 인사신·축술미의 형을 언제 낼지.
+#:
+#: - ``"pair"`` — 두 글자만 있어도 형이고, 세 글자가 다 모이면 세 글자 형을 하나 더 냅니다.
+#: - ``"triple"`` — 세 글자가 다 모였을 때만 세 글자 형을 냅니다(두 글자 형은 내지 않음).
+#:
+#: 자묘 상형과 자형(진진·오오·유유·해해)은 본래 두 글자라 이 값과 상관없습니다.
+PunishmentRule: TypeAlias = Literal["pair", "triple"]
+PUNISHMENT_PAIR: Final = "pair"
+PUNISHMENT_TRIPLE: Final = "triple"
+PUNISHMENT_RULES: Final = (PUNISHMENT_PAIR, PUNISHMENT_TRIPLE)
+
+#: 네 기둥의 위치 표기 — :func:`~pysaju.find_relations` 의 ``members`` 에 이 이름으로 나옵니다. 내부용이라 공개
+#: API(``__all__``)에는 두지 않습니다 — 사용자 문서는 네 이름을 글로 적습니다.
+PILLAR_POSITIONS: Final = ("year", "month", "day", "hour")

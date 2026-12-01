@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pysaju.models.hidden_stems import HiddenStemChart, HiddenStemTenGodChart
 from pysaju.models.luck import LuckPillarInfo
 from pysaju.models.pillar import FourPillars
+from pysaju.models.relations import Relation
 from pysaju.models.ten_gods import TenGodChart
 from pysaju.models.twelve_stages import TwelveStageChart
 from pysaju.options import EarthlyBranch
@@ -25,6 +26,7 @@ class SajuResult(FourPillars):
     - ``hidden_stems`` — 네 지지의 지장간(여기·중기·정기)
     - ``hidden_stem_ten_gods`` — 그 지장간 각각의 십신(일간 기준)
     - ``twelve_stages`` — 네 지지의 12운성(일간 기준, 양생음사·화토동법)
+    - ``relations`` — 네 기둥 사이의 합·충·형·파·해(기본 관법)
     - ``luck_pillars`` — 대운. 성별을 넘겼을 때만 있고, 아니면 ``None``
     """
 
@@ -33,4 +35,5 @@ class SajuResult(FourPillars):
     hidden_stems: HiddenStemChart
     hidden_stem_ten_gods: HiddenStemTenGodChart
     twelve_stages: TwelveStageChart
+    relations: tuple[Relation, ...]
     luck_pillars: LuckPillarInfo | None = None

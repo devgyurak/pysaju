@@ -23,6 +23,7 @@ from pysaju import (
     LunarDate,
     MonthlyLuck,
     Pillar,
+    Relation,
     SajuResult,
     SolarDate,
     SolarTerm,
@@ -41,7 +42,7 @@ from pysaju.options import EarthlyBranch, HeavenlyStem
 
 MODELS = [
     DayTenGodPair, ElementPair, FourPillars, HiddenStemChart, HiddenStemTenGodChart, HiddenStemTenGods, HiddenStems,
-    LuckPillar, LuckPillarInfo, LunarDate, MonthlyLuck, Pillar, SajuResult, SolarDate, SolarTerm, TenGodChart,
+    LuckPillar, LuckPillarInfo, LunarDate, MonthlyLuck, Pillar, Relation, SajuResult, SolarDate, SolarTerm, TenGodChart,
     TenGodPair, TrueSolarTime, TwelveStageChart, YearlyLuck, YinYangPair,
 ]  # fmt: skip
 

@@ -14,6 +14,7 @@ import statistics
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from functools import cache
+from itertools import product
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -28,6 +29,7 @@ from pysaju import (
     FourPillars,
     Pillar,
     calculate_four_pillars,
+    find_relations,
     get_hidden_stems,
     get_monthly_luck,
     get_twelve_stage_chart,
@@ -505,3 +507,51 @@ def test_twelve_stage_comparison_covers_every_stem_and_branch_pair() -> None:
 
     # then
     assert len(pairs) == len(HEAVENLY_STEMS) * len(EARTHLY_BRANCHES)
+
+
+# ---------------------------------------------------------------- 합·충
+#
+# ``lunar_python`` 의 ``LunarUtil`` 은 천간합(``HE_GAN_5``)·천간충(``CHONG_GAN_4``)·육합(``HE_ZHI_6``)·충(``CHONG``)
+# 짝을 글자마다 하나씩 표로 둡니다(천간충은 무·기 자리가 빈 문자열). 합화 오행과 삼합·형·파·해는 없어 짝만 맞댑니다.
+# 연·월 두 자리에 글자를 놓고 그 사이에 나온 관계만 봅니다.
+
+
+def _relation_pairs(kind: str, glyphs: tuple[str, ...], stems: bool) -> set[tuple[str, str]]:
+    """``kind`` 관계가 나오는 (연, 월) 글자 쌍 — 순서쌍 전부."""
+    found = set()
+    for i, j in product(range(len(glyphs)), repeat=2):
+        year, month = (
+            (Pillar(HEAVENLY_STEMS[i], "축"), Pillar(HEAVENLY_STEMS[j], "축"))
+            if stems
+            else (Pillar("갑", EARTHLY_BRANCHES[i]), Pillar("갑", EARTHLY_BRANCHES[j]))
+        )
+        relations = find_relations(FourPillars(year, month, Pillar("갑", "축"), Pillar("갑", "축")))
+        if any(r.kind == kind and [p for p, _ in r.members] == ["year", "month"] for r in relations):
+            found.add((glyphs[i], glyphs[j]))
+    return found
+
+
+def _their_pairs(table: tuple[str, ...], glyphs: tuple[str, ...], hanja: tuple[str, ...]) -> set[tuple[str, str]]:
+    """``lunar_python`` 표의 (글자, 짝) — 빈 칸은 짝이 없는 글자."""
+    return {(glyph, glyphs[hanja.index(partner)]) for glyph, partner in zip(glyphs, table, strict=True) if partner}
+
+
+@pytest.mark.parametrize(
+    ("kind", "table", "stems"),
+    [
+        ("천간합", LunarUtil.HE_GAN_5, True),
+        ("천간충", LunarUtil.CHONG_GAN_4, True),
+        ("육합", LunarUtil.HE_ZHI_6, False),
+        ("충", LunarUtil.CHONG, False),
+    ],
+)
+def test_combination_and_clash_pairs_agree(kind: str, table: tuple[str, ...], stems: bool) -> None:
+    # given
+    glyphs, hanja = (HEAVENLY_STEMS, HEAVENLY_STEMS_HANJA) if stems else (EARTHLY_BRANCHES, EARTHLY_BRANCHES_HANJA)
+
+    # when
+    ours = _relation_pairs(kind, glyphs, stems)
+    theirs = _their_pairs(table, glyphs, hanja)
+
+    # then
+    assert (sorted(ours - theirs), sorted(theirs - ours)) == ([], [])
