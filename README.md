@@ -20,12 +20,13 @@
 </div>
 
 네 기둥(연주·월주·일주·시주)을 뽑고, 양력과 음력을 오가고, 24절기 절입 시각을 구합니다.
-십신·공망·대운과 진태양시 보정도 들어 있습니다.
+십신·공망·지장간·대운과 진태양시 보정도 들어 있습니다.
 
 | 기능 | 주요 API | 받는 범위 |
 | --- | --- | --- |
 | [사주 네 기둥](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md) | `calculate_four_pillars` | 양력 1800~2300년 · 음력 입력은 1800~2100년 |
 | [십신 · 공망 · 대운](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#십신과-공망) | `get_ten_god` · `get_void_branches` · `get_luck_pillars` | 사주와 함께 계산 |
+| [지장간](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#지장간) | `get_hidden_stems` · `get_hidden_stem_ten_gods` | 여기·중기·정기와 그 십신, 사주와 함께 계산 |
 | [진태양시 보정](https://github.com/devgyurak/pysaju/blob/main/docs/true-solar-time.md) | `TrueSolarTime` | 경도 · 균시차 · 옛 표준시와 서머타임 |
 | [양력 ↔ 음력](https://github.com/devgyurak/pysaju/blob/main/docs/calendar.md#양력과-음력) | `solar_to_lunar` · `lunar_to_solar` | 음력 1391~2100년 |
 | [24절기 절입 시각](https://github.com/devgyurak/pysaju/blob/main/docs/calendar.md#24절기) | `get_solar_term` · `get_solar_terms_of_year` | 1~9999년 · 표로 고정한 구간은 1800~2300년 |
@@ -80,13 +81,14 @@ calculate_four_pillars(2000, 1, 1, 23, 30, day_boundary="jasi")
 # 기묘연주, 병자월주, 기미일주, 갑자시주   ← 밤 11시부터 다음 날로
 ```
 
-**십신 · 공망 · 대운** — 십신과 공망은 늘 함께 나오고, 대운은 `gender` 를 줄 때 계산합니다.
+**십신 · 공망 · 지장간 · 대운** — 십신·공망·지장간은 늘 함께 나오고, 대운은 `gender` 를 줄 때 계산합니다.
 
 ```python
 saju = calculate_four_pillars(1987, 3, 8, 7, 40, gender="male")
 
 saju.ten_gods.month  # TenGodPair(stem='정관', branch='정인')
 saju.void_branches  # ('자', '축')
+saju.hidden_stems.month  # HiddenStems(initial='갑', middle=None, main='을')
 saju.luck_pillars.start_age  # 1
 [(p.age, p.korean) for p in saju.luck_pillars.pillars[:3]]  # [(1, '임인'), (11, '신축'), (21, '경자')]
 ```
@@ -109,7 +111,7 @@ chunbun.date.astimezone(ZoneInfo("Asia/Seoul")).isoformat()  # '2025-03-20T18:01
 
 | 문서 | 내용 |
 | --- | --- |
-| [사주 계산](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md) | 결과 읽는 법, 음력 생일, 밤 11시 생, 십신·공망·대운, 입력 범위와 예외 |
+| [사주 계산](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md) | 결과 읽는 법, 음력 생일, 밤 11시 생, 십신·공망·지장간·대운, 입력 범위와 예외 |
 | [진태양시](https://github.com/devgyurak/pysaju/blob/main/docs/true-solar-time.md) | 출생지 경도·균시차·옛 표준시와 서머타임으로 일주·시주를 다시 판정하기 |
 | [양력·음력과 24절기](https://github.com/devgyurak/pysaju/blob/main/docs/calendar.md) | 날짜 변환, 절입 시각, 태양 황경과 균시차 |
 | [정확도와 데이터 출처](https://github.com/devgyurak/pysaju/blob/main/docs/accuracy.md) | 지원 범위, 계산에 쓰는 자료, 다른 구현과의 대조 결과 |

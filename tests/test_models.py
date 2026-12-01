@@ -13,6 +13,10 @@ from pysaju import (
     DayTenGodPair,
     ElementPair,
     FourPillars,
+    HiddenStemChart,
+    HiddenStems,
+    HiddenStemTenGodChart,
+    HiddenStemTenGods,
     LuckPillar,
     LuckPillarInfo,
     LunarDate,
@@ -30,8 +34,9 @@ from pysaju import (
 from pysaju.options import EarthlyBranch, HeavenlyStem
 
 MODELS = [
-    DayTenGodPair, ElementPair, FourPillars, LuckPillar, LuckPillarInfo, LunarDate, Pillar, SajuResult,
-    SolarDate, SolarTerm, TenGodChart, TenGodPair, TrueSolarTime, YinYangPair,
+    DayTenGodPair, ElementPair, FourPillars, HiddenStemChart, HiddenStemTenGodChart, HiddenStemTenGods, HiddenStems,
+    LuckPillar, LuckPillarInfo, LunarDate, Pillar, SajuResult, SolarDate, SolarTerm, TenGodChart, TenGodPair,
+    TrueSolarTime, YinYangPair,
 ]  # fmt: skip
 
 
@@ -54,7 +59,7 @@ def test_models_have_no_mutable_collection_fields(model: type) -> None:
     assert mutable == []
 
 
-@pytest.mark.parametrize("field", ["day", "ten_gods", "luck_pillars"])
+@pytest.mark.parametrize("field", ["day", "ten_gods", "hidden_stems", "hidden_stem_ten_gods", "luck_pillars"])
 def test_saju_result_cannot_be_modified(field: str) -> None:
     # given
     saju = calculate_four_pillars(2000, 1, 1, 0, 0, gender="male")
@@ -73,6 +78,14 @@ def test_returned_dicts_are_copies() -> None:
 
     # then
     assert saju.to_dict()["day"] == "무오"
+
+
+def test_hidden_stems_are_a_tuple() -> None:
+    # when
+    stems = calculate_four_pillars(2000, 1, 1, 0, 0).hidden_stems.day.stems
+
+    # then
+    assert isinstance(stems, tuple)
 
 
 def test_luck_pillars_are_a_tuple() -> None:

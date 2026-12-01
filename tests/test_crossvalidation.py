@@ -18,8 +18,17 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from lunar_python import Solar
+from lunar_python.util import LunarUtil
 
-from pysaju import calculate_four_pillars, solar_to_lunar
+from pysaju import (
+    EARTHLY_BRANCHES,
+    EARTHLY_BRANCHES_HANJA,
+    HEAVENLY_STEMS,
+    HEAVENLY_STEMS_HANJA,
+    calculate_four_pillars,
+    get_hidden_stems,
+    solar_to_lunar,
+)
 from pysaju.astro import ephemeris
 from pysaju.astro.solar_terms import term_seconds
 from tests.clock import from_unix
@@ -280,3 +289,57 @@ def test_solar_term_difference_does_not_drift_away_from_j2000() -> None:
 
     # then
     assert abs(drift) <= PRECESSION_DRIFT_TOLERANCE_SECONDS
+
+
+# ---------------------------------------------------------------- 지장간
+#
+# ``lunar_python`` 의 지장간은 본기를 맨 앞에 두고, 구성은 「연해자평」 又地支藏遁歌 와 같아 왕지(자·묘·오·유)의
+# 여기와 해의 무토가 없습니다. 그 다섯은 「삼명통회」 권2 论人元司事 에는 모두 있습니다(자 임·오 병·유 경은 「연해자평」
+# 论天干地支暗藏总诀 에도 있습니다). 문헌 대조는 docs/four-pillars.md 의 "지장간" 절.
+
+#: 문헌 표의 차이 — 「삼명통회」 论人元司事 에는 있고 「연해자평」 又地支藏遁歌 에는 없는 (지지, 자리, 천간)
+LITERATURE_ONLY_IN_SAMMYEONG: list[tuple[str, str, str]] = [
+    ("자", "initial", "임"),
+    ("묘", "initial", "갑"),
+    ("오", "initial", "병"),
+    ("유", "initial", "경"),
+    ("해", "initial", "무"),
+]
+SAME_COMPOSITION = ["축", "인", "진", "사", "미", "신", "술"]
+
+
+def _theirs(branch: str) -> list[str]:
+    """``lunar_python`` 의 지장간(본기가 맨 앞)을 한글로."""
+    hidden = LunarUtil.ZHI_HIDE_GAN[EARTHLY_BRANCHES_HANJA[EARTHLY_BRANCHES.index(branch)]]
+    return [HEAVENLY_STEMS[HEAVENLY_STEMS_HANJA.index(stem)] for stem in hidden]
+
+
+def _placed(branch: str) -> list[tuple[str, str]]:
+    """우리 지장간을 (자리, 천간)으로 — 없는 자리는 뺍니다."""
+    h = get_hidden_stems(branch)
+    return [(place, stem) for place, stem in (("initial", h.initial), ("middle", h.middle), ("main", h.main)) if stem]
+
+
+def test_main_hidden_stem_agrees_for_every_branch() -> None:
+    # when
+    mismatches = [b for b in EARTHLY_BRANCHES if get_hidden_stems(b).main != _theirs(b)[0]]
+
+    # then
+    assert mismatches == []
+
+
+def test_hidden_stem_composition_agrees_outside_the_five_disputed_branches() -> None:
+    # when
+    mismatches = [b for b in SAME_COMPOSITION if sorted(get_hidden_stems(b).stems) != sorted(_theirs(b))]
+
+    # then
+    assert mismatches == []
+
+
+def test_hidden_stem_differences_are_exactly_the_literature_differences() -> None:
+    # when
+    ours_only = [(b, place, stem) for b in EARTHLY_BRANCHES for place, stem in _placed(b) if stem not in _theirs(b)]
+    theirs_only = [(b, stem) for b in EARTHLY_BRANCHES for stem in _theirs(b) if stem not in get_hidden_stems(b).stems]
+
+    # then
+    assert (ours_only, theirs_only) == (LITERATURE_ONLY_IN_SAMMYEONG, [])

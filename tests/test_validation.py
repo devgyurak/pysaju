@@ -19,6 +19,8 @@ from pysaju import (
     four_pillars_to_string,
     get_branch_ten_god,
     get_heavenly_stem_element,
+    get_hidden_stem_ten_gods,
+    get_hidden_stems,
     get_luck_pillars,
     get_solar_term,
     get_ten_god,
@@ -27,6 +29,7 @@ from pysaju import (
     lunar_to_solar,
     solar_to_lunar,
 )
+from pysaju.features.hidden_stems import hidden_stem_chart, hidden_stem_ten_god_chart
 
 NOT_INTS = [2024.0, 1.5, True, None, "2024", [2024]]
 GOOD = (2000, 6, 15, 12, 30)
@@ -163,6 +166,11 @@ def test_luck_pillars_require_a_pillar_object() -> None:
         (get_ten_god, ("甲", "갑")),
         (get_branch_ten_god, ("갑", "갑")),
         (get_void_branches, ("갑", "축")),
+        (get_hidden_stems, ("갑",)),
+        (get_hidden_stems, ("子",)),
+        (get_hidden_stems, (0,)),
+        (get_hidden_stem_ten_gods, ("자", "인")),
+        (get_hidden_stem_ten_gods, ("갑", "을")),
         (get_heavenly_stem_element, ("",)),
         (Pillar, ("갑", "1")),
     ],
@@ -175,7 +183,9 @@ def test_unknown_stems_branches_and_impossible_pairs_are_invalid(
         fn(*args)
 
 
-@pytest.mark.parametrize("fn", [get_ten_god_chart, four_pillars_to_string])
+@pytest.mark.parametrize(
+    "fn", [get_ten_god_chart, four_pillars_to_string, hidden_stem_chart, hidden_stem_ten_god_chart]
+)
 def test_chart_helpers_require_four_pillars(fn: Callable[..., object]) -> None:
     # when & then
     with pytest.raises(TypeError):

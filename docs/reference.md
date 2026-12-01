@@ -9,7 +9,7 @@ pysaju 가 공개하는 이름 전부입니다. 처음이라면 [README](../READ
 이 문서는 `tests/test_docs.py` 가 코드와 대조합니다. 공개 이름·함수 시그니처·모델의 필드가
 어긋나면 테스트가 실패하므로, 코드를 바꿨다면 여기도 함께 고쳐야 합니다.
 
-- [사주](#사주) · [십신 · 공망 · 대운](#십신--공망--대운) · [오행 · 음양](#오행--음양)
+- [사주](#사주) · [십신 · 공망 · 대운](#십신--공망--대운) · [지장간](#지장간) · [오행 · 음양](#오행--음양)
 - [양력 · 음력](#양력--음력) · [24절기 · 태양](#24절기--태양)
 - [모델](#모델) · [옵션과 타입 별칭](#옵션과-타입-별칭) · [상수](#상수) · [예외](#예외)
 
@@ -123,6 +123,32 @@ get_luck_pillars(
 
 ---
 
+## 지장간
+
+지지마다 숨은 천간(지장간)을 여기(餘氣)·중기(中氣)·정기(正氣)로 나눠 돌려줍니다. 어떤 표를 쓰는지와
+문헌마다 다른 곳은 [사주 계산의 지장간 절](four-pillars.md#지장간)에 있습니다. 네 기둥 전체는
+`calculate_four_pillars` 결과의 `hidden_stems`·`hidden_stem_ten_gods` 로 받습니다.
+
+### `get_hidden_stems`
+
+```py
+get_hidden_stems(branch: str) -> HiddenStems
+```
+
+지지 `branch` 의 지장간을 [`HiddenStems`](#hiddenstems) 로 돌려줍니다. 한글 지지(자~해)가 아니면
+`InvalidInputError`.
+
+### `get_hidden_stem_ten_gods`
+
+```py
+get_hidden_stem_ten_gods(day_master: str, branch: str) -> HiddenStemTenGods
+```
+
+일간 `day_master` 에서 본 지지 `branch` 의 지장간 각각의 십신을 [`HiddenStemTenGods`](#hiddenstemtengods)
+로 돌려줍니다. 정기의 십신은 [`get_branch_ten_god`](#get_branch_ten_god) 과 같습니다.
+
+---
+
 ## 오행 · 음양
 
 ```py
@@ -227,6 +253,8 @@ equation_of_time_minutes(moment: datetime) -> float
 | `year` · `month` · `day` · `hour` | [`Pillar`](#pillar) | 연주·월주·일주·시주 |
 | `ten_gods` | [`TenGodChart`](#tengodchart) | 일간 기준 십신 차트 |
 | `void_branches` | `tuple[EarthlyBranch, EarthlyBranch]` | 일주 기준 공망 지지 두 개 |
+| `hidden_stems` | [`HiddenStemChart`](#hiddenstemchart) | 네 지지의 지장간 |
+| `hidden_stem_ten_gods` | [`HiddenStemTenGodChart`](#hiddenstemtengodchart) | 그 지장간 각각의 십신(일간 기준) |
 | `luck_pillars` | [`LuckPillarInfo`](#luckpillarinfo) `\| None` | 대운. `gender` 를 줬을 때만 있습니다 |
 
 ### `FourPillars`
@@ -313,6 +341,46 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 | --- | --- | --- |
 | `stem` | `"일간"` | 언제나 `"일간"` |
 | `branch` | `TenGod` | 일지의 십신 |
+
+### `HiddenStemChart`
+
+네 기둥 지지의 지장간.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `year` · `month` · `day` · `hour` | [`HiddenStems`](#hiddenstems) | 연지·월지·일지·시지의 지장간 |
+
+### `HiddenStems`
+
+지지 하나의 지장간. 정기는 언제나 있고, 여기·중기는 없으면 `None` 입니다(자·묘·유는 중기가 없습니다).
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `initial` | `HeavenlyStem \| None` | 여기(餘氣) |
+| `middle` | `HeavenlyStem \| None` | 중기(中氣) |
+| `main` | `HeavenlyStem` | 정기(正氣). 지지의 십신을 셀 때 쓰는 본기 |
+
+| 속성 | 반환 | 설명 |
+| --- | --- | --- |
+| `stems` | `tuple[HeavenlyStem, ...]` | 있는 천간만 여기 → 중기 → 정기 순으로 |
+
+### `HiddenStemTenGodChart`
+
+네 기둥 지장간의 십신(일간 기준). 일지의 지장간도 일간을 기준으로 셉니다.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `year` · `month` · `day` · `hour` | [`HiddenStemTenGods`](#hiddenstemtengods) | 연지·월지·일지·시지 지장간의 십신 |
+
+### `HiddenStemTenGods`
+
+지장간 각각의 십신. 자리는 [`HiddenStems`](#hiddenstems) 와 같고, 천간이 없는 자리는 `None` 입니다.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `initial` | `TenGod \| None` | 여기의 십신 |
+| `middle` | `TenGod \| None` | 중기의 십신 |
+| `main` | `TenGod` | 정기의 십신 |
 
 ### `LuckPillarInfo`
 

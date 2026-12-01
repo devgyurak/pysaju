@@ -1,4 +1,4 @@
-"""사주팔자·음양력 변환·24절기·십신·대운·공망 계산 라이브러리.
+"""사주팔자·음양력 변환·24절기·십신·지장간·대운·공망 계산 라이브러리.
 
 >>> from pysaju import calculate_four_pillars
 >>> str(calculate_four_pillars(1992, 10, 24, 5, 30))
@@ -37,6 +37,7 @@ from pysaju.elements import (
     get_heavenly_stem_yin_yang,
 )
 from pysaju.exceptions import InvalidInputError, PysajuError
+from pysaju.features.hidden_stems import get_hidden_stem_ten_gods, get_hidden_stems
 from pysaju.features.luck_pillars import get_luck_pillars
 from pysaju.features.ten_gods import get_branch_ten_god, get_ten_god, get_ten_god_chart
 from pysaju.features.void_branches import get_void_branches
@@ -46,6 +47,10 @@ from pysaju.models import (
     DayTenGodPair,
     ElementPair,
     FourPillars,
+    HiddenStemChart,
+    HiddenStems,
+    HiddenStemTenGodChart,
+    HiddenStemTenGods,
     LuckPillar,
     LuckPillarInfo,
     LunarDate,
@@ -100,6 +105,10 @@ __all__ = [
     "FourPillars",
     "Gender",
     "HeavenlyStem",
+    "HiddenStemChart",
+    "HiddenStemTenGodChart",
+    "HiddenStemTenGods",
+    "HiddenStems",
     "InvalidInputError",
     "LuckPillar",
     "LuckPillarInfo",
@@ -125,6 +134,8 @@ __all__ = [
     "get_earthly_branch_yin_yang",
     "get_heavenly_stem_element",
     "get_heavenly_stem_yin_yang",
+    "get_hidden_stem_ten_gods",
+    "get_hidden_stems",
     "get_luck_pillars",
     "get_solar_term",
     "get_solar_terms_of_year",

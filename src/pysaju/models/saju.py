@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from pysaju.models.hidden_stems import HiddenStemChart, HiddenStemTenGodChart
 from pysaju.models.luck import LuckPillarInfo
 from pysaju.models.pillar import FourPillars
 from pysaju.models.ten_gods import TenGodChart
@@ -20,9 +21,13 @@ class SajuResult(FourPillars):
 
     - ``ten_gods`` — 일간 기준 십신 차트
     - ``void_branches`` — 일주 기준 공망 지지 두 개
+    - ``hidden_stems`` — 네 지지의 지장간(여기·중기·정기)
+    - ``hidden_stem_ten_gods`` — 그 지장간 각각의 십신(일간 기준)
     - ``luck_pillars`` — 대운. 성별을 넘겼을 때만 있고, 아니면 ``None``
     """
 
     ten_gods: TenGodChart
     void_branches: tuple[EarthlyBranch, EarthlyBranch]
+    hidden_stems: HiddenStemChart
+    hidden_stem_ten_gods: HiddenStemTenGodChart
     luck_pillars: LuckPillarInfo | None = None

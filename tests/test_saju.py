@@ -21,6 +21,8 @@ from pysaju import (
     get_earthly_branch_yin_yang,
     get_heavenly_stem_element,
     get_heavenly_stem_yin_yang,
+    get_hidden_stem_ten_gods,
+    get_hidden_stems,
     get_luck_pillars,
     get_ten_god,
     get_ten_god_chart,
@@ -519,6 +521,134 @@ def test_stem_element_and_polarity(stem: str, element: str, polarity: str) -> No
 def test_branch_element_and_polarity(branch: str, element: str, polarity: str) -> None:
     # when & then
     assert (get_earthly_branch_element(branch), get_earthly_branch_yin_yang(branch)) == (element, polarity)
+
+
+# ---------------------------------------------------------------- 지장간
+
+
+@pytest.mark.parametrize(
+    ("branch", "expected"),
+    [
+        ("자", ("임", None, "계")),
+        ("축", ("계", "신", "기")),
+        ("인", ("무", "병", "갑")),
+        ("묘", ("갑", None, "을")),
+        ("진", ("을", "계", "무")),
+        ("사", ("무", "경", "병")),
+        ("오", ("병", "기", "정")),
+        ("미", ("정", "을", "기")),
+        ("신", ("무", "임", "경")),
+        ("유", ("경", None, "신")),
+        ("술", ("신", "정", "무")),
+        ("해", ("무", "갑", "임")),
+    ],
+)
+def test_hidden_stems_follow_the_initial_middle_main_table(branch: str, expected: tuple[str | None, ...]) -> None:
+    # when
+    hidden = get_hidden_stems(branch)
+
+    # then
+    assert (hidden.initial, hidden.middle, hidden.main) == expected
+
+
+@pytest.mark.parametrize(
+    ("day_master", "branch", "expected"),
+    [
+        # 갑(양목) 기준: 갑 비견, 을 겁재, 병 식신, 정 상관, 무 편재, 기 정재, 경 편관, 신 정관, 임 편인, 계 정인
+        ("갑", "자", ("편인", None, "정인")),
+        ("갑", "축", ("정인", "정관", "정재")),
+        ("갑", "인", ("편재", "식신", "비견")),
+        ("갑", "묘", ("비견", None, "겁재")),
+        ("갑", "진", ("겁재", "정인", "편재")),
+        ("갑", "사", ("편재", "편관", "식신")),
+        ("갑", "오", ("식신", "정재", "상관")),
+        ("갑", "미", ("상관", "겁재", "정재")),
+        ("갑", "신", ("편재", "편인", "편관")),
+        ("갑", "유", ("편관", None, "정관")),
+        ("갑", "술", ("정관", "상관", "편재")),
+        ("갑", "해", ("편재", "비견", "편인")),
+        # 계(음수) 기준: 갑 상관, 을 식신, 병 정재, 정 편재, 무 정관, 기 편관, 경 정인, 신 편인, 임 겁재, 계 비견
+        ("계", "축", ("비견", "편인", "편관")),
+        ("계", "오", ("정재", "편관", "편재")),
+        ("계", "유", ("정인", None, "편인")),
+        ("계", "해", ("정관", "상관", "겁재")),
+    ],
+)
+def test_hidden_stem_ten_gods_are_counted_from_the_day_master(
+    day_master: str, branch: str, expected: tuple[str | None, ...]
+) -> None:
+    # when
+    gods = get_hidden_stem_ten_gods(day_master, branch)
+
+    # then
+    assert (gods.initial, gods.middle, gods.main) == expected
+
+
+def test_main_hidden_stem_ten_god_is_the_branch_ten_god() -> None:
+    # when
+    mismatches = [
+        (day, branch)
+        for day in HEAVENLY_STEMS
+        for branch in EARTHLY_BRANCHES
+        if get_hidden_stem_ten_gods(day, branch).main != get_branch_ten_god(day, branch)
+    ]
+
+    # then
+    assert mismatches == []
+
+
+@pytest.mark.parametrize(("branch", "stems"), [("자", ("임", "계")), ("인", ("무", "병", "갑"))])
+def test_hidden_stems_list_only_the_present_stems_in_order(branch: str, stems: tuple[str, ...]) -> None:
+    # when & then
+    assert get_hidden_stems(branch).stems == stems
+
+
+def test_saju_result_carries_hidden_stems_of_all_four_branches() -> None:
+    # when
+    # 1987-03-08 07:40 은 정묘연주, 계묘월주, 병진일주, 임진시주 — 일간 병(양화)
+    saju = calculate_four_pillars(1987, 3, 8, 7, 40)
+
+    # then
+    stems = saju.hidden_stems
+    gods = saju.hidden_stem_ten_gods
+    myo = ("갑", None, "을")
+    jin = ("을", "계", "무")
+    assert [(h.initial, h.middle, h.main) for h in (stems.year, stems.month, stems.day, stems.hour)] == [
+        myo,
+        myo,
+        jin,
+        jin,
+    ]
+    # 병 기준: 갑 편인, 을 정인, 계 정관, 무 식신
+    assert [(g.initial, g.middle, g.main) for g in (gods.year, gods.month, gods.day, gods.hour)] == [
+        ("편인", None, "정인"),
+        ("편인", None, "정인"),
+        ("정인", "정관", "식신"),
+        ("정인", "정관", "식신"),
+    ]
+
+
+def test_hidden_stem_charts_keep_each_pillar_in_its_place() -> None:
+    # when
+    # 1992-10-24 05:30 은 임신연주, 경술월주, 계유일주, 을묘시주 — 네 지지가 모두 달라 자리가 바뀌면 드러납니다
+    saju = calculate_four_pillars(1992, 10, 24, 5, 30)
+
+    # then
+    stems = saju.hidden_stems
+    gods = saju.hidden_stem_ten_gods
+    assert [(h.initial, h.middle, h.main) for h in (stems.year, stems.month, stems.day, stems.hour)] == [
+        ("무", "임", "경"),
+        ("신", "정", "무"),
+        ("경", None, "신"),
+        ("갑", None, "을"),
+    ]
+    # 계(음수) 기준: 갑 상관, 을 식신, 정 편재, 무 정관, 경 정인, 신 편인, 임 겁재
+    assert [(g.initial, g.middle, g.main) for g in (gods.year, gods.month, gods.day, gods.hour)] == [
+        ("정관", "겁재", "정인"),
+        ("편인", "편재", "정관"),
+        ("정인", None, "편인"),
+        ("상관", None, "식신"),
+    ]
 
 
 # ---------------------------------------------------------------- 결과 모양
