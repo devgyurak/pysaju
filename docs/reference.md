@@ -9,7 +9,7 @@ pysaju 가 공개하는 이름 전부입니다. 처음이라면 [README](../READ
 이 문서는 `tests/test_docs.py` 가 코드와 대조합니다. 공개 이름·함수 시그니처·모델의 필드가
 어긋나면 테스트가 실패하므로, 코드를 바꿨다면 여기도 함께 고쳐야 합니다.
 
-- [사주](#사주) · [십신 · 공망 · 대운](#십신--공망--대운) · [세운 · 월운](#세운--월운) · [지장간](#지장간) · [12운성](#12운성) · [합·충·형·파·해](#합충형파해) · [오행 · 음양](#오행--음양)
+- [사주](#사주) · [십신 · 공망 · 대운](#십신--공망--대운) · [세운 · 월운](#세운--월운) · [지장간](#지장간) · [12운성](#12운성) · [12신살](#12신살) · [합·충·형·파·해](#합충형파해) · [오행 · 음양](#오행--음양)
 - [양력 · 음력](#양력--음력) · [24절기 · 태양](#24절기--태양)
 - [모델](#모델) · [옵션과 타입 별칭](#옵션과-타입-별칭) · [상수](#상수) · [예외](#예외)
 
@@ -216,6 +216,35 @@ get_twelve_stage_chart(
 
 ---
 
+## 12신살
+
+기준 지지가 속한 삼합에서 본 12신살(겁살·재살·천살·지살·연살·월살·망신·장성·반안·역마·육해·화개)을 돌려줍니다.
+이름은 현대 한국 통용 체계이고, 해석·길흉 문장은 넣지 않습니다. 표·자리별 근거 문헌·출처 수준은
+[사주 계산의 12신살 절](four-pillars.md#12신살)에 있습니다. 연지 기준 네 지지의 12신살은 `calculate_four_pillars`
+결과의 `twelve_spirits` 로도 받습니다.
+
+### `get_twelve_spirit`
+
+```py
+get_twelve_spirit(branch: str, *, base_branch: str) -> TwelveSpirit
+```
+
+기준 지지 `base_branch` 가 속한 삼합에서 본 지지 `branch` 의 신살. 대운·세운의 지지도 이 함수에 연지(또는 일지)를
+기준으로 넘겨 봅니다. 한글 지지가 아니면 `InvalidInputError`.
+
+### `get_twelve_spirit_chart`
+
+```py
+get_twelve_spirit_chart(pillars: FourPillars, *, base: SpiritBase = "year") -> TwelveSpiritChart
+```
+
+네 지지(연지·월지·일지·시지)의 12신살을 [`TwelveSpiritChart`](#twelvespiritchart) 로 돌려줍니다. `base` 는
+`"year"`(연지 기준, 기본)·`"day"`(일지 기준) 입니다([`SpiritBase` 값](#spiritbase-값)). `SajuResult` 를 그대로 넘길 수 있고, 기본값이면 결과의
+`twelve_spirits` 와 같습니다. `FourPillars` 가 아니면 `TypeError`, `base` 가 `"year"`·`"day"` 가 아니면(문자열이 아닌 값 포함)
+`InvalidInputError`.
+
+---
+
 ## 합·충·형·파·해
 
 기둥 사이의 천간합·천간충·육합·삼합·반합·방합·충·형·파·해를 찾습니다. 관계가 있는지만 내고 해석·길흉·합화 성립
@@ -354,6 +383,7 @@ equation_of_time_minutes(moment: datetime) -> float
 | `hidden_stem_ten_gods` | [`HiddenStemTenGodChart`](#hiddenstemtengodchart) | 그 지장간 각각의 십신(일간 기준) |
 | `twelve_stages` | [`TwelveStageChart`](#twelvestagechart) | 네 지지의 12운성(일간 기준, 기본 관법) |
 | `relations` | `tuple[`[`Relation`](#relation)`, ...]` | 네 기둥 사이의 합·충·형·파·해(기본 관법) |
+| `twelve_spirits` | [`TwelveSpiritChart`](#twelvespiritchart) | 네 지지의 12신살(연지 기준) |
 | `luck_pillars` | [`LuckPillarInfo`](#luckpillarinfo) `\| None` | 대운. `gender` 를 줬을 때만 있습니다 |
 
 ### `FourPillars`
@@ -489,6 +519,16 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 | --- | --- | --- |
 | `year` · `month` · `day` · `hour` | `TwelveStage` | 연지·월지·일지·시지의 단계 |
 
+### `TwelveSpiritChart`
+
+기준 지지(연지 또는 일지)의 삼합에서 본 네 기둥 지지의 12신살. 기준 기둥 자신의 칸도 비우지 않습니다 — 자기
+삼합의 글자라 늘 지살·장성·화개 가운데 하나입니다.
+
+| 필드 · 메서드 | 타입 | 설명 |
+| --- | --- | --- |
+| `year` · `month` · `day` · `hour` | `TwelveSpirit` | 연지·월지·일지·시지의 신살 |
+| `positions(spirit)` | `tuple[str, ...]` | 그 신살이 놓인 기둥 이름(`"year"`·`"month"`·`"day"`·`"hour"`)을 연→시 순서로. 없으면 빈 튜플. 12신살 이름이 아니면(문자열이 아닌 값 포함) `InvalidInputError` |
+
 ### `Relation`
 
 기둥 사이의 관계 하나. 안내: [합·충·형·파·해](four-pillars.md#합충형파해).
@@ -623,6 +663,15 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 | `earth_follows` | `EARTH_FOLLOWS_FIRE` | `"fire"` | 화토동법 — 무·기를 병·정과 같이 셉니다(기본) |
 | `earth_follows` | `EARTH_FOLLOWS_WATER` | `"water"` | 수토동법 — 무·기를 임·계와 같이 셉니다 |
 
+### `SpiritBase` 값
+
+12신살의 기준 기둥입니다.
+
+| 인자 | 상수 | 값 | 뜻 |
+| --- | --- | --- | --- |
+| `base` | `SPIRIT_BASE_YEAR` | `"year"` | 연지의 삼합에서 봅니다(기본) |
+| `base` | `SPIRIT_BASE_DAY` | `"day"` | 일지의 삼합에서 봅니다 |
+
 ### `HalfCombinationRule` · `PunishmentRule` 값
 
 합·충·형·파·해의 관법입니다. 둘은 서로 독립입니다.
@@ -668,6 +717,8 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 | `TwelveStage` | `"장생"` · `"목욕"` · `"관대"` · `"건록"` · `"제왕"` · `"쇠"` · `"병"` · `"사"` · `"묘"` · `"절"` · `"태"` · `"양"` |
 | `YinDirection` | `"reverse"` · `"same"` |
 | `EarthFollows` | `"fire"` · `"water"` |
+| `TwelveSpirit` | `"겁살"` · `"재살"` · `"천살"` · `"지살"` · `"연살"` · `"월살"` · `"망신"` · `"장성"` · `"반안"` · `"역마"` · `"육해"` · `"화개"` |
+| `SpiritBase` | `"year"` · `"day"` — `get_twelve_spirit_chart` 의 기준 기둥 |
 | `RelationKind` | `"천간합"` · `"천간충"` · `"육합"` · `"삼합"` · `"반합"` · `"방합"` · `"충"` · `"형"` · `"파"` · `"해"` |
 | `HalfCombinationRule` | `"cardinal"` · `"any"` · `"off"` |
 | `PunishmentRule` | `"pair"` · `"triple"` |
@@ -687,6 +738,8 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 | `TEN_GOD_HANJA` | 십신 한글 → 한자 매핑(읽기 전용). `TEN_GOD_HANJA["편관"]` → `"偏官"` |
 | `TWELVE_STAGES` | `("장생", "목욕", "관대", "건록", "제왕", "쇠", "병", "사", "묘", "절", "태", "양")` |
 | `TWELVE_STAGES_HANJA` | `("長生", "沐浴", "冠帶", "建祿", "帝旺", "衰", "病", "死", "墓", "絶", "胎", "養")` — `TWELVE_STAGES` 와 같은 순서 |
+| `TWELVE_SPIRITS` | `("겁살", "재살", "천살", "지살", "연살", "월살", "망신", "장성", "반안", "역마", "육해", "화개")` — 삼합의 절지(겁살)부터 지지 순서 |
+| `TWELVE_SPIRITS_HANJA` | `("劫殺", "災殺", "天殺", "地殺", "年殺", "月殺", "亡身", "將星", "攀鞍", "驛馬", "六害", "華蓋")` — `TWELVE_SPIRITS` 와 같은 순서, 한국 통용 표기 |
 | `RELATION_KINDS` | `("천간합", "천간충", "육합", "삼합", "반합", "방합", "충", "형", "파", "해")` — `find_relations` 의 출력 순서 |
 | `SOLAR_TERM_NAMES` | 24절기 한글 이름. 번호 순서(`"소한"` … `"동지"`) |
 | `SOLAR_TERM_NAMES_HANJA` | 24절기 한자 이름. 번호 순서(`"小寒"` … `"冬至"`) |

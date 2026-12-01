@@ -30,6 +30,8 @@ from pysaju import (
     get_solar_term,
     get_ten_god,
     get_ten_god_chart,
+    get_twelve_spirit,
+    get_twelve_spirit_chart,
     get_twelve_stage,
     get_twelve_stage_chart,
     get_void_branches,
@@ -132,6 +134,57 @@ def test_twelve_stage_rules_are_keyword_only() -> None:
     # when & then
     with pytest.raises(TypeError):
         _loose(get_twelve_stage)("갑", "해", "same")
+
+
+@pytest.mark.parametrize("base", ["month", "hour", "Year", "", "연"])
+def test_unknown_twelve_spirit_bases_are_invalid(base: str) -> None:
+    # given
+    saju = calculate_four_pillars(*GOOD)
+
+    # when & then
+    with pytest.raises(InvalidInputError):
+        _loose(get_twelve_spirit_chart)(saju, base=base)
+
+
+@pytest.mark.parametrize("base", [None, 0, True, ("year",)], ids=repr)
+def test_non_string_twelve_spirit_bases_are_invalid(base: object) -> None:
+    # given
+    saju = calculate_four_pillars(*GOOD)
+
+    # when & then
+    with pytest.raises(InvalidInputError):
+        _loose(get_twelve_spirit_chart)(saju, base=base)
+
+
+def test_twelve_spirit_arguments_are_keyword_only() -> None:
+    # given
+    saju = calculate_four_pillars(*GOOD)
+
+    # when & then
+    with pytest.raises(TypeError):
+        _loose(get_twelve_spirit)("인", "오")
+    with pytest.raises(TypeError):
+        _loose(get_twelve_spirit_chart)(saju, "day")
+
+
+@pytest.mark.parametrize("bad", ["도화", "겁", "劫殺", "", "역마살"])
+def test_positions_rejects_names_that_are_not_twelve_spirits(bad: str) -> None:
+    # given
+    chart = calculate_four_pillars(*GOOD).twelve_spirits
+
+    # when & then
+    with pytest.raises(InvalidInputError):
+        _loose(chart.positions)(bad)
+
+
+@pytest.mark.parametrize("bad", [None, 0, ["장성"]], ids=repr)
+def test_positions_rejects_non_string_names(bad: object) -> None:
+    # given
+    chart = calculate_four_pillars(*GOOD).twelve_spirits
+
+    # when & then
+    with pytest.raises(InvalidInputError):
+        _loose(chart.positions)(bad)
 
 
 @pytest.mark.parametrize("longitude", [math.nan, math.inf, -math.inf, 180.5, -181, 10**400])
@@ -333,6 +386,11 @@ def test_luck_pillars_require_a_pillar_object() -> None:
         (get_twelve_stage, ("갑", "갑")),
         (get_twelve_stage, ("甲", "亥")),
         (get_twelve_stage, (None, "해")),
+        (lambda b: get_twelve_spirit(b, base_branch="오"), ("갑",)),
+        (lambda b: get_twelve_spirit(b, base_branch="오"), ("寅",)),
+        (lambda b: get_twelve_spirit(b, base_branch="오"), (None,)),
+        (lambda b: get_twelve_spirit("인", base_branch=b), ("병",)),
+        (lambda b: get_twelve_spirit("인", base_branch=b), ("午",)),
         (get_heavenly_stem_element, ("",)),
         (Pillar, ("갑", "1")),
     ],
@@ -347,7 +405,14 @@ def test_unknown_stems_branches_and_impossible_pairs_are_invalid(
 
 @pytest.mark.parametrize(
     "fn",
-    [get_ten_god_chart, four_pillars_to_string, hidden_stem_chart, hidden_stem_ten_god_chart, get_twelve_stage_chart],
+    [
+        get_ten_god_chart,
+        four_pillars_to_string,
+        hidden_stem_chart,
+        hidden_stem_ten_god_chart,
+        get_twelve_stage_chart,
+        get_twelve_spirit_chart,
+    ],
 )
 def test_chart_helpers_require_four_pillars(fn: Callable[..., object]) -> None:
     # when & then
