@@ -628,6 +628,29 @@ def test_saju_result_carries_hidden_stems_of_all_four_branches() -> None:
     ]
 
 
+def test_hidden_stem_charts_keep_each_pillar_in_its_place() -> None:
+    # when
+    # 1992-10-24 05:30 은 임신연주, 경술월주, 계유일주, 을묘시주 — 네 지지가 모두 달라 자리가 바뀌면 드러납니다
+    saju = calculate_four_pillars(1992, 10, 24, 5, 30)
+
+    # then
+    stems = saju.hidden_stems
+    gods = saju.hidden_stem_ten_gods
+    assert [(h.initial, h.middle, h.main) for h in (stems.year, stems.month, stems.day, stems.hour)] == [
+        ("무", "임", "경"),
+        ("신", "정", "무"),
+        ("경", None, "신"),
+        ("갑", None, "을"),
+    ]
+    # 계(음수) 기준: 갑 상관, 을 식신, 정 편재, 무 정관, 경 정인, 신 편인, 임 겁재
+    assert [(g.initial, g.middle, g.main) for g in (gods.year, gods.month, gods.day, gods.hour)] == [
+        ("정관", "겁재", "정인"),
+        ("편인", "편재", "정관"),
+        ("정인", None, "편인"),
+        ("상관", None, "식신"),
+    ]
+
+
 # ---------------------------------------------------------------- 결과 모양
 
 
