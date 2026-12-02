@@ -54,6 +54,17 @@ is_valid_solar_date(2023, 2, 29)  # False
 is_valid_solar_date(2024.0, 2, 29)  # False
 ```
 
+### 그날의 일진
+
+양력 날짜 하루의 간지(일진)는 `get_day_pillar` 로 구합니다. 1~9999년의 양력을 받고, 하루는 달력의 자정에
+시작합니다. 사주의 일간에서 본 그날의 십신(일운)까지는 [사주 계산의 일진과 일운](four-pillars.md#일진과-일운).
+
+```python
+from pysaju import get_day_pillar
+
+get_day_pillar(2024, 2, 10).korean  # '갑진'  ← 음력 2024년 1월 1일
+```
+
 ## 24절기
 
 절기는 번호(0~23)로 고릅니다. 돌려받는 `SolarTerm` 의 `date` 는 절입 순간이고, 언제나 UTC 입니다.

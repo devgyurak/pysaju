@@ -1,4 +1,4 @@
-"""대운(大運)·세운(歲運)·월운(月運)."""
+"""대운(大運)·세운(歲運)·월운(月運)·일운(日運)."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from itertools import pairwise
 
 from pysaju._validation import require_aware_datetime
 from pysaju.exceptions import InvalidInputError
+from pysaju.models.dates import SolarDate
 from pysaju.models.pillar import Pillar
 from pysaju.models.solar_term import SolarTerm
 from pysaju.models.ten_gods import TenGodPair
@@ -116,4 +117,24 @@ class MonthlyLuck:
     @property
     def korean(self) -> str:
         """간지 한글 표기(예: ``"경인"``)."""
+        return self.pillar.korean
+
+
+@dataclass(frozen=True, slots=True)
+class DailyLuck:
+    """일운(日運) — 양력 날짜 하루의 운.
+
+    - ``date`` — 양력(그레고리력) 날짜. 하루는 자정에 시작합니다.
+    - ``pillar`` — 그날의 일진(日辰). 일주와 같은 계산이지만, 출생의 일주는 관법·서머타임에 따라 다른 날의
+      일진일 수 있습니다.
+    - ``ten_gods`` — 일간 기준 십신(지지는 본기)
+    """
+
+    date: SolarDate
+    pillar: Pillar
+    ten_gods: TenGodPair
+
+    @property
+    def korean(self) -> str:
+        """일진 한글 표기(예: ``"갑자"``)."""
         return self.pillar.korean

@@ -21,7 +21,7 @@ from pysaju._validation import require_int_between
 from pysaju.astro.solar_terms import LICHUN, TABLE_FIRST_YEAR, TABLE_LAST_YEAR, get_solar_term
 from pysaju.features.luck_pillars import DECADE_SECONDS
 from pysaju.features.ten_gods import ten_god_pair
-from pysaju.models import LuckPillar, MonthlyLuck, SajuResult, SolarTerm, YearlyLuck
+from pysaju.models import LuckPillar, MonthlyLuck, SajuResult, SolarTerm, YearlyLuck, require_saju
 from pysaju.pillars import month_pillar, year_pillar
 
 #: 세운·월운을 받는 사주 연도. 마지막 해의 끝(다음 해 입춘)과 축월(다음 해 소한)까지 절기 표 안에 있어야
@@ -29,13 +29,6 @@ from pysaju.pillars import month_pillar, year_pillar
 FIRST_YEAR: Final = TABLE_FIRST_YEAR
 LAST_YEAR: Final = TABLE_LAST_YEAR - 1
 _DECADE: Final = timedelta(seconds=DECADE_SECONDS)
-
-
-def _require_saju(value: object) -> SajuResult:
-    if not isinstance(value, SajuResult):
-        msg = f"saju: SajuResult 가 와야 하는데 {type(value).__name__} 이(가) 왔습니다"
-        raise TypeError(msg)
-    return value
 
 
 def _luck_pillar_at(saju: SajuResult, moment: datetime) -> LuckPillar | None:
@@ -75,7 +68,7 @@ def get_yearly_luck(saju: SajuResult, year: int) -> YearlyLuck:
 
     ``year`` 는 사주 연도(1800~2299)입니다. 입춘 전의 1~2월은 앞 해의 세운에 듭니다.
     """
-    s = _require_saju(saju)
+    s = require_saju(saju)
     y = require_int_between(year, FIRST_YEAR, LAST_YEAR, "year")
     start = get_solar_term(y, LICHUN).date
     pillar = year_pillar(y)
@@ -94,7 +87,7 @@ def get_monthly_luck(saju: SajuResult, year: int) -> tuple[MonthlyLuck, ...]:
 
     ``year`` 는 사주 연도(1800~2299)입니다. 마지막 축월은 ``year + 1`` 년 소한에 시작합니다.
     """
-    s = _require_saju(saju)
+    s = require_saju(saju)
     y = require_int_between(year, FIRST_YEAR, LAST_YEAR, "year")
     jeols = [_opening_jeol(y, month) for month in range(1, 14)]
     return tuple(_monthly(s, y, month, jeols[month - 1], jeols[month].date) for month in range(1, 13))

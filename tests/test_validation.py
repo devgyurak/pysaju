@@ -22,6 +22,8 @@ from pysaju import (
     equation_of_time_minutes,
     four_pillars_to_string,
     get_branch_ten_god,
+    get_daily_luck,
+    get_day_pillar,
     get_heavenly_stem_element,
     get_hidden_stem_ten_gods,
     get_hidden_stems,
@@ -30,6 +32,8 @@ from pysaju import (
     get_solar_term,
     get_ten_god,
     get_ten_god_chart,
+    get_three_disaster,
+    get_three_disaster_branches,
     get_twelve_spirit,
     get_twelve_spirit_chart,
     get_twelve_stage,
@@ -336,6 +340,67 @@ def test_yearly_and_monthly_luck_need_a_saju_result(fn: Callable[..., object]) -
     # when & then
     with pytest.raises(TypeError):
         fn(four, 2026)
+
+
+def _daily(fn: Callable[..., object]) -> Callable[..., object]:
+    """일진·일운을 같은 (연, 월, 일) 인자로 부르게 맞춥니다."""
+    saju = calculate_four_pillars(*GOOD)
+    return fn if fn is get_day_pillar else lambda *ymd: fn(saju, *ymd)
+
+
+@pytest.mark.parametrize("fn", [get_day_pillar, get_daily_luck])
+@pytest.mark.parametrize("ymd", [(2023, 2, 29), (2026, 13, 1), (0, 1, 1), (10000, 1, 1), (2026, 4, 31)])
+def test_daily_pillar_and_luck_reject_dates_not_on_the_calendar(
+    fn: Callable[..., object], ymd: tuple[int, int, int]
+) -> None:
+    # when & then
+    with pytest.raises(InvalidInputError):
+        _daily(fn)(*ymd)
+
+
+@pytest.mark.parametrize("fn", [get_day_pillar, get_daily_luck])
+@pytest.mark.parametrize("position", range(3))
+@pytest.mark.parametrize("bad", [2.0, True, "1", None], ids=repr)
+def test_daily_pillar_and_luck_reject_non_int_date_parts(fn: Callable[..., object], position: int, bad: object) -> None:
+    # given
+    ymd: list[object] = [2026, 12, 2]
+    ymd[position] = bad
+
+    # when & then
+    with pytest.raises(TypeError):
+        _daily(fn)(*ymd)
+
+
+def test_daily_luck_needs_a_saju_result() -> None:
+    # given
+    four = FourPillars(Pillar("갑", "자"), Pillar("병", "인"), Pillar("갑", "자"), Pillar("갑", "자"))
+
+    # when & then
+    with pytest.raises(TypeError):
+        _loose(get_daily_luck)(four, 2026, 12, 2)
+
+
+@pytest.mark.parametrize("branch", ["子", "쥐", "", "자축", 0, None], ids=repr)
+def test_three_disaster_rejects_anything_but_a_korean_branch(branch: object) -> None:
+    # when & then
+    with pytest.raises(InvalidInputError):
+        _loose(get_three_disaster_branches)(branch)
+    with pytest.raises(InvalidInputError):
+        _loose(get_three_disaster)(branch, 2026)
+
+
+@pytest.mark.parametrize("year", [0, -1, 10000])
+def test_three_disaster_rejects_years_outside_1_to_9999(year: int) -> None:
+    # when & then
+    with pytest.raises(InvalidInputError):
+        get_three_disaster("자", year)
+
+
+@pytest.mark.parametrize("year", [2026.0, True, "2026", None], ids=repr)
+def test_three_disaster_rejects_non_int_years(year: object) -> None:
+    # when & then
+    with pytest.raises(TypeError):
+        _loose(get_three_disaster)("자", year)
 
 
 def test_luck_pillar_rejects_a_naive_handover() -> None:

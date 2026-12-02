@@ -1,4 +1,4 @@
-"""사주팔자·음양력 변환·24절기·십신·지장간·12운성·12신살·신살·합충형파해·대운·세운·월운·공망 계산 라이브러리.
+"""사주팔자·음양력 변환·24절기·십신·지장간·12운성·12신살·신살·합충형파해·공망·대운·세운·월운·일운·삼재 계산 라이브러리.
 
 >>> from pysaju import calculate_four_pillars
 >>> str(calculate_four_pillars(1992, 10, 24, 5, 30))
@@ -30,6 +30,7 @@ from pysaju.constants import (
     SPIRITS,
     SPIRITS_HANJA,
     TEN_GOD_HANJA,
+    THREE_DISASTER_STAGES,
     TWELVE_SPIRITS,
     TWELVE_SPIRITS_HANJA,
     TWELVE_STAGES,
@@ -43,11 +44,13 @@ from pysaju.elements import (
     get_heavenly_stem_yin_yang,
 )
 from pysaju.exceptions import InvalidInputError, PysajuError
+from pysaju.features.daily_luck import get_daily_luck, get_day_pillar
 from pysaju.features.hidden_stems import get_hidden_stem_ten_gods, get_hidden_stems
 from pysaju.features.luck_pillars import get_luck_pillars
 from pysaju.features.relations import find_relations
 from pysaju.features.spirits import find_spirits
 from pysaju.features.ten_gods import get_branch_ten_god, get_ten_god, get_ten_god_chart
+from pysaju.features.three_disasters import get_three_disaster, get_three_disaster_branches
 from pysaju.features.twelve_spirits import get_twelve_spirit, get_twelve_spirit_chart
 from pysaju.features.twelve_stages import get_twelve_stage, get_twelve_stage_chart
 from pysaju.features.void_branches import get_void_branches
@@ -55,6 +58,7 @@ from pysaju.features.yearly_monthly_luck import get_monthly_luck, get_yearly_luc
 from pysaju.lunar.calendar_table import LUNAR_MAX_YEAR, LUNAR_MIN_YEAR
 from pysaju.lunar.convert import is_valid_solar_date, lunar_to_solar, solar_to_lunar
 from pysaju.models import (
+    DailyLuck,
     DayTenGodPair,
     ElementPair,
     FourPillars,
@@ -129,6 +133,7 @@ from pysaju.options import (
     SpiritBase,
     SpiritName,
     TenGod,
+    ThreeDisasterStage,
     TwelveSpirit,
     TwelveStage,
     YinDirection,
@@ -181,6 +186,7 @@ __all__ = [
     "SPIRIT_BASE_YEAR",
     "SPLIT_JASI",
     "TEN_GOD_HANJA",
+    "THREE_DISASTER_STAGES",
     "TWELVE_SPIRITS",
     "TWELVE_SPIRITS_HANJA",
     "TWELVE_STAGES",
@@ -189,6 +195,7 @@ __all__ = [
     "YIN_SAME",
     "YIN_YANG",
     "BladeRule",
+    "DailyLuck",
     "DayBoundary",
     "DayTenGodPair",
     "EarthFollows",
@@ -224,6 +231,7 @@ __all__ = [
     "TenGod",
     "TenGodChart",
     "TenGodPair",
+    "ThreeDisasterStage",
     "TrueSolarTime",
     "TwelveSpirit",
     "TwelveSpiritChart",
@@ -241,6 +249,8 @@ __all__ = [
     "find_spirits",
     "four_pillars_to_string",
     "get_branch_ten_god",
+    "get_daily_luck",
+    "get_day_pillar",
     "get_earthly_branch_element",
     "get_earthly_branch_yin_yang",
     "get_heavenly_stem_element",
@@ -253,6 +263,8 @@ __all__ = [
     "get_solar_terms_of_year",
     "get_ten_god",
     "get_ten_god_chart",
+    "get_three_disaster",
+    "get_three_disaster_branches",
     "get_twelve_spirit",
     "get_twelve_spirit_chart",
     "get_twelve_stage",

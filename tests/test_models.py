@@ -36,6 +36,7 @@ from pysaju import (
     YearlyLuck,
     YinYangPair,
     calculate_four_pillars,
+    get_daily_luck,
     get_monthly_luck,
     get_solar_term,
     get_yearly_luck,
@@ -193,6 +194,16 @@ def test_monthly_luck_is_a_tuple_of_twelve() -> None:
 def test_yearly_luck_cannot_be_modified(field: str) -> None:
     # given
     luck = get_yearly_luck(calculate_four_pillars(2000, 1, 1, 0, 0, gender="male"), 2026)
+
+    # when & then
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        setattr(luck, field, None)
+
+
+@pytest.mark.parametrize("field", ["date", "pillar", "ten_gods"])
+def test_daily_luck_cannot_be_modified(field: str) -> None:
+    # given
+    luck = get_daily_luck(calculate_four_pillars(2000, 1, 1, 0, 0), 2026, 12, 2)
 
     # when & then
     with pytest.raises(dataclasses.FrozenInstanceError):

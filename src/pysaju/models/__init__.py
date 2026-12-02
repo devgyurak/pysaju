@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from pysaju.models.dates import LunarDate, SolarDate
 from pysaju.models.hidden_stems import HiddenStemChart, HiddenStems, HiddenStemTenGodChart, HiddenStemTenGods
-from pysaju.models.luck import LuckPillar, LuckPillarInfo, MonthlyLuck, YearlyLuck
+from pysaju.models.luck import DailyLuck, LuckPillar, LuckPillarInfo, MonthlyLuck, YearlyLuck
 from pysaju.models.pillar import ElementPair, FourPillars, Pillar, YinYangPair, require_pillar
 from pysaju.models.relations import Relation
-from pysaju.models.saju import SajuResult
+from pysaju.models.saju import SajuResult, require_saju
 from pysaju.models.solar_term import SolarTerm
 from pysaju.models.spirits import Spirit
 from pysaju.models.ten_gods import DayTenGodPair, TenGodChart, TenGodPair
@@ -16,6 +16,7 @@ from pysaju.models.twelve_spirits import TwelveSpiritChart
 from pysaju.models.twelve_stages import TwelveStageChart
 
 __all__ = [
+    "DailyLuck",
     "DayTenGodPair",
     "ElementPair",
     "FourPillars",
@@ -41,4 +42,5 @@ __all__ = [
     "YearlyLuck",
     "YinYangPair",
     "require_pillar",
+    "require_saju",
 ]

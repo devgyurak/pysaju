@@ -19,6 +19,8 @@ TwelveSpirit: TypeAlias = Literal[
 ]  # fmt: skip
 #: 신살 이름 — 12신살(:data:`TwelveSpirit`)과 다른 묶음입니다.
 SpiritName: TypeAlias = Literal["괴강", "천을귀인", "양인", "월덕", "문창"]
+#: 삼재의 세 해 — 들어오는 해·머무는 해·나가는 해
+ThreeDisasterStage: TypeAlias = Literal["들삼재", "눌삼재", "날삼재"]
 #: 십신 차트에서 일간 자리 표기
 DayMasterLabel: TypeAlias = Literal["일간"]
 
