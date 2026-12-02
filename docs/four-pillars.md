@@ -1047,7 +1047,7 @@ from pysaju import get_three_disaster, get_three_disaster_branches
 
 saju.year.earthly_branch  # '묘'  ← 정묘년생
 get_three_disaster_branches("묘")  # ('사', '오', '미')
-[(y, get_three_disaster("묘", y)) for y in range(2024, 2029)]  # [(2024, None), (2025, '들삼재'), (2026, '눌삼재'), (2027, '날삼재'), (2028, None)]
+[get_three_disaster("묘", y) for y in range(2024, 2029)]  # [None, '들삼재', '눌삼재', '날삼재', None]  ← 2024~2028년
 ```
 
 ### 쓰는 표
