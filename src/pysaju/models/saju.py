@@ -43,3 +43,11 @@ class SajuResult(FourPillars):
     twelve_spirits: TwelveSpiritChart
     spirits: tuple[Spirit, ...]
     luck_pillars: LuckPillarInfo | None = None
+
+
+def require_saju(value: object, name: str = "saju") -> SajuResult:
+    """``SajuResult`` 인스턴스인지 확인합니다."""
+    if not isinstance(value, SajuResult):
+        msg = f"{name}: SajuResult 가 와야 하는데 {type(value).__name__} 이(가) 왔습니다"
+        raise TypeError(msg)
+    return value

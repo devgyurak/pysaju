@@ -9,7 +9,7 @@ pysaju 가 공개하는 이름 전부입니다. 처음이라면 [README](../READ
 이 문서는 `tests/test_docs.py` 가 코드와 대조합니다. 공개 이름·함수 시그니처·모델의 필드가
 어긋나면 테스트가 실패하므로, 코드를 바꿨다면 여기도 함께 고쳐야 합니다.
 
-- [사주](#사주) · [십신 · 공망 · 대운](#십신--공망--대운) · [세운 · 월운](#세운--월운) · [지장간](#지장간) · [12운성](#12운성) · [12신살](#12신살) · [신살](#신살) · [합·충·형·파·해](#합충형파해) · [오행 · 음양](#오행--음양)
+- [사주](#사주) · [십신 · 공망 · 대운](#십신--공망--대운) · [세운 · 월운](#세운--월운) · [일진 · 일운](#일진--일운) · [삼재](#삼재) · [지장간](#지장간) · [12운성](#12운성) · [12신살](#12신살) · [신살](#신살) · [합·충·형·파·해](#합충형파해) · [오행 · 음양](#오행--음양)
 - [양력 · 음력](#양력--음력) · [24절기 · 태양](#24절기--태양)
 - [모델](#모델) · [옵션과 타입 별칭](#옵션과-타입-별칭) · [상수](#상수) · [예외](#예외)
 
@@ -148,6 +148,59 @@ get_monthly_luck(saju: SajuResult, year: int) -> tuple[MonthlyLuck, ...]
 
 `year` 년 세운 안의 열두 달(인월 ~ 축월, 시간순) 월운. 축월은 `year + 1` 년 소한에 시작합니다.
 [`MonthlyLuck`](#monthlyluck) 의 튜플입니다.
+
+---
+
+## 일진 · 일운
+
+양력 날짜 하루의 간지(일진)와, 그날이 사주에 주는 운(일운)을 돌려줍니다. 규칙은
+[사주 계산의 일진과 일운 절](four-pillars.md#일진과-일운). 날짜는 1~9999년의 양력(그레고리력을 그 앞으로도 늘려 센
+달력)이고, 달력에 없는 날·범위 밖은 `InvalidInputError`, `int` 가 아니면(`bool`·`float` 포함) `TypeError`, `saju` 가
+`SajuResult` 가 아니면 `TypeError` 입니다.
+
+### `get_day_pillar`
+
+```py
+get_day_pillar(year: int, month: int, day: int) -> Pillar
+```
+
+그날의 일진을 [`Pillar`](#pillar) 로 돌려줍니다. 하루는 달력의 자정에 시작합니다. 기본 관법(`"midnight"`) 사주의
+일주는 출생 날짜의 일진이지만, `jasi` 관법의 23시대 출생과 서머타임 시기의 0시대 기록은 날짜가 넘어가 일주가 다릅니다
+([일진과 일운](four-pillars.md#일진과-일운)).
+
+### `get_daily_luck`
+
+```py
+get_daily_luck(saju: SajuResult, year: int, month: int, day: int) -> DailyLuck
+```
+
+그날의 일운. [`DailyLuck`](#dailyluck) 을 돌려줍니다.
+
+---
+
+## 삼재
+
+태어난 해의 지지(띠)로 삼재가 드는 세 해를 구합니다. 「동국세시기」의 삼재법을 따르고, 해석·길흉 문장은 넣지
+않습니다. 근거 문헌과 띠·해를 어느 때부터 셀지는 [사주 계산의 삼재 절](four-pillars.md#삼재)에 있습니다.
+
+### `get_three_disaster_branches`
+
+```py
+get_three_disaster_branches(year_branch: str) -> tuple[EarthlyBranch, EarthlyBranch, EarthlyBranch]
+```
+
+연지(띠) `year_branch` 로 태어난 사람에게 삼재가 드는 세 해의 지지를 들삼재·눌삼재·날삼재 순으로 돌려줍니다. 한글
+지지가 아니면(문자열이 아닌 값 포함) `InvalidInputError`.
+
+### `get_three_disaster`
+
+```py
+get_three_disaster(year_branch: str, year: int) -> ThreeDisasterStage | None
+```
+
+`year` 년(1~9999)이 삼재 몇째 해인지 — `"들삼재"`·`"눌삼재"`·`"날삼재"`, 삼재가 아니면 `None`. 그해의 지지는 그해
+간지로 셉니다. `year_branch` 가 한글 지지가 아니거나 `year` 가 범위 밖이면 `InvalidInputError`, `year` 가 `int` 가
+아니면(`bool`·`float` 포함) `TypeError`.
 
 ---
 
@@ -620,6 +673,17 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 | `luck_pillar` | [`LuckPillar`](#luckpillar) `\| None` | `term.date` 순간에 걸린 대운(`YearlyLuck` 과 같은 규칙) |
 | `korean` | `str` | 간지의 한글 표기(`"경인"`) |
 
+### `DailyLuck`
+
+일운 하나. 안내: [일진과 일운](four-pillars.md#일진과-일운).
+
+| 필드 · 속성 | 타입 | 설명 |
+| --- | --- | --- |
+| `date` | [`SolarDate`](#solardate) | 양력 날짜. 하루는 자정에 시작합니다 |
+| `pillar` | [`Pillar`](#pillar) | 그날의 일진 |
+| `ten_gods` | [`TenGodPair`](#tengodpair) | 일간 기준 십신(지지는 본기) |
+| `korean` | `str` | 일진의 한글 표기(`"경술"`) |
+
 ### `SolarDate`
 
 양력(그레고리력) 날짜.
@@ -764,6 +828,7 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 | `TwelveSpirit` | `"겁살"` · `"재살"` · `"천살"` · `"지살"` · `"연살"` · `"월살"` · `"망신"` · `"장성"` · `"반안"` · `"역마"` · `"육해"` · `"화개"` |
 | `SpiritBase` | `"year"` · `"day"` — `get_twelve_spirit_chart` 의 기준 기둥 |
 | `SpiritName` | `"괴강"` · `"천을귀인"` · `"양인"` · `"월덕"` · `"문창"` |
+| `ThreeDisasterStage` | `"들삼재"` · `"눌삼재"` · `"날삼재"` — `get_three_disaster` 의 결과 |
 | `NobleGeng` | `"ox_goat"` · `"horse_tiger"` |
 | `BladeRule` | `"yang"` · `"all"` |
 | `LiteraryXin` | `"dog"` · `"rat"` |
@@ -790,6 +855,7 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 | `TWELVE_SPIRITS_HANJA` | `("劫殺", "災殺", "天殺", "地殺", "年殺", "月殺", "亡身", "將星", "攀鞍", "驛馬", "六害", "華蓋")` — `TWELVE_SPIRITS` 와 같은 순서, 한국 통용 표기 |
 | `SPIRITS` | `("괴강", "천을귀인", "양인", "월덕", "문창")` — `find_spirits` 의 출력 순서. 12신살과 다른 묶음 |
 | `SPIRITS_HANJA` | `("魁罡", "天乙貴人", "羊刃", "月德", "文昌")` — `SPIRITS` 와 같은 순서 |
+| `THREE_DISASTER_STAGES` | `("들삼재", "눌삼재", "날삼재")` — 삼재가 들어오는 해·머무는 해·나가는 해 순서 |
 | `RELATION_KINDS` | `("천간합", "천간충", "육합", "삼합", "반합", "방합", "충", "형", "파", "해")` — `find_relations` 의 출력 순서 |
 | `SOLAR_TERM_NAMES` | 24절기 한글 이름. 번호 순서(`"소한"` … `"동지"`) |
 | `SOLAR_TERM_NAMES_HANJA` | 24절기 한자 이름. 번호 순서(`"小寒"` … `"冬至"`) |

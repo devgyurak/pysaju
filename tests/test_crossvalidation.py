@@ -30,6 +30,7 @@ from pysaju import (
     Pillar,
     calculate_four_pillars,
     find_relations,
+    get_day_pillar,
     get_hidden_stems,
     get_monthly_luck,
     get_twelve_stage_chart,
@@ -151,6 +152,28 @@ def test_day_and_hour_pillars_never_disagree() -> None:
 
     # when
     disagreements = [(s, ours, theirs) for s, _, _, ours, theirs in rows if ours != theirs]
+
+    # then
+    assert disagreements == []
+
+
+def _day_pillar_disagreements(days: range) -> list[tuple[date, str, str]]:
+    starts = (date(1900, 1, 1) + timedelta(days=d) for d in days)
+    return [
+        (d, ours, theirs)
+        for d in starts
+        if (ours := get_day_pillar(d.year, d.month, d.day).hanja)
+        != (theirs := Solar.fromYmd(d.year, d.month, d.day).getLunar().getDayInGanZhi())
+    ]
+
+
+def test_day_pillar_of_every_date_never_disagrees() -> None:
+    # given
+    # 1900-01-01 부터 200년 남짓을 이레 간격으로 — 간격이 60과 서로소라 60갑자를 모두 지납니다
+    days = range(0, 73_050, 7)
+
+    # when
+    disagreements = _day_pillar_disagreements(days)
 
     # then
     assert disagreements == []
