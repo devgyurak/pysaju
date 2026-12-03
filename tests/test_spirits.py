@@ -453,20 +453,27 @@ def _loose(fn: Callable[..., object]) -> Callable[..., object]:
     "rule",
     [
         {"noble_geng": "horse"},
-        {"noble_geng": None},
         {"blade": "yin"},
-        {"blade": True},
         {"literary_xin": "ja"},
-        {"literary_xin": 0},
     ],
     ids=repr,
 )
-def test_unknown_spirit_rules_are_invalid(rule: dict[str, object]) -> None:
+def test_unknown_spirit_rule_strings_are_invalid(rule: dict[str, object]) -> None:
     # given
     saju = calculate_four_pillars(1987, 12, 9, 3, 30)
 
     # when & then
     with pytest.raises(InvalidInputError):
+        _loose(find_spirits)(saju, **rule)
+
+
+@pytest.mark.parametrize("rule", [{"noble_geng": None}, {"blade": True}, {"literary_xin": 0}], ids=repr)
+def test_non_string_spirit_rules_raise_type_error(rule: dict[str, object]) -> None:
+    # given
+    saju = calculate_four_pillars(1987, 12, 9, 3, 30)
+
+    # when & then
+    with pytest.raises(TypeError, match="str"):
         _loose(find_spirits)(saju, **rule)
 
 

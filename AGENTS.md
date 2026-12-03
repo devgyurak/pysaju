@@ -181,8 +181,9 @@ constants.py · options.py · exceptions.py · _compat.py
 - **모든 모듈은 `from __future__ import annotations` 로 시작.**
 - **공개 함수·메서드는 전부 타입 힌트.** `Any` 는 쓰지 않습니다(입력 검증 헬퍼의
   `object` 인자로 충분합니다).
-- **입력 검증**: 타입이 틀리면 `TypeError`(정수 자리는 `int` 만, `bool`·`float` 거부), 값이
-  안 되면 `InvalidInputError`(`ValueError` 하위). `_validation.py` 의 헬퍼를 쓰세요.
+- **입력 검증**: 타입이 틀리면 `TypeError`(정수 자리는 `int` 만, `bool`·`float` 거부, 문자열 자리는 `str` 만), 값이
+  안 되면 `InvalidInputError`(`ValueError` 하위). `_validation.py` 의 헬퍼를 쓰세요. 새 선택 옵션이면 문자열이 아닌 값은
+  `TypeError`, 모르는 문자열은 `InvalidInputError` — 헬퍼가 이미 그렇게 나눕니다.
 - **시각**: 공개 경계는 시간대가 붙은 `datetime`(naive 는 `TypeError`). 내부는 UTC 초(정수)와
   율리우스일(소수)을 쓰고, 날짜는 율리우스 적일(`date.toordinal() + 1721425`)로 셉니다.
 - **텍스트 파일 I/O 는 `encoding="utf-8"` 명시** — `tests/test_style.py` 가 AST 로 강제.

@@ -7,6 +7,9 @@
   대개 실수이기 때문입니다.
 - **타입은 맞는데 값이 안 되면** :class:`~pysaju.exceptions.InvalidInputError`
   (``ValueError`` 의 하위형).
+
+문자열 자리(천간·지지·성별·관법 …)도 같습니다 — ``str`` 이 아니면 ``TypeError``, ``str`` 인데 지원하지 않는 값이면
+``InvalidInputError``. ``gender=None`` 처럼 공개 API 가 생략값으로 허용한 ``None`` 은 헬퍼에 닿기 전에 걸러냅니다.
 """
 
 from __future__ import annotations
@@ -88,10 +91,20 @@ def require_bool(value: object, name: str) -> bool:
     return value
 
 
+def _require_text(value: object, name: str) -> str:
+    """``str`` 인지 확인합니다. 문자열이 아니면 ``TypeError`` 이고, 문자열인데 지원하지 않는 값은 호출한 쪽이
+    ``InvalidInputError`` 로 처리합니다."""
+    if not isinstance(value, str):
+        msg = f"{name}: str 가 와야 하는데 {_show(value)} 이(가) 왔습니다"
+        raise TypeError(msg)
+    return value
+
+
 def require_heavenly_stem(value: object, name: str = "stem") -> HeavenlyStem:
     """한글 천간 한 글자(갑~계)."""
+    _require_text(value, name)
     for stem in HEAVENLY_STEMS:
-        if isinstance(value, str) and value == stem:
+        if value == stem:
             return stem
     msg = f"{name}: 한글 천간 한 글자(갑~계)가 아닙니다 (받은 값 {value!r})"
     raise InvalidInputError(msg)
@@ -99,8 +112,9 @@ def require_heavenly_stem(value: object, name: str = "stem") -> HeavenlyStem:
 
 def require_earthly_branch(value: object, name: str = "branch") -> EarthlyBranch:
     """한글 지지 한 글자(자~해)."""
+    _require_text(value, name)
     for branch in EARTHLY_BRANCHES:
-        if isinstance(value, str) and value == branch:
+        if value == branch:
             return branch
     msg = f"{name}: 한글 지지 한 글자(자~해)가 아닙니다 (받은 값 {value!r})"
     raise InvalidInputError(msg)
@@ -108,8 +122,9 @@ def require_earthly_branch(value: object, name: str = "branch") -> EarthlyBranch
 
 def require_gender(value: object, name: str = "gender") -> Gender:
     """``"male"`` 또는 ``"female"``."""
+    _require_text(value, name)
     for gender in GENDERS:
-        if isinstance(value, str) and value == gender:
+        if value == gender:
             return gender
     msg = f"{name}: 지원하는 값은 {GENDERS!r} 입니다 (받은 값 {value!r})"
     raise InvalidInputError(msg)
@@ -117,8 +132,9 @@ def require_gender(value: object, name: str = "gender") -> Gender:
 
 def require_day_boundary(value: object, name: str = "day_boundary") -> DayBoundary:
     """``"midnight"``·``"jasi"``·``"splitJasi"`` 중 하나."""
+    _require_text(value, name)
     for boundary in DAY_BOUNDARIES:
-        if isinstance(value, str) and value == boundary:
+        if value == boundary:
             return boundary
     msg = f"{name}: 지원하는 값은 {DAY_BOUNDARIES!r} 입니다 (받은 값 {value!r})"
     raise InvalidInputError(msg)
@@ -126,8 +142,9 @@ def require_day_boundary(value: object, name: str = "day_boundary") -> DayBounda
 
 def require_yin_direction(value: object, name: str = "yin_direction") -> YinDirection:
     """``"reverse"``·``"same"`` 중 하나."""
+    _require_text(value, name)
     for direction in YIN_DIRECTIONS:
-        if isinstance(value, str) and value == direction:
+        if value == direction:
             return direction
     msg = f"{name}: 지원하는 값은 {YIN_DIRECTIONS!r} 입니다 (받은 값 {value!r})"
     raise InvalidInputError(msg)
@@ -135,8 +152,9 @@ def require_yin_direction(value: object, name: str = "yin_direction") -> YinDire
 
 def require_earth_follows(value: object, name: str = "earth_follows") -> EarthFollows:
     """``"fire"``·``"water"`` 중 하나."""
+    _require_text(value, name)
     for rule in EARTH_FOLLOWS_RULES:
-        if isinstance(value, str) and value == rule:
+        if value == rule:
             return rule
     msg = f"{name}: 지원하는 값은 {EARTH_FOLLOWS_RULES!r} 입니다 (받은 값 {value!r})"
     raise InvalidInputError(msg)
@@ -144,8 +162,9 @@ def require_earth_follows(value: object, name: str = "earth_follows") -> EarthFo
 
 def require_half_combination(value: object, name: str = "half_combination") -> HalfCombinationRule:
     """``"cardinal"``·``"any"``·``"off"`` 중 하나."""
+    _require_text(value, name)
     for rule in HALF_COMBINATION_RULES:
-        if isinstance(value, str) and value == rule:
+        if value == rule:
             return rule
     msg = f"{name}: 지원하는 값은 {HALF_COMBINATION_RULES!r} 입니다 (받은 값 {value!r})"
     raise InvalidInputError(msg)
@@ -153,8 +172,9 @@ def require_half_combination(value: object, name: str = "half_combination") -> H
 
 def require_punishment_rule(value: object, name: str = "punishment") -> PunishmentRule:
     """``"pair"``·``"triple"`` 중 하나."""
+    _require_text(value, name)
     for rule in PUNISHMENT_RULES:
-        if isinstance(value, str) and value == rule:
+        if value == rule:
             return rule
     msg = f"{name}: 지원하는 값은 {PUNISHMENT_RULES!r} 입니다 (받은 값 {value!r})"
     raise InvalidInputError(msg)
@@ -162,8 +182,9 @@ def require_punishment_rule(value: object, name: str = "punishment") -> Punishme
 
 def require_twelve_spirit(value: object, name: str = "spirit") -> TwelveSpirit:
     """한글 12신살 이름 하나(겁살~화개)."""
+    _require_text(value, name)
     for spirit in TWELVE_SPIRITS:
-        if isinstance(value, str) and value == spirit:
+        if value == spirit:
             return spirit
     msg = f"{name}: 12신살 이름(겁살~화개)이 아닙니다 (받은 값 {value!r})"
     raise InvalidInputError(msg)
@@ -171,8 +192,9 @@ def require_twelve_spirit(value: object, name: str = "spirit") -> TwelveSpirit:
 
 def require_spirit_base(value: object, name: str = "base") -> SpiritBase:
     """``"year"``·``"day"`` 중 하나."""
+    _require_text(value, name)
     for base in SPIRIT_BASES:
-        if isinstance(value, str) and value == base:
+        if value == base:
             return base
     msg = f"{name}: 지원하는 값은 {SPIRIT_BASES!r} 입니다 (받은 값 {value!r})"
     raise InvalidInputError(msg)
@@ -180,8 +202,9 @@ def require_spirit_base(value: object, name: str = "base") -> SpiritBase:
 
 def require_noble_geng(value: object, name: str = "noble_geng") -> NobleGeng:
     """``"ox_goat"``·``"horse_tiger"`` 중 하나."""
+    _require_text(value, name)
     for rule in NOBLE_GENG_RULES:
-        if isinstance(value, str) and value == rule:
+        if value == rule:
             return rule
     msg = f"{name}: 지원하는 값은 {NOBLE_GENG_RULES!r} 입니다 (받은 값 {value!r})"
     raise InvalidInputError(msg)
@@ -189,8 +212,9 @@ def require_noble_geng(value: object, name: str = "noble_geng") -> NobleGeng:
 
 def require_literary_xin(value: object, name: str = "literary_xin") -> LiteraryXin:
     """``"dog"``·``"rat"`` 중 하나."""
+    _require_text(value, name)
     for rule in LITERARY_XIN_RULES:
-        if isinstance(value, str) and value == rule:
+        if value == rule:
             return rule
     msg = f"{name}: 지원하는 값은 {LITERARY_XIN_RULES!r} 입니다 (받은 값 {value!r})"
     raise InvalidInputError(msg)
@@ -198,8 +222,9 @@ def require_literary_xin(value: object, name: str = "literary_xin") -> LiteraryX
 
 def require_blade_rule(value: object, name: str = "blade") -> BladeRule:
     """``"yang"``·``"all"`` 중 하나."""
+    _require_text(value, name)
     for rule in BLADE_RULES:
-        if isinstance(value, str) and value == rule:
+        if value == rule:
             return rule
     msg = f"{name}: 지원하는 값은 {BLADE_RULES!r} 입니다 (받은 값 {value!r})"
     raise InvalidInputError(msg)
