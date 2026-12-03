@@ -10,6 +10,7 @@ from pysaju.models.nayin import NayinChart
 from pysaju.models.pillar import FourPillars
 from pysaju.models.relations import Relation
 from pysaju.models.spirits import Spirit
+from pysaju.models.strength import DayMasterStrength, ElementCounts
 from pysaju.models.ten_gods import TenGodChart
 from pysaju.models.twelve_spirits import TwelveSpiritChart
 from pysaju.models.twelve_stages import TwelveStageChart
@@ -33,6 +34,8 @@ class SajuResult(FourPillars):
     - ``twelve_spirits`` — 네 지지의 12신살(연지 기준)
     - ``spirits`` — 성립한 신살(괴강·천을귀인·양인·월덕·문창, 기본 관법)과 놓인 기둥
     - ``nayin`` — 네 기둥의 납음오행(해중금 …)
+    - ``element_counts`` — 오행 분포(여덟 글자를 한 글자씩 센 기본)
+    - ``strength`` — 일간의 강약(신강·신약, 득령·득지·득세 기본 관법)
     - ``luck_pillars`` — 대운. 성별을 넘겼을 때만 있고, 아니면 ``None``
     """
 
@@ -45,6 +48,8 @@ class SajuResult(FourPillars):
     twelve_spirits: TwelveSpiritChart
     spirits: tuple[Spirit, ...]
     nayin: NayinChart
+    element_counts: ElementCounts
+    strength: DayMasterStrength
     luck_pillars: LuckPillarInfo | None = None
 
 

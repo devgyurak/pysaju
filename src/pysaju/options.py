@@ -103,6 +103,28 @@ BLADE_RULES: Final = (BLADE_YANG, BLADE_ALL)
 
 DAY_MASTER_LABEL: Final = "일간"
 
+#: 오행을 몇 글자로 셀지.
+#:
+#: - ``"characters"`` — 여덟 글자(천간 넷의 오행, 지지 넷의 오행)를 한 글자씩. 기본값입니다.
+#: - ``"hidden_stems"`` — 천간 넷과 네 지지의 지장간 천간 전부(여기·중기·정기)를 한 글자씩.
+ElementBasis: TypeAlias = Literal["characters", "hidden_stems"]
+ELEMENT_BASIS_CHARACTERS: Final = "characters"
+ELEMENT_BASIS_HIDDEN_STEMS: Final = "hidden_stems"
+ELEMENT_BASES: Final = (ELEMENT_BASIS_CHARACTERS, ELEMENT_BASIS_HIDDEN_STEMS)
+
+#: 일간의 강약(신강·신약)을 어떻게 가를지.
+#:
+#: - ``"gains"`` — 득령·득지·득세 가운데 둘 이상 얻으면 신강. 기본값입니다.
+#: - ``"majority"`` — 일간을 뺀 일곱 글자(천간 셋·지지 넷) 가운데 일간을 돕는 글자가 넷 이상이면 신강.
+StrengthMethod: TypeAlias = Literal["gains", "majority"]
+STRENGTH_GAINS: Final = "gains"
+STRENGTH_MAJORITY: Final = "majority"
+STRENGTH_METHODS: Final = (STRENGTH_GAINS, STRENGTH_MAJORITY)
+#: 일간의 강약 — 신강(身強)·신약(身弱)
+DayMasterLevel: TypeAlias = Literal["신강", "신약"]
+#: 지장간이 놓인 자리 — 정기(본기)·중기·여기
+HiddenSlot: TypeAlias = Literal["main", "middle", "initial"]
+
 #: 합·충·형·파·해 관계의 종류. :data:`RELATION_KINDS` 의 순서가 :func:`~pysaju.find_relations` 의 출력 순서입니다.
 RelationKind: TypeAlias = Literal["천간합", "천간충", "육합", "삼합", "반합", "방합", "충", "형", "파", "해"]
 RELATION_STEM_COMBINATION: Final = "천간합"

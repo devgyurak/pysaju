@@ -21,17 +21,20 @@ from pysaju.options import (
     BLADE_RULES,
     DAY_BOUNDARIES,
     EARTH_FOLLOWS_RULES,
+    ELEMENT_BASES,
     GENDERS,
     HALF_COMBINATION_RULES,
     LITERARY_XIN_RULES,
     NOBLE_GENG_RULES,
     PUNISHMENT_RULES,
     SPIRIT_BASES,
+    STRENGTH_METHODS,
     YIN_DIRECTIONS,
     BladeRule,
     DayBoundary,
     EarthFollows,
     EarthlyBranch,
+    ElementBasis,
     Gender,
     HalfCombinationRule,
     HeavenlyStem,
@@ -39,6 +42,7 @@ from pysaju.options import (
     NobleGeng,
     PunishmentRule,
     SpiritBase,
+    StrengthMethod,
     TwelveSpirit,
     YinDirection,
 )
@@ -237,3 +241,27 @@ def require_aware_datetime(value: object, name: str) -> datetime:
         msg = f"{name}: naive datetime 은 어느 시간대인지 알 수 없습니다 — tzinfo 를 붙여 주세요 ({value!r})"
         raise TypeError(msg)
     return value
+
+
+def require_element_basis(value: object, name: str = "basis") -> ElementBasis:
+    """``"characters"``·``"hidden_stems"`` 중 하나."""
+    if not isinstance(value, str):
+        msg = f"{name}: str 가 와야 하는데 {_show(value)} 이(가) 왔습니다"
+        raise TypeError(msg)
+    for basis in ELEMENT_BASES:
+        if value == basis:
+            return basis
+    msg = f"{name}: 지원하는 값은 {ELEMENT_BASES!r} 입니다 (받은 값 {value!r})"
+    raise InvalidInputError(msg)
+
+
+def require_strength_method(value: object, name: str = "method") -> StrengthMethod:
+    """``"gains"``·``"majority"`` 중 하나."""
+    if not isinstance(value, str):
+        msg = f"{name}: str 가 와야 하는데 {_show(value)} 이(가) 왔습니다"
+        raise TypeError(msg)
+    for method in STRENGTH_METHODS:
+        if value == method:
+            return method
+    msg = f"{name}: 지원하는 값은 {STRENGTH_METHODS!r} 입니다 (받은 값 {value!r})"
+    raise InvalidInputError(msg)

@@ -11,6 +11,7 @@ from pysaju.models.relations import Relation
 from pysaju.models.saju import SajuResult, require_saju
 from pysaju.models.solar_term import SolarTerm
 from pysaju.models.spirits import Spirit
+from pysaju.models.strength import DayMasterStrength, ElementCounts, Reveal, Root
 from pysaju.models.ten_gods import DayTenGodPair, TenGodChart, TenGodPair
 from pysaju.models.true_solar_time import TrueSolarTime
 from pysaju.models.twelve_spirits import TwelveSpiritChart
@@ -18,7 +19,9 @@ from pysaju.models.twelve_stages import TwelveStageChart
 
 __all__ = [
     "DailyLuck",
+    "DayMasterStrength",
     "DayTenGodPair",
+    "ElementCounts",
     "ElementPair",
     "FourPillars",
     "HiddenStemChart",
@@ -33,6 +36,8 @@ __all__ = [
     "NayinChart",
     "Pillar",
     "Relation",
+    "Reveal",
+    "Root",
     "SajuResult",
     "SolarDate",
     "SolarTerm",
