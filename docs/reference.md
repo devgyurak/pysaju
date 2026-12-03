@@ -356,7 +356,7 @@ get_element_counts(pillars: FourPillars, *, basis: ElementBasis = "characters") 
 ```
 
 오행마다 글자 수를 [`ElementCounts`](#elementcounts) 로. `basis` 는 `"characters"`(여덟 글자, 기본)·`"hidden_stems"`(천간 넷과
-지장간 천간 전부)이고 모르는 값이면 `InvalidInputError`.
+지장간 천간 전부)이고 문자열이 아니면 `TypeError`, 모르는 문자열이면 `InvalidInputError`.
 
 ### `find_roots`
 
@@ -381,7 +381,7 @@ get_day_master_strength(pillars: FourPillars, *, method: StrengthMethod = "gains
 ```
 
 일간의 강약을 [`DayMasterStrength`](#daymasterstrength) 로. `method` 는 `"gains"`(득령·득지·득세 둘 이상, 기본)·
-`"majority"`(일간을 뺀 일곱 글자 가운데 넷 이상)이고 모르는 값이면 `InvalidInputError`.
+`"majority"`(일간을 뺀 일곱 글자 가운데 넷 이상)이고 문자열이 아니면 `TypeError`, 모르는 문자열이면 `InvalidInputError`.
 
 ---
 
