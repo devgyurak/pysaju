@@ -57,6 +57,7 @@ def get_balance_yongsin(pillars: FourPillars, *, method: StrengthMethod = "gains
         level=strength.level,
         groups=groups,
         elements=tuple(FIVE_ELEMENTS[(day_element + _GROUP_DISTANCE[g]) % 5] for g in groups),
+        method=strength.method,
     )
 
 

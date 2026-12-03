@@ -853,6 +853,7 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 | `level` | `DayMasterLevel` | 일간의 강약(`"신강"`·`"신약"`) |
 | `groups` | `tuple[YongsinGroup, ...]` | 후보 십신 묶음 — 신강이면 `("식상", "재성", "관성")`, 신약이면 `("인성", "비겁")` |
 | `elements` | `tuple[FiveElement, ...]` | `groups` 와 짝이 맞는 오행 |
+| `method` | `StrengthMethod` | 강약을 가른 방법(`"gains"`·`"majority"`) — 같은 원국이 방법에 따라 반대 후보가 될 수 있어 남깁니다. 기본값 `"gains"` |
 
 ### `ClimateYongsin`
 
@@ -860,7 +861,7 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 
 | 필드 | 타입 | 설명 |
 | --- | --- | --- |
-| `stems` | `tuple[HeavenlyStem, ...]` | 「궁통보감」 의 그 일간·월지 칸이 용신으로 든 천간(보조·조건부 제외)을 책의 순서로. 정화 酉월·子월은 빈 튜플 |
+| `stems` | `tuple[HeavenlyStem, ...]` | 「궁통보감」 의 그 일간·월지 칸이 용신으로 든 천간(보조·조건부 제외)을 책의 순서로. 빈 튜플은 「용신 없음」 이 아니라 「표에서 읽어 낼 수 없음」(지금 표에는 없음) |
 | `elements` | `tuple[FiveElement, ...]` | `stems` 의 오행을 처음 나온 순서로, 겹치지 않게 |
 | `revealed` | `tuple[HeavenlyStem, ...]` | `stems` 가운데 원국의 네 천간에 놓인 것(책의 순서) |
 | `from_season_lead` | `bool` | 그 달의 글이 아니라 계절 단위 개요에서 옮긴 칸인지 |

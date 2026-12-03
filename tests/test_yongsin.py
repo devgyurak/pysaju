@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from pathlib import Path
 
 import pytest
 
@@ -33,8 +34,10 @@ from pysaju import (
     get_heavenly_stem_element,
     get_yongsin,
 )
+from tests.yongsin_expectations import EXPECTATIONS
 from tests.yongsin_quotes import QUOTES
 
+ROOT = Path(__file__).resolve().parent.parent
 STEM_HANJA = set(HEAVENLY_STEMS_HANJA)
 
 #: 첫 문장이 표의 천간을 하나도 부르지 않아 그 뒤 대목에서 옮긴 칸
@@ -46,18 +49,19 @@ REORDERED_BY_LATER_SENTENCE = {"己申", "己酉", "己戌", "辛戌", "壬未"}
 #: 乙巳 「自有丙火」, 庚巳 「巳內有戊。丙不鎔金」, 戊戌 「不可專用丙」, 戊辰 「不見丙甲癸者」(순서는 「三春」 개요),
 #: 辛子 「壬丙兩透」(앞에서 꺼리는 癸·困丙火 가 나옴), 辛未 「己土當權 … 先用壬水」(己土 는 서술)
 DESCRIBED_NOT_PRESCRIBED = {"乙巳", "庚巳", "戊戌", "戊辰", "辛子", "辛未"}
-#: 계절 단위 개요에서 옮긴 칸 — 위 첫 대목의 표지가 L 인 칸과 戊辰(그 달의 문단이 「三春」 개요의 천간을 가리킴)
-SEASON_LEAD_CELLS = {cell for cell, (kind, _) in QUOTES.items() if kind == "L"} | {"戊辰"}
+#: 계절 단위 개요에서 옮긴 칸 — 독립 기대값(``tests/yongsin_expectations.py``)의 표지
+SEASON_LEAD_CELLS = {cell for cell, e in EXPECTATIONS.items() if e.season_lead}
 
 #: 그 칸의 문단이 **보조**(「佐」·「輔」·「酌用」·「參酌」·「滋」·「不可少」 등)로만 든 천간 — 표에 들어가면 안 됩니다.
 #: 위키문헌 oldid 2294674 의 달 문단 전체를 읽고 역할을 가른 것(주·차·보조·조건·금기·서술)에서 보조 판정만 옮겼습니다.
 AUXILIARY_STEMS = {
-    "甲申": "甲", "甲戌": "壬", "甲子": "丙", "乙戌": "辛", "乙巳": "丙庚辛", "丙寅": "庚", "丙辰": "甲", "丙巳": "庚",
-    "丙未": "庚", "丙子": "戊甲", "丙丑": "甲", "丁午": "庚", "丁申": "丙", "丁戌": "庚", "丁子": "庚癸", "戊巳": "丙",
-    "戊午": "丙", "戊子": "甲", "戊丑": "甲", "己辰": "甲", "己巳": "辛", "己午": "辛", "己未": "辛", "己申": "辛壬",
-    "己酉": "辛壬", "己戌": "辛壬", "己亥": "甲丁", "己子": "甲丁", "己丑": "甲丁", "庚卯": "甲", "庚巳": "丙",
-    "庚酉": "丙", "庚丑": "甲", "辛寅": "庚", "辛未": "庚", "辛申": "甲戊", "辛亥": "戊甲", "壬寅": "丙", "壬辰": "癸",
-    "壬巳": "丙庚", "壬午": "庚辛", "壬申": "丁", "壬丑": "甲丁", "癸辰": "辛甲", "癸酉": "丙", "癸午": "壬",
+    "甲申": "甲", "甲戌": "壬", "甲子": "丙", "乙戌": "辛", "乙巳": "丙庚辛", "丙寅": "庚", "丙辰": "甲",
+    "丙巳": "庚", "丙未": "庚", "丙子": "戊甲", "丙丑": "甲", "丁午": "庚", "丁申": "丙", "丁子": "癸",
+    "戊巳": "丙", "戊午": "丙", "戊子": "甲", "戊丑": "甲", "己辰": "甲", "己巳": "辛", "己午": "辛",
+    "己未": "辛", "己申": "辛壬", "己酉": "辛壬", "己戌": "辛壬", "己亥": "甲丁", "己子": "甲丁",
+    "己丑": "甲丁", "庚卯": "甲", "庚酉": "丙", "庚丑": "甲", "辛寅": "庚", "辛未": "庚", "辛申": "甲戊",
+    "辛亥": "戊甲", "壬寅": "丙", "壬辰": "癸", "壬巳": "丙庚", "壬午": "庚辛", "壬申": "丁", "壬丑": "甲丁",
+    "癸辰": "辛甲", "癸午": "壬",
 }  # fmt: skip
 
 GENERATES = {"목": "화", "화": "토", "토": "금", "금": "수", "수": "목"}
@@ -145,19 +149,95 @@ def test_stems_the_book_gives_only_as_auxiliary_are_not_in_the_table(cell: str) 
     assert [s for s in stems if s in AUXILIARY_STEMS[cell]] == []
 
 
+@pytest.mark.parametrize("cell", sorted(EXPECTATIONS))
+def test_every_cell_matches_the_independently_derived_expectation_and_season_flag(cell: str) -> None:
+    # given
+    expected = EXPECTATIONS[cell]
+
+    # when
+    result = get_climate_yongsin(cell_chart(cell))
+    stems = "".join(HEAVENLY_STEMS_HANJA[HEAVENLY_STEMS.index(s)] for s in result.stems)
+
+    # then
+    # 순서가 같은 문단에서 갈리는 칸은 천간 집합만 맞댑니다
+    comparable = (
+        (stems, result.from_season_lead) if expected.order_certain else (sorted(stems), result.from_season_lead)
+    )
+    wanted = (
+        (expected.stems, expected.season_lead)
+        if expected.order_certain
+        else (sorted(expected.stems), expected.season_lead)
+    )
+    assert comparable == wanted
+
+
+def test_the_independent_expectations_cover_every_cell_with_a_decisive_sentence() -> None:
+    # when
+    quoted = {cell: bool(e.source_quote) for cell, e in EXPECTATIONS.items()}
+
+    # then
+    assert set(EXPECTATIONS) == set(QUOTES)
+    assert quoted == dict.fromkeys(QUOTES, True)
+
+
+def test_no_cell_is_empty_now_that_the_ding_fire_months_use_the_season_lead() -> None:
+    # when
+    empty = [cell for cell, e in EXPECTATIONS.items() if not e.stems]
+
+    # then
+    assert empty == []
+
+
+def test_the_documented_table_is_the_table_in_the_code() -> None:
+    # given
+    guide = (ROOT / "docs" / "four-pillars.md").read_text(encoding="utf-8")
+    rows = [
+        f"| {stem} | " + " | ".join(cell or "—" for cell in row) + " |"
+        for stem, row in zip(HEAVENLY_STEMS, CLIMATE_YONGSIN, strict=True)
+    ]
+
+    # when
+    missing = [row for row in rows if row not in guide]
+
+    # then
+    assert missing == []
+
+
 @pytest.mark.parametrize(
     ("cell", "stems"),
     [
-        # 甲木 十一月 「丁先庚後，丙火佐之」 — 丙은 보조
+        ("甲戌", "丁癸"),
         ("甲子", "丁庚"),
-        # 丙火 六月 「壬水為用，取庚輔佐」 — 庚은 보조
+        ("乙巳", "癸"),
+        ("乙申", "己"),
+        ("庚卯", "丁"),
+        ("庚巳", "壬戊丙"),
+        ("庚酉", "丁甲"),
+        ("辛未", "壬己"),
+        ("壬寅", "庚"),
+        ("壬午", "癸"),
+        ("癸辰", "丙"),
+        ("丁酉", "甲庚丙"),
+        ("丁戌", "甲庚"),
+        ("丁子", "庚甲"),
+    ],
+)
+def test_the_cells_the_review_asked_about_are_pinned(cell: str, stems: str) -> None:
+    # when
+    result = "".join(HEAVENLY_STEMS_HANJA[HEAVENLY_STEMS.index(s)] for s in get_climate_yongsin(cell_chart(cell)).stems)
+
+    # then
+    assert result == stems
+
+
+@pytest.mark.parametrize(
+    ("cell", "stems"),
+    [
+        ("甲子", "丁庚"),
         ("丙未", "壬"),
-        # 丙火 十一月 「壬水為最，戊土佐之」 — 戊는 보조
         ("丙子", "壬"),
-        # 甲木 五月 「先癸後丁庚金次之」·六月 「先丁後庚，無癸亦可」 — 같은 제목 아래 달마다 다름
         ("甲午", "癸丁庚"),
         ("甲未", "丁庚"),
-        # 壬水 五月 「取癸為用，取庚為佐」, 辛金 六月 「先用壬水，取庚佐之」
         ("壬午", "癸"),
         ("辛未", "壬己"),
     ],
@@ -197,10 +277,12 @@ def test_the_book_gives_a_special_pattern_for_these_ding_fire_months(cell: str) 
     stems = get_climate_yongsin(cell_chart(cell)).stems
 
     # then
-    # 정화 酉(팔)·戌(구)·子(십일)월의 첫 문장은 「棄命從財」·「傷官傷盡」·「棄命從殺」 같은 특수한 경우만 말합니다.
-    # 표는 그 경우의 천간을 담지 않아 酉·子월은 빈 칸이고, 戌월은 뒤 문장의 「用甲者，庚不可少」 를 옮겼습니다
+    # 정화 酉(팔)·戌(구)·子(십일)월의 달 문단 첫 문장은 「棄命從財」·「傷官傷盡」·「棄命從殺」 같은 특수한 경우만
+    # 말합니다. 그래서 일반 용신은 계절 개요(「三秋丁火 … 耑用甲木」·「三冬丁火微寒，耑用庚甲」)에서 가져오고
+    # 계절 개요 칸으로 표시합니다
+    result = get_climate_yongsin(cell_chart(cell))
     assert "從" in QUOTES[cell][1] or "傷盡" in QUOTES[cell][1]
-    assert (stems == ()) == (cell != "丁戌")
+    assert (stems != (), result.from_season_lead) == (True, True)
 
 
 @pytest.mark.parametrize("cell", sorted(QUOTES))
@@ -372,3 +454,35 @@ def test_five_elements_are_all_covered_by_the_independent_cycle_tables() -> None
 
     # then
     assert covered == (set(FIVE_ELEMENTS), set(FIVE_ELEMENTS))
+
+
+# ---------------------------------------------------------------- 실제 원국 · 관법의 출처 보존
+
+
+def test_balance_yongsin_keeps_the_method_it_came_from() -> None:
+    # given
+    chart = four("임자", "계축", "갑진", "갑인")
+
+    # when
+    gains = get_balance_yongsin(chart)
+    majority = get_balance_yongsin(chart, method="majority")
+
+    # then
+    # 같은 원국에서 후보가 반대로 갈리므로, 결과가 어느 관법에서 나왔는지 필드로 따라갈 수 있어야 한다
+    assert (gains.method, majority.method) == ("gains", "majority")
+    assert (gains.groups, majority.groups) == (("인성", "비겁"), ("식상", "재성", "관성"))
+
+
+def test_a_real_chart_gives_both_candidates_and_does_not_choose_between_them() -> None:
+    # given
+    # 2003-10-30 16:15 계미·임술·병자·병신. 병화 일간은 득령·득지·득세를 못 얻어 신약(억부: 인성 목·비겁 화).
+    # 「궁통보감」 丙火 九月: 「必须先用甲木，次取壬水」 — 조후는 목·수. 월간 임이 천간에 드러남
+    saju = calculate_four_pillars(2003, 10, 30, 16, 15)
+
+    # when
+    result = get_yongsin(saju)
+
+    # then
+    assert result.balance == BalanceYongsin("신약", ("인성", "비겁"), ("목", "화"), "gains")
+    assert result.climate == ClimateYongsin(("갑", "임"), ("목", "수"), ("임",), False)
+    assert saju.yongsin == result

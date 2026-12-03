@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from pysaju.options import DayMasterLevel, FiveElement, HeavenlyStem, YongsinGroup
+from pysaju.options import DayMasterLevel, FiveElement, HeavenlyStem, StrengthMethod, YongsinGroup
 
 
 @dataclass(frozen=True, slots=True)
@@ -15,18 +15,21 @@ class BalanceYongsin:
     - ``groups`` — 후보 십신 묶음. 신강이면 ``("식상", "재성", "관성")``(일간의 힘을 빼는 쪽), 신약이면
       ``("인성", "비겁")``(일간을 돕는 쪽)
     - ``elements`` — ``groups`` 와 짝이 맞는 오행(일간 오행에서 상생·상극으로 구함)
+    - ``method`` — 강약을 가른 방법(``"gains"``·``"majority"``). 같은 원국이 방법에 따라 반대 후보가 될 수 있어,
+      결과를 직렬화해 넘겨도 어느 관법에서 나왔는지 따라갈 수 있게 남깁니다
     """
 
     level: DayMasterLevel
     groups: tuple[YongsinGroup, ...]
     elements: tuple[FiveElement, ...]
+    method: StrengthMethod = "gains"
 
 
 @dataclass(frozen=True, slots=True)
 class ClimateYongsin:
     """조후용신(調候用神) 후보 — 「궁통보감」 의 일간·월별 대목이 용신으로 든 천간(보조·조건부 제외).
 
-    - ``stems`` — 책에 나온 순서의 천간. 일반 용신으로 읽을 수 있는 대목이 없는 칸(정화 酉월·子월)은 빈 튜플
+    - ``stems`` — 책에 나온 순서의 천간. 빈 튜플은 「용신 없음」 이 아니라 「표에서 읽어 낼 수 없음」(지금 표에는 없음)
     - ``elements`` — ``stems`` 의 오행을 처음 나온 순서로, 겹치지 않게
     - ``revealed`` — ``stems`` 가운데 원국의 네 천간에 놓인 것(책의 순서대로)
     - ``from_season_lead`` — 그 달의 글이 아니라 계절 단위 개요에서 옮긴 칸인지
