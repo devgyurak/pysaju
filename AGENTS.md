@@ -177,7 +177,8 @@ constants.py · options.py · exceptions.py · _compat.py
 - **런타임 의존성 0.** `dependencies = []` 를 유지합니다. 검증 도구(`lunar_python`,
   Windows 용 `tzdata`)는 dev 그룹에만. `actionlint-py` 는 wheel 이 없어 설치마다 GitHub 에서 바이너리를 받으므로
   따로 `workflows` 그룹에 두고(`default-groups` 라 로컬 `uv sync` 에는 들어감), 테스트·릴리스 게이트 잡은
-  `--no-group workflows` 로 빼서 그 다운로드가 실패해도 깨지지 않게 합니다.
+  `--no-group workflows` 로 빼서 그 다운로드가 실패해도 깨지지 않게 합니다. 이 동기화 뒤의 `uv run` 은 반드시
+  `--no-sync` 를 붙입니다 — 없으면 `uv run` 이 기본 그룹을 다시 동기화해 actionlint-py 를 되살립니다(`tests/test_packaging.py` 가 강제).
 - **모든 모듈은 `from __future__ import annotations` 로 시작.**
 - **공개 함수·메서드는 전부 타입 힌트.** `Any` 는 쓰지 않습니다(입력 검증 헬퍼의
   `object` 인자로 충분합니다).

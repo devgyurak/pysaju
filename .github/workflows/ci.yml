@@ -51,8 +51,9 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       # actionlint-py 는 sdist 빌드 중 GitHub 에서 바이너리를 받다 가끔 실패합니다 — 쓰는 린트 잡만 설치합니다.
+      # 이어지는 uv run 은 --no-sync — 없으면 기본 그룹이 다시 동기화돼 빼 둔 workflows 그룹이 설치됩니다.
       - run: uv sync --all-groups --no-group workflows --locked
-      - run: uv run pytest
+      - run: uv run --no-sync pytest
 
   build:
     name: 빌드 · 설치 확인
