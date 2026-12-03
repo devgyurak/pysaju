@@ -1466,8 +1466,8 @@ EARTHLY_BRANCHES[(solar_to_lunar(1987, 2, 1).year - 4) % 12]  # '묘'  ← 설�
 
 | 상황 | 예외 |
 | --- | --- |
-| 범위 밖, 달력에 없는 날(2023-02-29), 없는 윤달, 모르는 `day_boundary`·`gender` 값 | `pysaju.InvalidInputError` |
-| 정수 자리에 `float`(`2024.0` 포함)·`bool`·문자열 | `TypeError` |
+| 범위 밖, 달력에 없는 날(2023-02-29), 없는 윤달, 모르는 `day_boundary`·`gender` 문자열(`"zi"`·`"m"`) | `pysaju.InvalidInputError` |
+| 정수 자리에 `float`(`2024.0` 포함)·`bool`·문자열, 천간·지지·`day_boundary`·`gender` 같은 문자열 자리에 문자열이 아닌 값(`None`·정수; `gender=None` 은 생략이라 예외) | `TypeError` |
 | `true_solar_time` 에 `TrueSolarTime` 이 아닌 값 | `TypeError` |
 
 `InvalidInputError` 는 `ValueError` 를 상속하므로 `except ValueError` 로도 잡힙니다.

@@ -71,7 +71,7 @@ four_pillars_to_string(pillars: FourPillars) -> str
 get_ten_god(day_master: str, target: str) -> TenGod
 ```
 
-일간 `day_master` 에서 본 천간 `target` 의 십신. 한글 천간(갑~계)이 아니면 `InvalidInputError`.
+일간 `day_master` 에서 본 천간 `target` 의 십신. 문자열이 아니면 `TypeError`, 한글 천간(갑~계)이 아니면 `InvalidInputError`.
 
 ### `get_branch_ten_god`
 
@@ -190,7 +190,7 @@ get_three_disaster_branches(year_branch: str) -> tuple[EarthlyBranch, EarthlyBra
 ```
 
 연지(띠) `year_branch` 로 태어난 사람에게 삼재가 드는 세 해의 지지를 들삼재·눌삼재·날삼재 순으로 돌려줍니다. 한글
-지지가 아니면(문자열이 아닌 값 포함) `InvalidInputError`.
+지지가 아니면 `InvalidInputError`, 문자열이 아니면 `TypeError`.
 
 ### `get_three_disaster`
 
@@ -199,8 +199,8 @@ get_three_disaster(year_branch: str, year: int) -> ThreeDisasterStage | None
 ```
 
 `year` 년(1~9999)이 삼재 몇째 해인지 — `"들삼재"`·`"눌삼재"`·`"날삼재"`, 삼재가 아니면 `None`. 그해의 지지는 그해
-간지로 셉니다. `year_branch` 가 한글 지지가 아니거나 `year` 가 범위 밖이면 `InvalidInputError`, `year` 가 `int` 가
-아니면(`bool`·`float` 포함) `TypeError`.
+간지로 셉니다. `year_branch` 가 한글 지지가 아니거나 `year` 가 범위 밖이면 `InvalidInputError`, `year_branch` 가 문자열이
+아니거나 `year` 가 `int` 가 아니면(`bool`·`float` 포함) `TypeError`.
 
 ---
 
@@ -249,8 +249,8 @@ get_twelve_stage(
 ) -> TwelveStage
 ```
 
-천간 `stem` 이 지지 `branch` 에서 놓이는 단계. 한글 천간·지지가 아니거나 모르는 관법 값이면
-`InvalidInputError`. 각 기둥의 자기 천간으로 보는 좌법은 기둥마다 이 함수를 부르면 됩니다.
+천간 `stem` 이 지지 `branch` 에서 놓이는 단계. 한글 천간·지지가 아니거나 모르는 관법 문자열이면
+`InvalidInputError`, 문자열이 아니면 `TypeError`. 각 기둥의 자기 천간으로 보는 좌법은 기둥마다 이 함수를 부르면 됩니다.
 
 ### `get_twelve_stage_chart`
 
@@ -283,7 +283,7 @@ get_twelve_spirit(branch: str, *, base_branch: str) -> TwelveSpirit
 ```
 
 기준 지지 `base_branch` 가 속한 삼합에서 본 지지 `branch` 의 신살. 대운·세운의 지지도 이 함수에 연지(또는 일지)를
-기준으로 넘겨 봅니다. 한글 지지가 아니면 `InvalidInputError`.
+기준으로 넘겨 봅니다. 한글 지지가 아니면 `InvalidInputError`, 문자열이 아니면 `TypeError`.
 
 ### `get_twelve_spirit_chart`
 
@@ -293,8 +293,8 @@ get_twelve_spirit_chart(pillars: FourPillars, *, base: SpiritBase = "year") -> T
 
 네 지지(연지·월지·일지·시지)의 12신살을 [`TwelveSpiritChart`](#twelvespiritchart) 로 돌려줍니다. `base` 는
 `"year"`(연지 기준, 기본)·`"day"`(일지 기준) 입니다([`SpiritBase` 값](#spiritbase-값)). `SajuResult` 를 그대로 넘길 수 있고, 기본값이면 결과의
-`twelve_spirits` 와 같습니다. `FourPillars` 가 아니면 `TypeError`, `base` 가 `"year"`·`"day"` 가 아니면(문자열이 아닌 값 포함)
-`InvalidInputError`.
+`twelve_spirits` 와 같습니다. `FourPillars` 가 아니면 `TypeError`, `base` 가 문자열이 아니면 `TypeError`, `"year"`·`"day"` 가 아닌
+문자열이면 `InvalidInputError`.
 
 ---
 
@@ -314,7 +314,7 @@ find_spirits(pillars: FourPillars, *, noble_geng: NobleGeng = "ox_goat", blade: 
 성립한 신살을 [`Spirit`](#spirit) 의 튜플로, `SPIRITS` 순서(괴강·천을귀인·양인·월덕·문창)로 돌려줍니다. 하나도
 없으면 빈 튜플입니다. `noble_geng` 은 경 일간의 천을귀인 자리, `blade` 는 양인을 낼 천간, `literary_xin` 은 신 일간의
 문창 자리입니다([`NobleGeng` · `BladeRule` · `LiteraryXin` 값](#noblegeng--bladerule--literaryxin-값)). `SajuResult` 를 그대로 넘길 수 있고, 기본값이면 결과의
-`spirits` 와 같습니다. `FourPillars` 가 아니면 `TypeError`, 옵션 값이 아니면(문자열이 아닌 값 포함) `InvalidInputError`.
+`spirits` 와 같습니다. `FourPillars` 가 아니면 `TypeError`, 옵션이 문자열이 아니면 `TypeError`, 모르는 문자열이면 `InvalidInputError`.
 
 ---
 
@@ -459,8 +459,8 @@ find_relations(
 [`HalfCombinationRule` · `PunishmentRule` 값](#halfcombinationrule--punishmentrule-값).
 
 `pillars` 가 `FourPillars` 가 아니거나, `extra` 가 `Mapping` 이 아니거나, 키가 `str` 이 아니거나, 값이 `Pillar` 가
-아니면 `TypeError`. 키가 빈 문자열이거나 `"year"`·`"month"`·`"day"`·`"hour"` 와 겹치거나, 모르는 관법 값이면
-`InvalidInputError`.
+아니면 `TypeError`. 키가 빈 문자열이거나 `"year"`·`"month"`·`"day"`·`"hour"` 와 겹치거나, 모르는 관법 문자열이면
+`InvalidInputError`. 관법 값이 문자열이 아니면 `TypeError`.
 
 ---
 
@@ -722,7 +722,7 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 | 필드 · 메서드 | 타입 | 설명 |
 | --- | --- | --- |
 | `year` · `month` · `day` · `hour` | `TwelveSpirit` | 연지·월지·일지·시지의 신살 |
-| `positions(spirit)` | `tuple[str, ...]` | 그 신살이 놓인 기둥 이름(`"year"`·`"month"`·`"day"`·`"hour"`)을 연→시 순서로. 없으면 빈 튜플. 12신살 이름이 아니면(문자열이 아닌 값 포함) `InvalidInputError` |
+| `positions(spirit)` | `tuple[str, ...]` | 그 신살이 놓인 기둥 이름(`"year"`·`"month"`·`"day"`·`"hour"`)을 연→시 순서로. 없으면 빈 튜플. 12신살 이름이 아닌 문자열이면 `InvalidInputError`, 문자열이 아니면 `TypeError` |
 
 ### `Spirit`
 
@@ -1155,5 +1155,6 @@ pysaju 가 내는 모든 예외의 기반 클래스.
 입력 값이 지원 범위를 벗어났거나 존재하지 않는 날짜·간지일 때. `PysajuError` 와 `ValueError` 를 함께
 상속하므로 `except ValueError` 로도 잡힙니다.
 
-타입 자체가 틀린 입력(정수 자리에 문자열·`float`·`bool`, 시간대 없는 `datetime`)은 이 예외가 아니라
-내장 `TypeError` 입니다.
+타입 자체가 틀린 입력(정수 자리에 문자열·`float`·`bool`, 천간·지지·성별·관법 같은 문자열 자리에 `None`·정수,
+시간대 없는 `datetime`)은 이 예외가 아니라 내장 `TypeError` 입니다. 문자열인데 지원하지 않는 값(`"x"`)은
+`InvalidInputError` 입니다. `gender=None` 처럼 문서가 생략값으로 허용한 `None` 은 그대로입니다.
