@@ -24,7 +24,7 @@ class BalanceYongsin:
 
 @dataclass(frozen=True, slots=True)
 class ClimateYongsin:
-    """조후용신(調候用神) 후보 — 「궁통보감」 의 일간·월별 대목이 앞세운 천간.
+    """조후용신(調候用神) 후보 — 「궁통보감」 의 일간·월별 대목이 용신으로 든 천간(보조·조건부 제외).
 
     - ``stems`` — 책에 나온 순서의 천간. 일반 용신으로 읽을 수 있는 대목이 없는 칸(정화 酉월·子월)은 빈 튜플
     - ``elements`` — ``stems`` 의 오행을 처음 나온 순서로, 겹치지 않게

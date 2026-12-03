@@ -44,10 +44,21 @@ LATER_SENTENCE_CELLS = {"乙申", "丙申", "丁午", "戊辰", "戊巳", "庚�
 REORDERED_BY_LATER_SENTENCE = {"己申", "己酉", "己戌", "辛戌", "壬未"}
 #: 첫 문장이 표의 천간을 용신이 아닌 자리에서 부르는 칸(이미 있다·쓰지 말라·꺼린다) 또는 책 순서가 글의 순서와 다른 칸 —
 #: 乙巳 「自有丙火」, 庚巳 「巳內有戊。丙不鎔金」, 戊戌 「不可專用丙」, 戊辰 「不見丙甲癸者」(순서는 「三春」 개요),
-#: 辛子 「壬丙兩透」(앞에서 꺼리는 癸·困丙火 가 나옴)
-DESCRIBED_NOT_PRESCRIBED = {"乙巳", "庚巳", "戊戌", "戊辰", "辛子"}
+#: 辛子 「壬丙兩透」(앞에서 꺼리는 癸·困丙火 가 나옴), 辛未 「己土當權 … 先用壬水」(己土 는 서술)
+DESCRIBED_NOT_PRESCRIBED = {"乙巳", "庚巳", "戊戌", "戊辰", "辛子", "辛未"}
 #: 계절 단위 개요에서 옮긴 칸 — 위 첫 대목의 표지가 L 인 칸과 戊辰(그 달의 문단이 「三春」 개요의 천간을 가리킴)
 SEASON_LEAD_CELLS = {cell for cell, (kind, _) in QUOTES.items() if kind == "L"} | {"戊辰"}
+
+#: 그 칸의 문단이 **보조**(「佐」·「輔」·「酌用」·「參酌」·「滋」·「不可少」 등)로만 든 천간 — 표에 들어가면 안 됩니다.
+#: 위키문헌 oldid 2294674 의 달 문단 전체를 읽고 역할을 가른 것(주·차·보조·조건·금기·서술)에서 보조 판정만 옮겼습니다.
+AUXILIARY_STEMS = {
+    "甲申": "甲", "甲戌": "壬", "甲子": "丙", "乙戌": "辛", "乙巳": "丙庚辛", "丙寅": "庚", "丙辰": "甲", "丙巳": "庚",
+    "丙未": "庚", "丙子": "戊甲", "丙丑": "甲", "丁午": "庚", "丁申": "丙", "丁戌": "庚", "丁子": "庚癸", "戊巳": "丙",
+    "戊午": "丙", "戊子": "甲", "戊丑": "甲", "己辰": "甲", "己巳": "辛", "己午": "辛", "己未": "辛", "己申": "辛壬",
+    "己酉": "辛壬", "己戌": "辛壬", "己亥": "甲丁", "己子": "甲丁", "己丑": "甲丁", "庚卯": "甲", "庚巳": "丙",
+    "庚酉": "丙", "庚丑": "甲", "辛寅": "庚", "辛未": "庚", "辛申": "甲戊", "辛亥": "戊甲", "壬寅": "丙", "壬辰": "癸",
+    "壬巳": "丙庚", "壬午": "庚辛", "壬申": "丁", "壬丑": "甲丁", "癸辰": "辛甲", "癸酉": "丙", "癸午": "壬",
+}  # fmt: skip
 
 GENERATES = {"목": "화", "화": "토", "토": "금", "금": "수", "수": "목"}
 CONTROLS = {"목": "토", "토": "수", "수": "화", "화": "금", "금": "목"}
@@ -123,6 +134,40 @@ def test_climate_stems_follow_the_order_of_the_book_lead_sentence(cell: str) -> 
     in_quote = [s for s in stems if s in named]
     expected = sorted(in_quote, key=named.index)
     assert in_quote == expected or cell in REORDERED_BY_LATER_SENTENCE | DESCRIBED_NOT_PRESCRIBED
+
+
+@pytest.mark.parametrize("cell", sorted(AUXILIARY_STEMS))
+def test_stems_the_book_gives_only_as_auxiliary_are_not_in_the_table(cell: str) -> None:
+    # when
+    stems = [HEAVENLY_STEMS_HANJA[HEAVENLY_STEMS.index(s)] for s in get_climate_yongsin(cell_chart(cell)).stems]
+
+    # then
+    assert [s for s in stems if s in AUXILIARY_STEMS[cell]] == []
+
+
+@pytest.mark.parametrize(
+    ("cell", "stems"),
+    [
+        # 甲木 十一月 「丁先庚後，丙火佐之」 — 丙은 보조
+        ("甲子", "丁庚"),
+        # 丙火 六月 「壬水為用，取庚輔佐」 — 庚은 보조
+        ("丙未", "壬"),
+        # 丙火 十一月 「壬水為最，戊土佐之」 — 戊는 보조
+        ("丙子", "壬"),
+        # 甲木 五月 「先癸後丁庚金次之」·六月 「先丁後庚，無癸亦可」 — 같은 제목 아래 달마다 다름
+        ("甲午", "癸丁庚"),
+        ("甲未", "丁庚"),
+        # 壬水 五月 「取癸為用，取庚為佐」, 辛金 六月 「先用壬水，取庚佐之」
+        ("壬午", "癸"),
+        ("辛未", "壬己"),
+    ],
+)
+def test_pinned_cells_keep_only_primary_and_secondary_stems(cell: str, stems: str) -> None:
+    # when
+    result = "".join(HEAVENLY_STEMS_HANJA[HEAVENLY_STEMS.index(s)] for s in get_climate_yongsin(cell_chart(cell)).stems)
+
+    # then
+    assert result == stems
 
 
 @pytest.mark.parametrize("cell", sorted(set(QUOTES) - LATER_SENTENCE_CELLS - {"丁酉", "丁戌", "丁子"}))
@@ -300,11 +345,19 @@ def test_functions_require_four_pillars(fn: Callable[..., object], bad: object) 
 
 
 @pytest.mark.parametrize("fn", [get_balance_yongsin, get_yongsin])
-@pytest.mark.parametrize("method", ["weighted", "", None, 1])
-def test_unknown_strength_method_is_rejected(fn: Callable[..., object], method: object) -> None:
+@pytest.mark.parametrize("method", ["weighted", "", "Gains"])
+def test_unknown_strength_method_string_is_invalid(fn: Callable[..., object], method: str) -> None:
     # when & then
     with pytest.raises(InvalidInputError, match="method"):
         _loose(fn)(four("갑자", "갑자", "갑자", "갑자"), method=method)
+
+
+@pytest.mark.parametrize("fn", [get_balance_yongsin, get_yongsin])
+@pytest.mark.parametrize("bad", [None, 1, True, b"gains"], ids=repr)
+def test_a_non_string_strength_method_raises_type_error(fn: Callable[..., object], bad: object) -> None:
+    # when & then
+    with pytest.raises(TypeError, match="str"):
+        _loose(fn)(four("갑자", "갑자", "갑자", "갑자"), method=bad)
 
 
 def test_method_is_keyword_only() -> None:

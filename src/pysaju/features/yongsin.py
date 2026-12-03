@@ -61,7 +61,7 @@ def get_balance_yongsin(pillars: FourPillars, *, method: StrengthMethod = "gains
 
 
 def get_climate_yongsin(pillars: FourPillars) -> ClimateYongsin:
-    """조후용신 후보 — 「궁통보감」 의 일간·월지 칸이 앞세운 천간과 오행, 원국에 드러난 것."""
+    """조후용신 후보 — 「궁통보감」 의 일간·월지 칸이 용신으로 든 천간(보조·조건부 제외)과 오행, 원국에 드러난 것."""
     four = _require(pillars)
     row = CLIMATE_YONGSIN[four.day.stem_index]
     stems = tuple(HEAVENLY_STEMS[HEAVENLY_STEMS_HANJA.index(ch)] for ch in row[(four.month.branch_index - 2) % 12])

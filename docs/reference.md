@@ -414,7 +414,7 @@ get_balance_yongsin(pillars: FourPillars, *, method: StrengthMethod = "gains") -
 ```
 
 억부용신 후보를 [`BalanceYongsin`](#balanceyongsin) 으로. `method` 는 일간 강약을 가르는 방법(`"gains"`·`"majority"`)이고
-모르는 값이면 `InvalidInputError`.
+문자열이 아니면 `TypeError`, 모르는 문자열이면 `InvalidInputError`.
 
 ### `get_climate_yongsin`
 
@@ -847,7 +847,7 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 
 | 필드 | 타입 | 설명 |
 | --- | --- | --- |
-| `stems` | `tuple[HeavenlyStem, ...]` | 「궁통보감」 의 그 일간·월지 칸이 앞세운 천간을 책의 순서로. 정화 酉월·子월은 빈 튜플 |
+| `stems` | `tuple[HeavenlyStem, ...]` | 「궁통보감」 의 그 일간·월지 칸이 용신으로 든 천간(보조·조건부 제외)을 책의 순서로. 정화 酉월·子월은 빈 튜플 |
 | `elements` | `tuple[FiveElement, ...]` | `stems` 의 오행을 처음 나온 순서로, 겹치지 않게 |
 | `revealed` | `tuple[HeavenlyStem, ...]` | `stems` 가운데 원국의 네 천간에 놓인 것(책의 순서) |
 | `from_season_lead` | `bool` | 그 달의 글이 아니라 계절 단위 개요에서 옮긴 칸인지 |
