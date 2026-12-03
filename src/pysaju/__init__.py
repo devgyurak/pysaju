@@ -1,4 +1,5 @@
-"""사주팔자·음양력 변환·24절기·십신·지장간·12운성·12신살·신살·합충형파해·공망·대운·세운·월운·일운·삼재 계산 라이브러리.
+"""사주팔자·음양력 변환·24절기·십신·지장간·12운성·12신살·신살·납음오행·합충형파해·공망·대운·세운·월운·일운·삼재를
+계산하는 라이브러리.
 
 >>> from pysaju import calculate_four_pillars
 >>> str(calculate_four_pillars(1992, 10, 24, 5, 30))
@@ -27,6 +28,8 @@ from pysaju.constants import (
     FIVE_ELEMENTS,
     HEAVENLY_STEMS,
     HEAVENLY_STEMS_HANJA,
+    NAYIN,
+    NAYIN_HANJA,
     SPIRITS,
     SPIRITS_HANJA,
     TEN_GOD_HANJA,
@@ -47,6 +50,7 @@ from pysaju.exceptions import InvalidInputError, PysajuError
 from pysaju.features.daily_luck import get_daily_luck, get_day_pillar
 from pysaju.features.hidden_stems import get_hidden_stem_ten_gods, get_hidden_stems
 from pysaju.features.luck_pillars import get_luck_pillars
+from pysaju.features.nayin import get_nayin, get_nayin_chart
 from pysaju.features.relations import find_relations
 from pysaju.features.spirits import find_spirits
 from pysaju.features.ten_gods import get_branch_ten_god, get_ten_god, get_ten_god_chart
@@ -70,6 +74,8 @@ from pysaju.models import (
     LuckPillarInfo,
     LunarDate,
     MonthlyLuck,
+    Nayin,
+    NayinChart,
     Pillar,
     Relation,
     SajuResult,
@@ -127,6 +133,7 @@ from pysaju.options import (
     HalfCombinationRule,
     HeavenlyStem,
     LiteraryXin,
+    NayinName,
     NobleGeng,
     PunishmentRule,
     RelationKind,
@@ -163,6 +170,8 @@ __all__ = [
     "LUNAR_MIN_YEAR",
     "MALE",
     "MIDNIGHT",
+    "NAYIN",
+    "NAYIN_HANJA",
     "NOBLE_GENG_HORSE_TIGER",
     "NOBLE_GENG_OX_GOAT",
     "PUNISHMENT_PAIR",
@@ -216,6 +225,9 @@ __all__ = [
     "LuckPillarInfo",
     "LunarDate",
     "MonthlyLuck",
+    "Nayin",
+    "NayinChart",
+    "NayinName",
     "NobleGeng",
     "Pillar",
     "PunishmentRule",
@@ -259,6 +271,8 @@ __all__ = [
     "get_hidden_stems",
     "get_luck_pillars",
     "get_monthly_luck",
+    "get_nayin",
+    "get_nayin_chart",
     "get_solar_term",
     "get_solar_terms_of_year",
     "get_ten_god",
