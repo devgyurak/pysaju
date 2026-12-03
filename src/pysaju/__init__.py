@@ -1,5 +1,5 @@
-"""사주팔자·음양력 변환·24절기·십신·지장간·12운성·12신살·신살·납음오행·오행 분포·일간 강약·합충형파해·공망·
-대운·세운·월운·일운·삼재를 계산하는 라이브러리.
+"""사주팔자·음양력 변환·24절기·십신·지장간·12운성·12신살·신살·납음오행·오행 분포·일간 강약·격국·합충형파해·
+공망·대운·세운·월운·일운·삼재를 계산하는 라이브러리.
 
 >>> from pysaju import calculate_four_pillars
 >>> str(calculate_four_pillars(1992, 10, 24, 5, 30))
@@ -26,6 +26,8 @@ from pysaju.constants import (
     EARTHLY_BRANCHES,
     EARTHLY_BRANCHES_HANJA,
     FIVE_ELEMENTS,
+    GYEOKGUK,
+    GYEOKGUK_HANJA,
     HEAVENLY_STEMS,
     HEAVENLY_STEMS_HANJA,
     NAYIN,
@@ -48,6 +50,7 @@ from pysaju.elements import (
 )
 from pysaju.exceptions import InvalidInputError, PysajuError
 from pysaju.features.daily_luck import get_daily_luck, get_day_pillar
+from pysaju.features.gyeokguk import get_gyeokguk
 from pysaju.features.hidden_stems import get_hidden_stem_ten_gods, get_hidden_stems
 from pysaju.features.luck_pillars import get_luck_pillars
 from pysaju.features.nayin import get_nayin, get_nayin_chart
@@ -74,6 +77,7 @@ from pysaju.models import (
     ElementCounts,
     ElementPair,
     FourPillars,
+    Gyeokguk,
     HiddenStemChart,
     HiddenStems,
     HiddenStemTenGodChart,
@@ -108,6 +112,8 @@ from pysaju.options import (
     ELEMENT_BASIS_CHARACTERS,
     ELEMENT_BASIS_HIDDEN_STEMS,
     FEMALE,
+    GYEOKGUK_MAIN,
+    GYEOKGUK_REVEALED,
     HALF_ANY,
     HALF_CARDINAL,
     HALF_OFF,
@@ -146,6 +152,9 @@ from pysaju.options import (
     ElementBasis,
     FiveElement,
     Gender,
+    GyeokgukName,
+    GyeokgukReason,
+    GyeokgukSource,
     HalfCombinationRule,
     HeavenlyStem,
     HiddenSlot,
@@ -178,6 +187,10 @@ __all__ = [
     "ELEMENT_BASIS_HIDDEN_STEMS",
     "FEMALE",
     "FIVE_ELEMENTS",
+    "GYEOKGUK",
+    "GYEOKGUK_HANJA",
+    "GYEOKGUK_MAIN",
+    "GYEOKGUK_REVEALED",
     "HALF_ANY",
     "HALF_CARDINAL",
     "HALF_OFF",
@@ -239,6 +252,10 @@ __all__ = [
     "FiveElement",
     "FourPillars",
     "Gender",
+    "Gyeokguk",
+    "GyeokgukName",
+    "GyeokgukReason",
+    "GyeokgukSource",
     "HalfCombinationRule",
     "HeavenlyStem",
     "HiddenSlot",
@@ -299,6 +316,7 @@ __all__ = [
     "get_earthly_branch_element",
     "get_earthly_branch_yin_yang",
     "get_element_counts",
+    "get_gyeokguk",
     "get_heavenly_stem_element",
     "get_heavenly_stem_yin_yang",
     "get_hidden_stem_ten_gods",

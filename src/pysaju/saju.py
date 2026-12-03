@@ -8,6 +8,7 @@ from pysaju._validation import require_bool, require_day_boundary, require_gende
 from pysaju.astro.solar_terms import TABLE_FIRST_YEAR, TABLE_LAST_YEAR
 from pysaju.constants import HEAVENLY_STEMS
 from pysaju.exceptions import InvalidInputError
+from pysaju.features.gyeokguk import get_gyeokguk
 from pysaju.features.hidden_stems import hidden_stem_chart, hidden_stem_ten_god_chart
 from pysaju.features.luck_pillars import luck_pillars_from_instant
 from pysaju.features.nayin import get_nayin_chart
@@ -111,6 +112,7 @@ def calculate_four_pillars(
         nayin=get_nayin_chart(pillars),
         element_counts=get_element_counts(pillars),
         strength=get_day_master_strength(pillars),
+        gyeokguk=get_gyeokguk(pillars),
         luck_pillars=luck,
     )
 

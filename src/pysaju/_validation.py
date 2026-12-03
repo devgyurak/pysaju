@@ -23,6 +23,7 @@ from pysaju.options import (
     EARTH_FOLLOWS_RULES,
     ELEMENT_BASES,
     GENDERS,
+    GYEOKGUK_SOURCES,
     HALF_COMBINATION_RULES,
     LITERARY_XIN_RULES,
     NOBLE_GENG_RULES,
@@ -36,6 +37,7 @@ from pysaju.options import (
     EarthlyBranch,
     ElementBasis,
     Gender,
+    GyeokgukSource,
     HalfCombinationRule,
     HeavenlyStem,
     LiteraryXin,
@@ -258,4 +260,13 @@ def require_strength_method(value: object, name: str = "method") -> StrengthMeth
         if isinstance(value, str) and value == method:
             return method
     msg = f"{name}: 지원하는 값은 {STRENGTH_METHODS!r} 입니다 (받은 값 {value!r})"
+    raise InvalidInputError(msg)
+
+
+def require_gyeokguk_source(value: object, name: str = "source") -> GyeokgukSource:
+    """``"revealed"``·``"main"`` 중 하나."""
+    for source in GYEOKGUK_SOURCES:
+        if isinstance(value, str) and value == source:
+            return source
+    msg = f"{name}: 지원하는 값은 {GYEOKGUK_SOURCES!r} 입니다 (받은 값 {value!r})"
     raise InvalidInputError(msg)

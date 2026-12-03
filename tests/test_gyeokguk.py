@@ -1,0 +1,307 @@
+"""격국 — 기대값은 월령 규칙의 정의(건록·양인 표, 정기의 십신, 투출 우선)와 손으로 따진 원국입니다.
+
+판정 틀이 통용 관법이라(docs/four-pillars.md 의 "격국") 문헌 표가 아니라 정의에서 손으로 따진 값으로 맞댑니다.
+건록·양인 자리는 우리 상수와 따로, 십간록(「삼명통회」·「연해자평」)과 양인(건록 앞 한 칸)을 글자로 다시 적었습니다.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+
+import pytest
+
+from pysaju import (
+    EARTHLY_BRANCHES,
+    GYEOKGUK,
+    GYEOKGUK_HANJA,
+    HEAVENLY_STEMS,
+    FourPillars,
+    Gyeokguk,
+    InvalidInputError,
+    Pillar,
+    calculate_four_pillars,
+    get_gyeokguk,
+    get_hidden_stems,
+    get_ten_god,
+)
+
+
+def pillar(korean: str) -> Pillar:
+    return Pillar(HEAVENLY_STEMS[HEAVENLY_STEMS.index(korean[0])], EARTHLY_BRANCHES[EARTHLY_BRANCHES.index(korean[1])])
+
+
+def four(year: str, month: str, day: str, hour: str) -> FourPillars:
+    """한글 간지 네 개(``"정묘"`` …)로 네 기둥을 만듭니다."""
+    return FourPillars(pillar(year), pillar(month), pillar(day), pillar(hour))
+
+
+def _loose(fn: Callable[..., object]) -> Callable[..., object]:
+    """일부러 틀린 값을 넘기려고 정적 타입만 느슨하게 합니다."""
+    return fn
+
+
+#: 일간 → 건록 지지(십간록). 무·기는 병·정을 따라 사·오(화토동법)
+PROSPERITY = {
+    "갑": "인",
+    "을": "묘",
+    "병": "사",
+    "정": "오",
+    "무": "사",
+    "기": "오",
+    "경": "신",
+    "신": "유",
+    "임": "해",
+    "계": "자",
+}
+#: 양간 → 양인 지지(건록 앞 한 칸). 갑 묘·병 오·무 오·경 유·임 자
+BLADE = {"갑": "묘", "병": "오", "무": "오", "경": "유", "임": "자"}
+PEERS = ("비견", "겁재")
+GOD_TO_GYEOK = {
+    "식신": "식신격", "상관": "상관격", "편재": "편재격", "정재": "정재격",
+    "편관": "편관격", "정관": "정관격", "편인": "편인격", "정인": "정인격",
+}  # fmt: skip
+
+
+def quiet_stems_for(branch: str) -> str:
+    """월지 ``branch`` 의 지장간에 없는 천간 하나 — 연간·월간·시간을 이것으로 채우면 투출이 없습니다."""
+    hidden = get_hidden_stems(branch).stems
+    return next(stem for stem in HEAVENLY_STEMS if stem not in hidden)
+
+
+def quiet_chart(day_stem: str, month_branch: str) -> FourPillars:
+    """투출이 없는 원국 — 연·월·시의 천간을 월령 지장간에 없는 천간으로 채웁니다(간지 짝은 맞추지 않습니다)."""
+    quiet = quiet_stems_for(month_branch)
+    return four(quiet + "자", quiet + month_branch, day_stem + "자", quiet + "자")
+
+
+# ---------------------------------------------------------------- 월지의 자리로 정하는 격
+
+
+@pytest.mark.parametrize(("stem", "branch"), sorted(PROSPERITY.items()))
+def test_month_branch_at_the_prosperity_position_is_a_geonrok_geok(stem: str, branch: str) -> None:
+    # when
+    result = get_gyeokguk(four("갑자", "갑" + branch, stem + "자", "갑자"))
+
+    # then
+    assert (result.name, result.reason, result.ten_god, result.stem, result.slot) == (
+        "건록격",
+        "prosperity",
+        None,
+        None,
+        None,
+    )
+
+
+@pytest.mark.parametrize(("stem", "branch"), sorted(BLADE.items()))
+def test_month_branch_at_a_yang_stems_blade_position_is_a_yangin_geok(stem: str, branch: str) -> None:
+    # when
+    result = get_gyeokguk(four("갑자", "갑" + branch, stem + "자", "갑자"))
+
+    # then
+    assert (result.name, result.reason, result.hanja) == ("양인격", "blade", "陽刃格")
+
+
+@pytest.mark.parametrize(("stem", "branch"), [("을", "진"), ("정", "미"), ("기", "미"), ("신", "술"), ("계", "축")])
+def test_a_yin_stem_has_no_yangin_geok_at_the_position_before_its_prosperity(stem: str, branch: str) -> None:
+    # when
+    result = get_gyeokguk(quiet_chart(stem, branch))
+
+    # then
+    assert result.name != "양인격"
+
+
+# ---------------------------------------------------------------- 투출이 없을 때 — 정기의 십신
+
+
+@pytest.mark.parametrize("stem", HEAVENLY_STEMS)
+@pytest.mark.parametrize("branch", EARTHLY_BRANCHES)
+def test_without_reveals_the_geok_follows_the_main_stems_ten_god(stem: str, branch: str) -> None:
+    # given
+    main = get_hidden_stems(branch).main
+    god = get_ten_god(stem, main)
+    expected = (
+        "건록격"
+        if PROSPERITY[stem] == branch
+        else "양인격"
+        if BLADE.get(stem) == branch
+        else "월겁격"
+        if god in PEERS
+        else GOD_TO_GYEOK[god]
+    )
+
+    # when
+    result = get_gyeokguk(quiet_chart(stem, branch))
+
+    # then
+    assert result.name == expected
+
+
+@pytest.mark.parametrize("branch", EARTHLY_BRANCHES)
+def test_the_main_source_agrees_with_revealed_when_nothing_is_revealed(branch: str) -> None:
+    # given
+    chart = quiet_chart("병", branch)
+
+    # when
+    revealed, main = get_gyeokguk(chart), get_gyeokguk(chart, source="main")
+
+    # then
+    assert revealed == main
+
+
+# ---------------------------------------------------------------- 손으로 따진 원국
+
+
+def test_spring_chart_without_reveal_takes_the_main_stem() -> None:
+    # given
+    # 1987-03-08 07:40 정묘·계묘·병진·임진: 병화 일간, 월지 묘는 병의 록(사)도 인(오)도 아님.
+    # 묘의 지장간은 을(정기)·갑(여기)인데 천간 정·계·병·임 어디에도 없어 정기 을(정인)로 정인격
+    saju = calculate_four_pillars(1987, 3, 8, 7, 40)
+
+    # when
+    result = get_gyeokguk(saju)
+
+    # then
+    assert result == Gyeokguk("정인격", "main", "정인", "을", "main", ())
+    assert saju.gyeokguk == result
+
+
+def test_winter_chart_is_a_yangin_geok() -> None:
+    # when
+    result = get_gyeokguk(calculate_four_pillars(1987, 12, 9, 3, 30))
+
+    # then
+    # 임수 일간, 월지 자 — 임의 건록 해 앞 한 칸이 자
+    assert result == Gyeokguk("양인격", "blade", None, None, None, ())
+
+
+def test_a_hidden_stem_on_the_surface_decides_the_geok() -> None:
+    # when
+    result = get_gyeokguk(calculate_four_pillars(2000, 1, 1, 0, 0))
+
+    # then
+    # 기묘·병자·무오·임자: 무토 일간, 월지 자의 지장간은 계(정기, 정재)·임(여기, 편재). 정기 계는 천간에 없고
+    # 여기 임이 시간에 드러나 편재격
+    assert result == Gyeokguk("편재격", "revealed", "편재", "임", "initial", ("hour",))
+
+
+def test_the_main_source_ignores_the_reveal() -> None:
+    # when
+    result = get_gyeokguk(calculate_four_pillars(2000, 1, 1, 0, 0), source="main")
+
+    # then
+    assert result == Gyeokguk("정재격", "main", "정재", "계", "main", ())
+
+
+def test_the_middle_stem_is_chosen_when_only_it_is_revealed() -> None:
+    # given
+    # 갑목 일간, 월지 사의 지장간은 병(정기, 식신)·경(중기, 편관)·무(여기, 편재). 연간 경만 드러남
+    chart = four("경자", "신사", "갑진", "을해")
+
+    # when
+    result = get_gyeokguk(chart)
+
+    # then
+    assert result == Gyeokguk("편관격", "revealed", "편관", "경", "middle", ("year",))
+
+
+def test_the_main_stem_wins_when_the_main_and_the_middle_are_both_revealed() -> None:
+    # given
+    # 위 원국에서 시간을 병으로 바꿔 정기 병과 중기 경이 모두 드러남
+    chart = four("경자", "신사", "갑진", "병인")
+
+    # when
+    result = get_gyeokguk(chart)
+
+    # then
+    assert result == Gyeokguk("식신격", "revealed", "식신", "병", "main", ("hour",))
+
+
+def test_a_peer_stem_on_the_surface_never_makes_the_geok() -> None:
+    # given
+    # 갑목 일간, 월지 인은 갑의 록이라 건록격 — 그 자리가 아니면 비견은 격이 못 된다는 것을 월지 진으로 봅니다.
+    # 진의 지장간은 무(정기, 편재)·계(중기, 정인)·을(여기, 겁재). 겁재 을이 드러나도 정기 무로 편재격
+    chart = four("을해", "경진", "갑자", "을해")
+
+    # when
+    result = get_gyeokguk(chart)
+
+    # then
+    assert result == Gyeokguk("편재격", "main", "편재", "무", "main", ())
+
+
+@pytest.mark.parametrize(
+    ("chart", "god", "stem"),
+    [
+        # 을목 일간, 월지 인의 정기 갑은 겁재 — 건록(묘)도 양인도 아니라 월겁격
+        (four("계미", "경인", "을미", "신사"), "겁재", "갑"),
+        # 기토 일간, 월지 축의 정기 기는 비견 — 기의 건록은 오라 월겁격
+        (four("갑자", "을축", "기사", "갑자"), "비견", "기"),
+    ],
+    ids=["yin_wood_in_tiger", "yin_earth_in_ox"],
+)
+def test_a_peer_main_stem_outside_the_prosperity_and_blade_positions_is_a_wolgeop_geok(
+    chart: FourPillars, god: str, stem: str
+) -> None:
+    # when
+    result = get_gyeokguk(chart)
+
+    # then
+    assert (result.name, result.reason, result.ten_god, result.stem, result.slot) == (
+        "월겁격",
+        "main",
+        god,
+        stem,
+        "main",
+    )
+
+
+def test_a_non_peer_hidden_stem_overrides_a_peer_main_stem_when_revealed() -> None:
+    # given
+    # 위의 을목 일간·월지 인(정기 갑 겁재)에서 시간에 병이 드러나면 중기 병(상관)으로 상관격
+    chart = four("계미", "경인", "을미", "병자")
+
+    # when
+    result = get_gyeokguk(chart)
+
+    # then
+    assert result == Gyeokguk("상관격", "revealed", "상관", "병", "middle", ("hour",))
+
+
+# ---------------------------------------------------------------- 이름표와 입력 검증
+
+
+def test_names_and_hanja_are_parallel() -> None:
+    # when
+    hanja = [Gyeokguk(name, "main", None, None, None, ()).hanja for name in GYEOKGUK]
+
+    # then
+    assert (len(GYEOKGUK), hanja) == (11, list(GYEOKGUK_HANJA))
+
+
+@pytest.mark.parametrize("god", sorted(GOD_TO_GYEOK))
+def test_every_non_peer_ten_god_has_its_geok_name(god: str) -> None:
+    # when
+    name = GOD_TO_GYEOK[god]
+
+    # then
+    assert (name, name in GYEOKGUK) == (god + "격", True)
+
+
+@pytest.mark.parametrize("source", ["main_only", "", None, 1])
+def test_unknown_source_is_rejected(source: object) -> None:
+    # when & then
+    with pytest.raises(InvalidInputError, match="source"):
+        _loose(get_gyeokguk)(four("갑자", "갑자", "갑자", "갑자"), source=source)
+
+
+@pytest.mark.parametrize("bad", ["정묘", None, ("정", "묘")], ids=repr)
+def test_get_gyeokguk_requires_four_pillars(bad: object) -> None:
+    # when & then
+    with pytest.raises(TypeError, match="FourPillars"):
+        _loose(get_gyeokguk)(bad)
+
+
+def test_source_is_keyword_only() -> None:
+    # when & then
+    with pytest.raises(TypeError):
+        _loose(get_gyeokguk)(four("갑자", "갑자", "갑자", "갑자"), "main")

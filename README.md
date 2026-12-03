@@ -20,7 +20,7 @@
 </div>
 
 네 기둥(연주·월주·일주·시주)을 뽑고, 양력과 음력을 오가고, 24절기 절입 시각을 구합니다.
-십신·공망·지장간·12운성·합충형파해·12신살·신살·납음오행·오행 분포·일간 강약·대운·세운·월운·일운·삼재와 진태양시 보정도 들어 있습니다.
+십신·공망·지장간·12운성·합충형파해·12신살·신살·납음오행·오행 분포·일간 강약·격국·대운·세운·월운·일운·삼재와 진태양시 보정도 들어 있습니다.
 
 | 기능 | 주요 API | 받는 범위 |
 | --- | --- | --- |
@@ -36,6 +36,7 @@
 | [신살](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#신살) | `find_spirits` | 괴강·천을귀인·양인·월덕·문창의 성립과 자리, 경 천을귀인·음간 양인·신 문창 이문 선택 |
 | [납음오행](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#납음오행) | `get_nayin` · `get_nayin_chart` | 60갑자 서른 쌍의 이름(해중금·노중화 …)과 오행, 사주와 함께 계산 |
 | [오행 분포 · 일간 강약](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#오행-분포와-강약) | `get_element_counts` · `get_day_master_strength` · `find_roots` · `find_revealed_stems` | 오행별 글자 수, 득령·득지·득세로 가른 신강·신약, 통근·투출 |
+| [격국](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#격국) | `get_gyeokguk` | 월령으로 정한 건록격·양인격·월겁격과 십신 여덟 격, 투출 우선·정기 선택 |
 | [진태양시 보정](https://github.com/devgyurak/pysaju/blob/main/docs/true-solar-time.md) | `TrueSolarTime` | 경도 · 균시차 · 옛 표준시와 서머타임 |
 | [양력 ↔ 음력](https://github.com/devgyurak/pysaju/blob/main/docs/calendar.md#양력과-음력) | `solar_to_lunar` · `lunar_to_solar` | 음력 1391~2100년 |
 | [24절기 절입 시각](https://github.com/devgyurak/pysaju/blob/main/docs/calendar.md#24절기) | `get_solar_term` · `get_solar_terms_of_year` | 1~9999년 · 표로 고정한 구간은 1800~2300년 |
@@ -90,7 +91,7 @@ calculate_four_pillars(2000, 1, 1, 23, 30, day_boundary="jasi")
 # 기묘연주, 병자월주, 기미일주, 갑자시주   ← 밤 11시부터 다음 날로
 ```
 
-**십신 · 공망 · 지장간 · 12운성 · 합충형파해 · 12신살 · 신살 · 납음오행 · 오행 분포 · 일간 강약 · 대운 · 세운 · 월운 · 일운 · 삼재** — 십신·공망·지장간·12운성·합충형파해·12신살·신살·납음오행은 늘 함께 나오고, 대운은 `gender` 를 줄 때
+**십신 · 공망 · 지장간 · 12운성 · 합충형파해 · 12신살 · 신살 · 납음오행 · 오행 분포 · 일간 강약 · 격국 · 대운 · 세운 · 월운 · 일운 · 삼재** — 십신·공망·지장간·12운성·합충형파해·12신살·신살·납음오행은 늘 함께 나오고, 대운은 `gender` 를 줄 때
 계산합니다. 세운·월운·일운은 사주 결과와 연도(일운은 날짜)를, 삼재는 연지와 연도를 넘겨 따로 구합니다.
 
 ```python
@@ -106,6 +107,7 @@ saju.spirits  # ()   ← 괴강·천을귀인·양인·월덕·문창 가운데 
 saju.nayin.day  # Nayin(name='사중토', hanja='沙中土', element='토')
 saju.element_counts  # ElementCounts(wood=2, fire=2, earth=2, metal=0, water=2)
 saju.strength.level  # '신약'
+saju.gyeokguk.name  # '정인격'
 saju.luck_pillars.start_age  # 1
 [(p.age, p.korean) for p in saju.luck_pillars.pillars[:3]]  # [(1, '임인'), (11, '신축'), (21, '경자')]
 
@@ -140,7 +142,7 @@ chunbun.date.astimezone(ZoneInfo("Asia/Seoul")).isoformat()  # '2025-03-20T18:01
 
 | 문서 | 내용 |
 | --- | --- |
-| [사주 계산](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md) | 결과 읽는 법, 음력 생일, 밤 11시 생, 십신·공망·지장간·12운성·합충형파해·12신살·신살·납음오행·오행 분포·일간 강약·대운·세운·월운·일진·일운·삼재, 입력 범위와 예외 |
+| [사주 계산](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md) | 결과 읽는 법, 음력 생일, 밤 11시 생, 십신·공망·지장간·12운성·합충형파해·12신살·신살·납음오행·오행 분포·일간 강약·격국·대운·세운·월운·일진·일운·삼재, 입력 범위와 예외 |
 | [진태양시](https://github.com/devgyurak/pysaju/blob/main/docs/true-solar-time.md) | 출생지 경도·균시차·옛 표준시와 서머타임으로 일주·시주를 다시 판정하기 |
 | [양력·음력과 24절기](https://github.com/devgyurak/pysaju/blob/main/docs/calendar.md) | 날짜 변환, 절입 시각, 태양 황경과 균시차 |
 | [정확도와 데이터 출처](https://github.com/devgyurak/pysaju/blob/main/docs/accuracy.md) | 지원 범위, 계산에 쓰는 자료, 다른 구현과의 대조 결과 |

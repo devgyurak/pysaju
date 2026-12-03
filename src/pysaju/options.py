@@ -27,6 +27,10 @@ NayinName: TypeAlias = Literal[
     "천중수", "옥상토", "벽력화", "송백목", "장류수", "사중금", "산하화", "평지목", "벽상토", "금박금",
     "복등화", "천하수", "대역토", "차천금", "상자목", "대계수", "사중토", "천상화", "석류목", "대해수",
 ]  # fmt: skip
+#: 격국 이름 — 건록격·양인격·월겁격과 월령 지장간의 십신으로 정하는 여덟 격
+GyeokgukName: TypeAlias = Literal[
+    "건록격", "양인격", "월겁격", "식신격", "상관격", "편재격", "정재격", "편관격", "정관격", "편인격", "정인격"
+]  # fmt: skip
 #: 십신 차트에서 일간 자리 표기
 DayMasterLabel: TypeAlias = Literal["일간"]
 
@@ -102,6 +106,18 @@ BLADE_ALL: Final = "all"
 BLADE_RULES: Final = (BLADE_YANG, BLADE_ALL)
 
 DAY_MASTER_LABEL: Final = "일간"
+
+#: 격국을 월령 지장간의 어느 천간에서 고를지.
+#:
+#: - ``"revealed"`` — 천간에 드러난 지장간(투출)이 있으면 그것을, 없으면 정기를 씁니다. 기본값입니다.
+#: - ``"main"`` — 투출을 보지 않고 늘 정기를 씁니다.
+GyeokgukSource: TypeAlias = Literal["revealed", "main"]
+GYEOKGUK_REVEALED: Final = "revealed"
+GYEOKGUK_MAIN: Final = "main"
+GYEOKGUK_SOURCES: Final = (GYEOKGUK_REVEALED, GYEOKGUK_MAIN)
+#: 격국을 무엇으로 정했는지 — 월지가 일간의 건록 자리(``"prosperity"``)·양인 자리(``"blade"``)이거나, 월령 지장간의
+#: 투출(``"revealed"``)·정기(``"main"``)입니다.
+GyeokgukReason: TypeAlias = Literal["prosperity", "blade", "revealed", "main"]
 
 #: 오행을 몇 글자로 셀지.
 #:

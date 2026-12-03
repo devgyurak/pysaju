@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from pysaju.models.gyeokguk import Gyeokguk
 from pysaju.models.hidden_stems import HiddenStemChart, HiddenStemTenGodChart
 from pysaju.models.luck import LuckPillarInfo
 from pysaju.models.nayin import NayinChart
@@ -36,6 +37,7 @@ class SajuResult(FourPillars):
     - ``nayin`` — 네 기둥의 납음오행(해중금 …)
     - ``element_counts`` — 오행 분포(여덟 글자를 한 글자씩 센 기본)
     - ``strength`` — 일간의 강약(신강·신약, 득령·득지·득세 기본 관법)
+    - ``gyeokguk`` — 월령으로 정한 격국(투출을 우선하는 기본 관법)
     - ``luck_pillars`` — 대운. 성별을 넘겼을 때만 있고, 아니면 ``None``
     """
 
@@ -50,6 +52,7 @@ class SajuResult(FourPillars):
     nayin: NayinChart
     element_counts: ElementCounts
     strength: DayMasterStrength
+    gyeokguk: Gyeokguk
     luck_pillars: LuckPillarInfo | None = None
 
 
