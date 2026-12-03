@@ -163,3 +163,44 @@ def test_supported_python_passes_the_guard(version: tuple[int, int]) -> None:
 
     # then
     assert result is None
+
+
+def _runs_that_resync_the_excluded_group(workflow: str) -> list[str]:
+    """``--no-group workflows`` 로 동기화한 잡에서 ``--no-sync``·``--no-project`` 없이 부르는 ``uv run`` 줄.
+
+    ``uv run`` 은 기본 그룹을 다시 동기화해서 빼 둔 ``workflows`` 그룹(actionlint-py)을 되살립니다.
+    """
+    offenders: list[str] = []
+    excluded = False
+    for line in workflow.splitlines():
+        if re.match(r"^  [\w-]+:\s*$", line):  # 새 잡이 시작되면 환경도 새로 시작
+            excluded = False
+        if "uv sync" in line:
+            excluded = "--no-group workflows" in line
+        elif excluded and "uv run " in line and "--no-sync" not in line and "--no-project" not in line:
+            offenders.append(line.strip())
+    return offenders
+
+
+@pytest.mark.parametrize("name", ["ci.yml", "release.yml"])
+def test_jobs_that_exclude_the_workflows_group_do_not_resync_it(name: str) -> None:
+    # given
+    workflow = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
+
+    # when
+    offenders = _runs_that_resync_the_excluded_group(workflow)
+
+    # then
+    assert offenders == []
+
+
+def test_the_guard_catches_a_resyncing_run() -> None:
+    # given
+    sync = "      - run: uv sync --all-groups --no-group workflows --locked\n"
+    workflow = f"  test:\n    steps:\n{sync}      - run: uv run pytest\n"
+
+    # when
+    offenders = _runs_that_resync_the_excluded_group(workflow)
+
+    # then
+    assert offenders == ["- run: uv run pytest"]

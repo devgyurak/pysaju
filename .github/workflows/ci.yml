@@ -19,7 +19,7 @@ jobs:
     name: 린트 · 타입
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.11"
@@ -44,21 +44,22 @@ jobs:
           - os: windows-latest
             python-version: "3.11"
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # hatch-vcs 가 태그에서 버전을 읽습니다
       - uses: astral-sh/setup-uv@v7
         with:
           python-version: ${{ matrix.python-version }}
       # actionlint-py 는 sdist 빌드 중 GitHub 에서 바이너리를 받다 가끔 실패합니다 — 쓰는 린트 잡만 설치합니다.
+      # 이어지는 uv run 은 --no-sync — 없으면 기본 그룹이 다시 동기화돼 빼 둔 workflows 그룹이 설치됩니다.
       - run: uv sync --all-groups --no-group workflows --locked
-      - run: uv run pytest
+      - run: uv run --no-sync pytest
 
   build:
     name: 빌드 · 설치 확인
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: astral-sh/setup-uv@v7
@@ -70,7 +71,7 @@ jobs:
           uv venv --python 3.11 /tmp/wheel-env
           uv pip install --python /tmp/wheel-env/bin/python dist/*.whl
           /tmp/wheel-env/bin/python -c "import pysaju; print(pysaju.__version__); print(pysaju.calculate_four_pillars(2000, 1, 1, 0, 0))"
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
@@ -85,10 +86,10 @@ jobs:
     runs-on: ubuntu-latest
     needs: build
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # 커밋 메시지 전체를 봅니다
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist/

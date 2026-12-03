@@ -31,6 +31,11 @@ def year_pillar(saju_year: int) -> Pillar:
     return pillar_at(saju_year - 4)
 
 
+def day_pillar(jdn: int) -> Pillar:
+    """율리우스 적일 → 그날의 일진(일주)."""
+    return pillar_at(jdn + JDN_TO_SEXAGENARY)
+
+
 def month_pillar(saju_year: int, month_number: int) -> Pillar:
     """사주 연도와 절기 달 번호(1 = 인월 … 12 = 축월) → 월주."""
     year_stem = (saju_year - 4) % 10
@@ -67,7 +72,7 @@ def day_and_hour_pillars(clock: LocalClock, day_boundary: DayBoundary) -> tuple[
     branch = shichen(clock.minute_of_day)
     day_stem = (stem_day_jdn + JDN_TO_SEXAGENARY) % 10
     hour_stem = ((day_stem % 5) * 2 + branch) % 10
-    return pillar_at(day_jdn + JDN_TO_SEXAGENARY), pillar_at(sexagenary_index(hour_stem, branch))
+    return day_pillar(day_jdn), pillar_at(sexagenary_index(hour_stem, branch))
 
 
 def four_pillars(moment: BirthMoment, day_boundary: DayBoundary) -> FourPillars:

@@ -598,14 +598,21 @@ def test_rejects_empty_or_reserved_extra_keys(key: str) -> None:
     [
         {"half_combination": "all"},
         {"half_combination": "Cardinal"},
-        {"half_combination": None},
         {"punishment": "pairs"},
-        {"punishment": True},
     ],
 )
-def test_rejects_unknown_options(options: dict[str, object]) -> None:
+def test_rejects_unknown_option_strings(options: dict[str, object]) -> None:
     # when & then
     with pytest.raises(InvalidInputError, match=next(iter(options))):
+        _loose(find_relations)(_four("갑자", "갑자", "갑자", "갑자"), **options)
+
+
+@pytest.mark.parametrize(
+    "options", [{"half_combination": None}, {"half_combination": 1}, {"punishment": True}], ids=repr
+)
+def test_rejects_non_string_options_with_type_error(options: dict[str, object]) -> None:
+    # when & then
+    with pytest.raises(TypeError, match="str"):
         _loose(find_relations)(_four("갑자", "갑자", "갑자", "갑자"), **options)
 
 

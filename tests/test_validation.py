@@ -22,6 +22,9 @@ from pysaju import (
     equation_of_time_minutes,
     four_pillars_to_string,
     get_branch_ten_god,
+    get_daily_luck,
+    get_day_pillar,
+    get_earthly_branch_element,
     get_heavenly_stem_element,
     get_hidden_stem_ten_gods,
     get_hidden_stems,
@@ -30,6 +33,8 @@ from pysaju import (
     get_solar_term,
     get_ten_god,
     get_ten_god_chart,
+    get_three_disaster,
+    get_three_disaster_branches,
     get_twelve_spirit,
     get_twelve_spirit_chart,
     get_twelve_stage,
@@ -101,11 +106,26 @@ def test_wrongly_typed_options_raise_type_error(kwargs: dict[str, object]) -> No
         _loose(calculate_four_pillars)(*GOOD, **kwargs)
 
 
-@pytest.mark.parametrize("kwargs", [{"day_boundary": "zi"}, {"day_boundary": None}, {"gender": "m"}, {"gender": 1}])
-def test_unknown_choices_are_invalid(kwargs: dict[str, object]) -> None:
+@pytest.mark.parametrize("kwargs", [{"day_boundary": "zi"}, {"day_boundary": "Jasi"}, {"gender": "m"}, {"gender": ""}])
+def test_unknown_choice_strings_are_invalid(kwargs: dict[str, object]) -> None:
     # when & then
     with pytest.raises(InvalidInputError):
         _loose(calculate_four_pillars)(*GOOD, **kwargs)
+
+
+@pytest.mark.parametrize("kwargs", [{"day_boundary": None}, {"day_boundary": 1}, {"gender": 1}, {"gender": True}])
+def test_non_string_choices_raise_type_error(kwargs: dict[str, object]) -> None:
+    # when & then
+    with pytest.raises(TypeError, match="str"):
+        _loose(calculate_four_pillars)(*GOOD, **kwargs)
+
+
+def test_gender_none_stays_the_explicit_omission() -> None:
+    # when
+    saju = calculate_four_pillars(*GOOD, gender=None)
+
+    # then
+    assert saju.luck_pillars is None
 
 
 @pytest.mark.parametrize(
@@ -113,10 +133,8 @@ def test_unknown_choices_are_invalid(kwargs: dict[str, object]) -> None:
     [
         {"yin_direction": "forward"},
         {"yin_direction": "Reverse"},
-        {"yin_direction": None},
         {"earth_follows": "earth"},
         {"earth_follows": "화"},
-        {"earth_follows": 1},
     ],
 )
 def test_unknown_twelve_stage_rules_are_invalid(kwargs: dict[str, object]) -> None:
@@ -127,6 +145,20 @@ def test_unknown_twelve_stage_rules_are_invalid(kwargs: dict[str, object]) -> No
     with pytest.raises(InvalidInputError):
         _loose(get_twelve_stage)("갑", "해", **kwargs)
     with pytest.raises(InvalidInputError):
+        _loose(get_twelve_stage_chart)(saju, **kwargs)
+
+
+@pytest.mark.parametrize(
+    "kwargs", [{"yin_direction": None}, {"yin_direction": 0}, {"earth_follows": None}, {"earth_follows": 1}], ids=repr
+)
+def test_non_string_twelve_stage_rules_raise_type_error(kwargs: dict[str, object]) -> None:
+    # given
+    saju = calculate_four_pillars(*GOOD)
+
+    # when & then
+    with pytest.raises(TypeError, match="str"):
+        _loose(get_twelve_stage)("갑", "해", **kwargs)
+    with pytest.raises(TypeError, match="str"):
         _loose(get_twelve_stage_chart)(saju, **kwargs)
 
 
@@ -147,12 +179,12 @@ def test_unknown_twelve_spirit_bases_are_invalid(base: str) -> None:
 
 
 @pytest.mark.parametrize("base", [None, 0, True, ("year",)], ids=repr)
-def test_non_string_twelve_spirit_bases_are_invalid(base: object) -> None:
+def test_non_string_twelve_spirit_bases_raise_type_error(base: object) -> None:
     # given
     saju = calculate_four_pillars(*GOOD)
 
     # when & then
-    with pytest.raises(InvalidInputError):
+    with pytest.raises(TypeError, match="str"):
         _loose(get_twelve_spirit_chart)(saju, base=base)
 
 
@@ -178,12 +210,12 @@ def test_positions_rejects_names_that_are_not_twelve_spirits(bad: str) -> None:
 
 
 @pytest.mark.parametrize("bad", [None, 0, ["장성"]], ids=repr)
-def test_positions_rejects_non_string_names(bad: object) -> None:
+def test_positions_rejects_non_string_names_with_type_error(bad: object) -> None:
     # given
     chart = calculate_four_pillars(*GOOD).twelve_spirits
 
     # when & then
-    with pytest.raises(InvalidInputError):
+    with pytest.raises(TypeError, match="str"):
         _loose(chart.positions)(bad)
 
 
@@ -338,6 +370,76 @@ def test_yearly_and_monthly_luck_need_a_saju_result(fn: Callable[..., object]) -
         fn(four, 2026)
 
 
+def _daily(fn: Callable[..., object]) -> Callable[..., object]:
+    """일진·일운을 같은 (연, 월, 일) 인자로 부르게 맞춥니다."""
+    saju = calculate_four_pillars(*GOOD)
+    return fn if fn is get_day_pillar else lambda *ymd: fn(saju, *ymd)
+
+
+@pytest.mark.parametrize("fn", [get_day_pillar, get_daily_luck])
+@pytest.mark.parametrize("ymd", [(2023, 2, 29), (2026, 13, 1), (0, 1, 1), (10000, 1, 1), (2026, 4, 31)])
+def test_daily_pillar_and_luck_reject_dates_not_on_the_calendar(
+    fn: Callable[..., object], ymd: tuple[int, int, int]
+) -> None:
+    # when & then
+    with pytest.raises(InvalidInputError):
+        _daily(fn)(*ymd)
+
+
+@pytest.mark.parametrize("fn", [get_day_pillar, get_daily_luck])
+@pytest.mark.parametrize("position", range(3))
+@pytest.mark.parametrize("bad", [2.0, True, "1", None], ids=repr)
+def test_daily_pillar_and_luck_reject_non_int_date_parts(fn: Callable[..., object], position: int, bad: object) -> None:
+    # given
+    ymd: list[object] = [2026, 12, 2]
+    ymd[position] = bad
+
+    # when & then
+    with pytest.raises(TypeError):
+        _daily(fn)(*ymd)
+
+
+def test_daily_luck_needs_a_saju_result() -> None:
+    # given
+    four = FourPillars(Pillar("갑", "자"), Pillar("병", "인"), Pillar("갑", "자"), Pillar("갑", "자"))
+
+    # when & then
+    with pytest.raises(TypeError):
+        _loose(get_daily_luck)(four, 2026, 12, 2)
+
+
+@pytest.mark.parametrize("branch", ["子", "쥐", "", "자축"], ids=repr)
+def test_three_disaster_rejects_strings_that_are_not_a_korean_branch(branch: str) -> None:
+    # when & then
+    with pytest.raises(InvalidInputError):
+        _loose(get_three_disaster_branches)(branch)
+    with pytest.raises(InvalidInputError):
+        _loose(get_three_disaster)(branch, 2026)
+
+
+@pytest.mark.parametrize("branch", [0, None, b"x"], ids=repr)
+def test_three_disaster_rejects_non_string_branches_with_type_error(branch: object) -> None:
+    # when & then
+    with pytest.raises(TypeError, match="str"):
+        _loose(get_three_disaster_branches)(branch)
+    with pytest.raises(TypeError, match="str"):
+        _loose(get_three_disaster)(branch, 2026)
+
+
+@pytest.mark.parametrize("year", [0, -1, 10000])
+def test_three_disaster_rejects_years_outside_1_to_9999(year: int) -> None:
+    # when & then
+    with pytest.raises(InvalidInputError):
+        get_three_disaster("자", year)
+
+
+@pytest.mark.parametrize("year", [2026.0, True, "2026", None], ids=repr)
+def test_three_disaster_rejects_non_int_years(year: object) -> None:
+    # when & then
+    with pytest.raises(TypeError):
+        _loose(get_three_disaster)("자", year)
+
+
 def test_luck_pillar_rejects_a_naive_handover() -> None:
     # when & then
     with pytest.raises(TypeError):
@@ -379,16 +481,13 @@ def test_luck_pillars_require_a_pillar_object() -> None:
         (get_void_branches, ("갑", "축")),
         (get_hidden_stems, ("갑",)),
         (get_hidden_stems, ("子",)),
-        (get_hidden_stems, (0,)),
         (get_hidden_stem_ten_gods, ("자", "인")),
         (get_hidden_stem_ten_gods, ("갑", "을")),
         (get_twelve_stage, ("자", "해")),
         (get_twelve_stage, ("갑", "갑")),
         (get_twelve_stage, ("甲", "亥")),
-        (get_twelve_stage, (None, "해")),
         (lambda b: get_twelve_spirit(b, base_branch="오"), ("갑",)),
         (lambda b: get_twelve_spirit(b, base_branch="오"), ("寅",)),
-        (lambda b: get_twelve_spirit(b, base_branch="오"), (None,)),
         (lambda b: get_twelve_spirit("인", base_branch=b), ("병",)),
         (lambda b: get_twelve_spirit("인", base_branch=b), ("午",)),
         (get_heavenly_stem_element, ("",)),
@@ -400,6 +499,35 @@ def test_unknown_stems_branches_and_impossible_pairs_are_invalid(
 ) -> None:
     # when & then
     with pytest.raises(InvalidInputError):
+        fn(*args)
+
+
+@pytest.mark.parametrize(
+    ("fn", "args"),
+    [
+        (get_ten_god, (None, "갑")),
+        (get_ten_god, ("갑", 1)),
+        (get_branch_ten_god, ("갑", None)),
+        (get_void_branches, (None, "자")),
+        (get_hidden_stems, (0,)),
+        (get_hidden_stems, (None,)),
+        (get_hidden_stem_ten_gods, ("갑", b"\xec\x9e\x90")),
+        (get_twelve_stage, (None, "해")),
+        (get_twelve_stage, ("갑", 3)),
+        (lambda b: get_twelve_spirit(b, base_branch="오"), (None,)),
+        (lambda b: get_twelve_spirit("인", base_branch=b), (1,)),
+        (get_heavenly_stem_element, (None,)),
+        (get_earthly_branch_element, (7,)),
+        (Pillar, (None, "자")),
+        (Pillar, (1, "자")),
+        (Pillar, ("갑", None)),
+        (Pillar, ("갑", 0)),
+    ],
+    ids=repr,
+)
+def test_non_string_stems_and_branches_raise_type_error(fn: Callable[..., object], args: tuple[object, ...]) -> None:
+    # when & then
+    with pytest.raises(TypeError, match="str"):
         fn(*args)
 
 

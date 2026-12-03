@@ -11,9 +11,14 @@ import pytest
 
 import pysaju
 from pysaju import (
+    BalanceYongsin,
+    ClimateYongsin,
+    DayMasterStrength,
     DayTenGodPair,
+    ElementCounts,
     ElementPair,
     FourPillars,
+    Gyeokguk,
     HiddenStemChart,
     HiddenStems,
     HiddenStemTenGodChart,
@@ -22,8 +27,12 @@ from pysaju import (
     LuckPillarInfo,
     LunarDate,
     MonthlyLuck,
+    Nayin,
+    NayinChart,
     Pillar,
     Relation,
+    Reveal,
+    Root,
     SajuResult,
     SolarDate,
     SolarTerm,
@@ -35,7 +44,9 @@ from pysaju import (
     TwelveStageChart,
     YearlyLuck,
     YinYangPair,
+    Yongsin,
     calculate_four_pillars,
+    get_daily_luck,
     get_monthly_luck,
     get_solar_term,
     get_yearly_luck,
@@ -43,9 +54,11 @@ from pysaju import (
 from pysaju.options import EarthlyBranch, HeavenlyStem
 
 MODELS = [
-    DayTenGodPair, ElementPair, FourPillars, HiddenStemChart, HiddenStemTenGodChart, HiddenStemTenGods, HiddenStems,
-    LuckPillar, LuckPillarInfo, LunarDate, MonthlyLuck, Pillar, Relation, SajuResult, SolarDate, SolarTerm, Spirit,
-    TenGodChart, TenGodPair, TrueSolarTime, TwelveSpiritChart, TwelveStageChart, YearlyLuck, YinYangPair,
+    BalanceYongsin, ClimateYongsin, DayMasterStrength, DayTenGodPair, ElementCounts, ElementPair, FourPillars,
+    Gyeokguk, HiddenStemChart, HiddenStemTenGodChart, HiddenStemTenGods, HiddenStems, LuckPillar, LuckPillarInfo,
+    LunarDate, MonthlyLuck, Nayin, NayinChart, Pillar, Relation, Reveal, Root, SajuResult, SolarDate, SolarTerm,
+    Spirit, TenGodChart, TenGodPair, TrueSolarTime, TwelveSpiritChart, TwelveStageChart, YearlyLuck, YinYangPair,
+    Yongsin,
 ]  # fmt: skip
 
 
@@ -71,7 +84,8 @@ def test_models_have_no_mutable_collection_fields(model: type) -> None:
 @pytest.mark.parametrize(
     "field",
     ["day", "ten_gods", "hidden_stems", "hidden_stem_ten_gods", "twelve_stages", "relations", "twelve_spirits",
-     "spirits", "luck_pillars"],
+     "spirits", "nayin", "element_counts", "strength", "gyeokguk",
+     "yongsin", "luck_pillars"],
 )  # fmt: skip
 def test_saju_result_cannot_be_modified(field: str) -> None:
     # given
@@ -193,6 +207,16 @@ def test_monthly_luck_is_a_tuple_of_twelve() -> None:
 def test_yearly_luck_cannot_be_modified(field: str) -> None:
     # given
     luck = get_yearly_luck(calculate_four_pillars(2000, 1, 1, 0, 0, gender="male"), 2026)
+
+    # when & then
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        setattr(luck, field, None)
+
+
+@pytest.mark.parametrize("field", ["date", "pillar", "ten_gods"])
+def test_daily_luck_cannot_be_modified(field: str) -> None:
+    # given
+    luck = get_daily_luck(calculate_four_pillars(2000, 1, 1, 0, 0), 2026, 12, 2)
 
     # when & then
     with pytest.raises(dataclasses.FrozenInstanceError):

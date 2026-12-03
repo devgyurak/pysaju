@@ -9,7 +9,7 @@ pysaju 가 공개하는 이름 전부입니다. 처음이라면 [README](../READ
 이 문서는 `tests/test_docs.py` 가 코드와 대조합니다. 공개 이름·함수 시그니처·모델의 필드가
 어긋나면 테스트가 실패하므로, 코드를 바꿨다면 여기도 함께 고쳐야 합니다.
 
-- [사주](#사주) · [십신 · 공망 · 대운](#십신--공망--대운) · [세운 · 월운](#세운--월운) · [지장간](#지장간) · [12운성](#12운성) · [12신살](#12신살) · [신살](#신살) · [합·충·형·파·해](#합충형파해) · [오행 · 음양](#오행--음양)
+- [사주](#사주) · [십신 · 공망 · 대운](#십신--공망--대운) · [세운 · 월운](#세운--월운) · [일진 · 일운](#일진--일운) · [삼재](#삼재) · [지장간](#지장간) · [12운성](#12운성) · [12신살](#12신살) · [신살](#신살) · [납음오행](#납음오행) · [오행 분포 · 강약](#오행-분포--강약) · [격국](#격국) · [용신](#용신) · [합·충·형·파·해](#합충형파해) · [오행 · 음양](#오행--음양)
 - [양력 · 음력](#양력--음력) · [24절기 · 태양](#24절기--태양)
 - [모델](#모델) · [옵션과 타입 별칭](#옵션과-타입-별칭) · [상수](#상수) · [예외](#예외)
 
@@ -71,7 +71,7 @@ four_pillars_to_string(pillars: FourPillars) -> str
 get_ten_god(day_master: str, target: str) -> TenGod
 ```
 
-일간 `day_master` 에서 본 천간 `target` 의 십신. 한글 천간(갑~계)이 아니면 `InvalidInputError`.
+일간 `day_master` 에서 본 천간 `target` 의 십신. 문자열이 아니면 `TypeError`, 한글 천간(갑~계)이 아니면 `InvalidInputError`.
 
 ### `get_branch_ten_god`
 
@@ -151,6 +151,59 @@ get_monthly_luck(saju: SajuResult, year: int) -> tuple[MonthlyLuck, ...]
 
 ---
 
+## 일진 · 일운
+
+양력 날짜 하루의 간지(일진)와, 그날이 사주에 주는 운(일운)을 돌려줍니다. 규칙은
+[사주 계산의 일진과 일운 절](four-pillars.md#일진과-일운). 날짜는 1~9999년의 양력(그레고리력을 그 앞으로도 늘려 센
+달력)이고, 달력에 없는 날·범위 밖은 `InvalidInputError`, `int` 가 아니면(`bool`·`float` 포함) `TypeError`, `saju` 가
+`SajuResult` 가 아니면 `TypeError` 입니다.
+
+### `get_day_pillar`
+
+```py
+get_day_pillar(year: int, month: int, day: int) -> Pillar
+```
+
+그날의 일진을 [`Pillar`](#pillar) 로 돌려줍니다. 하루는 달력의 자정에 시작합니다. 기본 관법(`"midnight"`) 사주의
+일주는 출생 날짜의 일진이지만, `jasi` 관법의 23시대 출생과 서머타임 시기의 0시대 기록은 날짜가 넘어가 일주가 다릅니다
+([일진과 일운](four-pillars.md#일진과-일운)).
+
+### `get_daily_luck`
+
+```py
+get_daily_luck(saju: SajuResult, year: int, month: int, day: int) -> DailyLuck
+```
+
+그날의 일운. [`DailyLuck`](#dailyluck) 을 돌려줍니다.
+
+---
+
+## 삼재
+
+태어난 해의 지지(띠)로 삼재가 드는 세 해를 구합니다. 「동국세시기」의 삼재법을 따르고, 해석·길흉 문장은 넣지
+않습니다. 근거 문헌과 띠·해를 어느 때부터 셀지는 [사주 계산의 삼재 절](four-pillars.md#삼재)에 있습니다.
+
+### `get_three_disaster_branches`
+
+```py
+get_three_disaster_branches(year_branch: str) -> tuple[EarthlyBranch, EarthlyBranch, EarthlyBranch]
+```
+
+연지(띠) `year_branch` 로 태어난 사람에게 삼재가 드는 세 해의 지지를 들삼재·눌삼재·날삼재 순으로 돌려줍니다. 한글
+지지가 아니면 `InvalidInputError`, 문자열이 아니면 `TypeError`.
+
+### `get_three_disaster`
+
+```py
+get_three_disaster(year_branch: str, year: int) -> ThreeDisasterStage | None
+```
+
+`year` 년(1~9999)이 삼재 몇째 해인지 — `"들삼재"`·`"눌삼재"`·`"날삼재"`, 삼재가 아니면 `None`. 그해의 지지는 그해
+간지로 셉니다. `year_branch` 가 한글 지지가 아니거나 `year` 가 범위 밖이면 `InvalidInputError`, `year_branch` 가 문자열이
+아니거나 `year` 가 `int` 가 아니면(`bool`·`float` 포함) `TypeError`.
+
+---
+
 ## 지장간
 
 지지마다 숨은 천간(지장간)을 여기(餘氣)·중기(中氣)·정기(正氣)로 나눠 돌려줍니다. 어떤 표를 쓰는지와
@@ -196,8 +249,8 @@ get_twelve_stage(
 ) -> TwelveStage
 ```
 
-천간 `stem` 이 지지 `branch` 에서 놓이는 단계. 한글 천간·지지가 아니거나 모르는 관법 값이면
-`InvalidInputError`. 각 기둥의 자기 천간으로 보는 좌법은 기둥마다 이 함수를 부르면 됩니다.
+천간 `stem` 이 지지 `branch` 에서 놓이는 단계. 한글 천간·지지가 아니거나 모르는 관법 문자열이면
+`InvalidInputError`, 문자열이 아니면 `TypeError`. 각 기둥의 자기 천간으로 보는 좌법은 기둥마다 이 함수를 부르면 됩니다.
 
 ### `get_twelve_stage_chart`
 
@@ -230,7 +283,7 @@ get_twelve_spirit(branch: str, *, base_branch: str) -> TwelveSpirit
 ```
 
 기준 지지 `base_branch` 가 속한 삼합에서 본 지지 `branch` 의 신살. 대운·세운의 지지도 이 함수에 연지(또는 일지)를
-기준으로 넘겨 봅니다. 한글 지지가 아니면 `InvalidInputError`.
+기준으로 넘겨 봅니다. 한글 지지가 아니면 `InvalidInputError`, 문자열이 아니면 `TypeError`.
 
 ### `get_twelve_spirit_chart`
 
@@ -240,8 +293,8 @@ get_twelve_spirit_chart(pillars: FourPillars, *, base: SpiritBase = "year") -> T
 
 네 지지(연지·월지·일지·시지)의 12신살을 [`TwelveSpiritChart`](#twelvespiritchart) 로 돌려줍니다. `base` 는
 `"year"`(연지 기준, 기본)·`"day"`(일지 기준) 입니다([`SpiritBase` 값](#spiritbase-값)). `SajuResult` 를 그대로 넘길 수 있고, 기본값이면 결과의
-`twelve_spirits` 와 같습니다. `FourPillars` 가 아니면 `TypeError`, `base` 가 `"year"`·`"day"` 가 아니면(문자열이 아닌 값 포함)
-`InvalidInputError`.
+`twelve_spirits` 와 같습니다. `FourPillars` 가 아니면 `TypeError`, `base` 가 문자열이 아니면 `TypeError`, `"year"`·`"day"` 가 아닌
+문자열이면 `InvalidInputError`.
 
 ---
 
@@ -261,7 +314,123 @@ find_spirits(pillars: FourPillars, *, noble_geng: NobleGeng = "ox_goat", blade: 
 성립한 신살을 [`Spirit`](#spirit) 의 튜플로, `SPIRITS` 순서(괴강·천을귀인·양인·월덕·문창)로 돌려줍니다. 하나도
 없으면 빈 튜플입니다. `noble_geng` 은 경 일간의 천을귀인 자리, `blade` 는 양인을 낼 천간, `literary_xin` 은 신 일간의
 문창 자리입니다([`NobleGeng` · `BladeRule` · `LiteraryXin` 값](#noblegeng--bladerule--literaryxin-값)). `SajuResult` 를 그대로 넘길 수 있고, 기본값이면 결과의
-`spirits` 와 같습니다. `FourPillars` 가 아니면 `TypeError`, 옵션 값이 아니면(문자열이 아닌 값 포함) `InvalidInputError`.
+`spirits` 와 같습니다. `FourPillars` 가 아니면 `TypeError`, 옵션이 문자열이 아니면 `TypeError`, 모르는 문자열이면 `InvalidInputError`.
+
+---
+
+## 납음오행
+
+60갑자 서른 쌍의 납음(해중금·노중화 …)을 돌려줍니다. 표와 근거는 [사주 계산의 납음오행 절](four-pillars.md#납음오행)에
+있습니다. 네 기둥의 납음은 `calculate_four_pillars` 결과의 `nayin` 으로도 받습니다.
+
+### `get_nayin`
+
+```py
+get_nayin(stem: str, branch: str) -> Nayin
+```
+
+간지 `stem`·`branch` 의 [`Nayin`](#nayin). 한글 천간·지지가 아니거나 60갑자에 없는 짝(갑축 등)이면 `InvalidInputError`.
+
+### `get_nayin_chart`
+
+```py
+get_nayin_chart(pillars: FourPillars) -> NayinChart
+```
+
+네 기둥 각각의 납음을 [`NayinChart`](#nayinchart) 로 돌려줍니다. `SajuResult` 를 그대로 넘길 수 있고 결과의 `nayin` 과
+같습니다. `FourPillars` 가 아니면 `TypeError`.
+
+---
+
+## 오행 분포 · 강약
+
+오행 글자 수, 천간의 통근, 지장간의 투출, 일간의 강약을 돌려줍니다. 기준과 한계는
+[사주 계산의 오행 분포와 강약 절](four-pillars.md#오행-분포와-강약)에 있습니다. 기본 관법의 오행 분포와 강약은
+`calculate_four_pillars` 결과의 `element_counts`·`strength` 로도 받습니다. 네 함수 모두 `FourPillars`(`SajuResult` 포함)가
+아니면 `TypeError` 입니다.
+
+### `get_element_counts`
+
+```py
+get_element_counts(pillars: FourPillars, *, basis: ElementBasis = "characters") -> ElementCounts
+```
+
+오행마다 글자 수를 [`ElementCounts`](#elementcounts) 로. `basis` 는 `"characters"`(여덟 글자, 기본)·`"hidden_stems"`(천간 넷과
+지장간 천간 전부)이고 문자열이 아니면 `TypeError`, 모르는 문자열이면 `InvalidInputError`.
+
+### `find_roots`
+
+```py
+find_roots(pillars: FourPillars) -> tuple[Root, ...]
+```
+
+천간 넷의 통근을 [`Root`](#root) 로. 천간 연→시, 지지 연→시, 정기·중기·여기 순서. 뿌리가 없으면 빈 튜플입니다.
+
+### `find_revealed_stems`
+
+```py
+find_revealed_stems(pillars: FourPillars) -> tuple[Reveal, ...]
+```
+
+지장간의 투출을 [`Reveal`](#reveal) 로. 지지 연→시, 정기·중기·여기 순서. 투출이 없으면 빈 튜플입니다.
+
+### `get_day_master_strength`
+
+```py
+get_day_master_strength(pillars: FourPillars, *, method: StrengthMethod = "gains") -> DayMasterStrength
+```
+
+일간의 강약을 [`DayMasterStrength`](#daymasterstrength) 로. `method` 는 `"gains"`(득령·득지·득세 둘 이상, 기본)·
+`"majority"`(일간을 뺀 일곱 글자 가운데 넷 이상)이고 문자열이 아니면 `TypeError`, 모르는 문자열이면 `InvalidInputError`.
+
+---
+
+## 격국
+
+월령으로 정한 격국을 돌려줍니다. 순서와 한계는 [사주 계산의 격국 절](four-pillars.md#격국)에 있습니다. 기본 관법의 격국은
+`calculate_four_pillars` 결과의 `gyeokguk` 로도 받습니다.
+
+### `get_gyeokguk`
+
+```py
+get_gyeokguk(pillars: FourPillars, *, source: GyeokgukSource = "revealed") -> Gyeokguk
+```
+
+격국을 [`Gyeokguk`](#gyeokguk) 로. `source` 는 `"revealed"`(투출 우선, 기본)·`"main"`(늘 정기)이고 문자열이 아니면 `TypeError`,
+모르는 문자열이면 `InvalidInputError`. `FourPillars`(`SajuResult` 포함)가 아니면 `TypeError`.
+
+---
+
+## 용신
+
+억부용신과 조후용신 후보를 돌려줍니다. 규칙과 표, 한계는 [사주 계산의 용신 절](four-pillars.md#용신)에 있습니다. 기본 관법의
+후보는 `calculate_four_pillars` 결과의 `yongsin` 으로도 받습니다. 세 함수 모두 `FourPillars`(`SajuResult` 포함)가 아니면
+`TypeError` 입니다.
+
+### `get_balance_yongsin`
+
+```py
+get_balance_yongsin(pillars: FourPillars, *, method: StrengthMethod = "gains") -> BalanceYongsin
+```
+
+억부용신 후보를 [`BalanceYongsin`](#balanceyongsin) 으로. `method` 는 일간 강약을 가르는 방법(`"gains"`·`"majority"`)이고
+문자열이 아니면 `TypeError`, 모르는 문자열이면 `InvalidInputError`.
+
+### `get_climate_yongsin`
+
+```py
+get_climate_yongsin(pillars: FourPillars) -> ClimateYongsin
+```
+
+「궁통보감」 의 일간·월지 칸에서 조후용신 후보를 [`ClimateYongsin`](#climateyongsin) 으로.
+
+### `get_yongsin`
+
+```py
+get_yongsin(pillars: FourPillars, *, method: StrengthMethod = "gains") -> Yongsin
+```
+
+두 후보를 [`Yongsin`](#yongsin) 하나로. `method` 는 억부용신의 강약을 가르는 방법입니다.
 
 ---
 
@@ -290,8 +459,8 @@ find_relations(
 [`HalfCombinationRule` · `PunishmentRule` 값](#halfcombinationrule--punishmentrule-값).
 
 `pillars` 가 `FourPillars` 가 아니거나, `extra` 가 `Mapping` 이 아니거나, 키가 `str` 이 아니거나, 값이 `Pillar` 가
-아니면 `TypeError`. 키가 빈 문자열이거나 `"year"`·`"month"`·`"day"`·`"hour"` 와 겹치거나, 모르는 관법 값이면
-`InvalidInputError`.
+아니면 `TypeError`. 키가 빈 문자열이거나 `"year"`·`"month"`·`"day"`·`"hour"` 와 겹치거나, 모르는 관법 문자열이면
+`InvalidInputError`. 관법 값이 문자열이 아니면 `TypeError`.
 
 ---
 
@@ -405,6 +574,11 @@ equation_of_time_minutes(moment: datetime) -> float
 | `relations` | `tuple[`[`Relation`](#relation)`, ...]` | 네 기둥 사이의 합·충·형·파·해(기본 관법) |
 | `twelve_spirits` | [`TwelveSpiritChart`](#twelvespiritchart) | 네 지지의 12신살(연지 기준) |
 | `spirits` | `tuple[`[`Spirit`](#spirit)`, ...]` | 성립한 신살(괴강·천을귀인·양인·월덕·문창, 기본 관법) |
+| `nayin` | [`NayinChart`](#nayinchart) | 네 기둥의 납음오행 |
+| `element_counts` | [`ElementCounts`](#elementcounts) | 오행 분포(여덟 글자, 기본 관법) |
+| `strength` | [`DayMasterStrength`](#daymasterstrength) | 일간의 강약(득령·득지·득세, 기본 관법) |
+| `gyeokguk` | [`Gyeokguk`](#gyeokguk) | 월령으로 정한 격국(투출 우선, 기본 관법) |
+| `yongsin` | [`Yongsin`](#yongsin) | 용신 후보(억부용신·조후용신, 기본 관법) |
 | `luck_pillars` | [`LuckPillarInfo`](#luckpillarinfo) `\| None` | 대운. `gender` 를 줬을 때만 있습니다 |
 
 ### `FourPillars`
@@ -548,7 +722,7 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 | 필드 · 메서드 | 타입 | 설명 |
 | --- | --- | --- |
 | `year` · `month` · `day` · `hour` | `TwelveSpirit` | 연지·월지·일지·시지의 신살 |
-| `positions(spirit)` | `tuple[str, ...]` | 그 신살이 놓인 기둥 이름(`"year"`·`"month"`·`"day"`·`"hour"`)을 연→시 순서로. 없으면 빈 튜플. 12신살 이름이 아니면(문자열이 아닌 값 포함) `InvalidInputError` |
+| `positions(spirit)` | `tuple[str, ...]` | 그 신살이 놓인 기둥 이름(`"year"`·`"month"`·`"day"`·`"hour"`)을 연→시 순서로. 없으면 빈 튜플. 12신살 이름이 아닌 문자열이면 `InvalidInputError`, 문자열이 아니면 `TypeError` |
 
 ### `Spirit`
 
@@ -559,6 +733,138 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 | `name` | `SpiritName` | 신살 이름(`"괴강"`·`"천을귀인"`·`"양인"`·`"월덕"`·`"문창"`) |
 | `positions` | `tuple[str, ...]` | 신살이 놓인 기둥 이름(`"year"`·`"month"`·`"day"`·`"hour"`)을 연→시 순서로. 비어 있지 않습니다 |
 | `hanja` | `str` | 이름의 한자(`"魁罡"`·`"天乙貴人"`·`"羊刃"`·`"月德"`·`"文昌"`) |
+
+### `Nayin`
+
+간지 하나의 납음. 안내: [납음오행](four-pillars.md#납음오행).
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `name` | `ElementBasis` | `"characters"` · `"hidden_stems"` — `get_element_counts` 의 세는 단위 |
+| `StrengthMethod` | `"gains"` · `"majority"` — `get_day_master_strength` 의 방법 |
+| `DayMasterLevel` | `"신강"` · `"신약"` |
+| `HiddenSlot` | `"main"` · `"middle"` · `"initial"` — 지장간의 정기·중기·여기 자리 |
+| `GyeokgukName` | `"건록격"` · `"양인격"` · `"월겁격"` · `"식신격"` · `"상관격"` · `"편재격"` · `"정재격"` · `"편관격"` · `"정관격"` · `"편인격"` · `"정인격"` |
+| `GyeokgukSource` | `"revealed"` · `"main"` — `get_gyeokguk` 의 지장간 고르는 방법 |
+| `GyeokgukReason` | `"prosperity"` · `"blade"` · `"revealed"` · `"main"` — 격국을 정한 근거 |
+| `YongsinGroup` | `"식상"` · `"재성"` · `"관성"` · `"인성"` · `"비겁"` — 억부용신의 십신 묶음 |
+| `NayinName` | 이름(`"해중금"` … `"대해수"`) |
+| `hanja` | `str` | 이름의 한자(`"海中金"`) |
+| `element` | `FiveElement` | 납음 오행 — 이름의 마지막 글자 |
+
+### `NayinChart`
+
+네 기둥의 납음.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `year` · `month` · `day` · `hour` | [`Nayin`](#nayin) | 연주·월주·일주·시주의 납음 |
+
+### `ElementCounts`
+
+오행마다 센 글자 수. 안내: [오행 분포와 강약](four-pillars.md#오행-분포와-강약).
+
+| 필드 · 메서드 · 프로퍼티 | 타입 | 설명 |
+| --- | --- | --- |
+| `wood` · `fire` · `earth` · `metal` · `water` | `int` | 목·화·토·금·수의 글자 수 |
+| `get(element)` | `int` | 오행 이름(`"목"` …)으로 읽습니다. 오행 이름이 아니면 `InvalidInputError` |
+| `total` | `int` | 센 글자 수의 합 |
+
+### `Root`
+
+천간 하나의 통근 하나.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `stem_position` | `str` | 뿌리를 찾는 천간의 기둥(`"year"`·`"month"`·`"day"`·`"hour"`) |
+| `branch_position` | `str` | 뿌리가 있는 지지의 기둥 |
+| `slot` | `HiddenSlot` | 지장간의 자리(`"main"` 정기·`"middle"` 중기·`"initial"` 여기) |
+| `hidden_stem` | `HeavenlyStem` | 그 자리의 천간 |
+
+### `Reveal`
+
+지장간 하나의 투출 하나.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `branch_position` | `str` | 지장간이 숨은 지지의 기둥 |
+| `slot` | `HiddenSlot` | 지장간의 자리 |
+| `stem` | `HeavenlyStem` | 그 천간 |
+| `stem_positions` | `tuple[str, ...]` | 같은 천간이 놓인 기둥을 연→시 순서로. 비어 있지 않습니다 |
+
+### `DayMasterStrength`
+
+일간의 강약.
+
+| 필드 · 프로퍼티 | 타입 | 설명 |
+| --- | --- | --- |
+| `day_master` | `HeavenlyStem` | 일간 |
+| `in_season` | `bool` | 득령 — 월지가 일간을 돕는지 |
+| `on_day_branch` | `bool` | 득지 — 일지가 일간을 돕는지 |
+| `with_support` | `bool` | 득세 — 나머지 다섯 글자 가운데 셋 이상이 일간을 돕는지 |
+| `supporters` | `tuple[tuple[str, str], ...]` | 일간을 뺀 일곱 글자 가운데 일간을 돕는 글자 `(기둥, "stem" \| "branch")` |
+| `level` | `DayMasterLevel` | `"신강"` 또는 `"신약"` |
+| `method` | `StrengthMethod` | 가른 방법 |
+| `gains` | `int` | 득령·득지·득세 가운데 얻은 수(0~3) |
+| `support_count` | `int` | 일간을 돕는 글자 수 |
+
+### `Gyeokguk`
+
+월령으로 정한 격국 하나. 안내: [격국](four-pillars.md#격국).
+
+| 필드 · 프로퍼티 | 타입 | 설명 |
+| --- | --- | --- |
+| `name` | `GyeokgukName` | 격국 이름(`"건록격"`·`"양인격"`·`"월겁격"`·`"식신격"` … `"정인격"`) |
+| `reason` | `GyeokgukReason` | 무엇으로 정했는지 — `"prosperity"`·`"blade"`·`"revealed"`·`"main"` |
+| `ten_god` | `TenGod \| None` | 바탕이 된 지장간의 십신. 건록격·양인격은 `None`, 월겁격은 비견·겁재 |
+| `stem` | `HeavenlyStem \| None` | 바탕이 된 월령 지장간의 천간. 건록격·양인격은 `None` |
+| `slot` | `HiddenSlot \| None` | 그 지장간의 자리(`"main"`·`"middle"`·`"initial"`). 건록격·양인격은 `None` |
+| `revealed_positions` | `tuple[str, ...]` | 그 천간이 드러난 기둥을 연→시 순서로(일간 자리는 뺌). `reason` 이 `"revealed"` 일 때만 비어 있지 않습니다 |
+| `candidates` | `tuple[`[`GyeokgukCandidate`](#gyeokgukcandidate)`, ...]` | 월령 지장간 가운데 천간에 드러난 것을 모두 정기·중기·여기 순서로. `name` 은 이 가운데 대표 하나(먼저 드러난 것, 구현 정책)이고 겸격이 성립했다는 뜻이 아닙니다. 건록격·양인격은 빈 튜플 |
+| `hanja` | `str` | 이름의 한자(`"建祿格"` … `"正印格"`) |
+
+### `GyeokgukCandidate`
+
+월령 지장간 가운데 천간에 드러난 것 하나. 안내: [격국](four-pillars.md#격국).
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `name` | `GyeokgukName` | 그 천간의 십신으로 부르는 격국 이름. 비견·겁재는 진·술·축·미월에서만 후보가 되고 `"월겁격"` |
+| `ten_god` | `TenGod` | 일간 기준 십신 |
+| `stem` | `HeavenlyStem` | 지장간의 천간 |
+| `slot` | `HiddenSlot` | 지장간의 자리(`"main"`·`"middle"`·`"initial"`) |
+| `revealed_positions` | `tuple[str, ...]` | 그 천간이 드러난 기둥을 연→시 순서로. 비어 있지 않습니다 |
+
+### `Yongsin`
+
+용신 후보 모음. 안내: [용신](four-pillars.md#용신).
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `balance` | [`BalanceYongsin`](#balanceyongsin) | 억부용신 후보 |
+| `climate` | [`ClimateYongsin`](#climateyongsin) | 조후용신 후보 |
+
+### `BalanceYongsin`
+
+억부용신 후보.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `level` | `DayMasterLevel` | 일간의 강약(`"신강"`·`"신약"`) |
+| `groups` | `tuple[YongsinGroup, ...]` | 후보 십신 묶음 — 신강이면 `("식상", "재성", "관성")`, 신약이면 `("인성", "비겁")` |
+| `elements` | `tuple[FiveElement, ...]` | `groups` 와 짝이 맞는 오행 |
+| `method` | `StrengthMethod` | 강약을 가른 방법(`"gains"`·`"majority"`) — 같은 원국이 방법에 따라 반대 후보가 될 수 있어 남깁니다. 기본값 `"gains"` |
+
+### `ClimateYongsin`
+
+조후용신 후보.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `stems` | `tuple[HeavenlyStem, ...]` | 「궁통보감」 의 그 일간·월지 칸이 용신으로 든 천간(보조·조건부 제외)을 책의 순서로. 빈 튜플은 「용신 없음」 이 아니라 「표에서 읽어 낼 수 없음」(지금 표에는 없음) |
+| `elements` | `tuple[FiveElement, ...]` | `stems` 의 오행을 처음 나온 순서로, 겹치지 않게 |
+| `revealed` | `tuple[HeavenlyStem, ...]` | `stems` 가운데 원국의 네 천간에 놓인 것(책의 순서) |
+| `from_season_lead` | `bool` | 그 달의 글이 아니라 계절 단위 개요에서 옮긴 칸인지 |
 
 ### `Relation`
 
@@ -619,6 +925,17 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 | `end` | `datetime` | 다음 달을 여는 절의 절입 순간(UTC, 제외). 축월은 다음 해 입춘 |
 | `luck_pillar` | [`LuckPillar`](#luckpillar) `\| None` | `term.date` 순간에 걸린 대운(`YearlyLuck` 과 같은 규칙) |
 | `korean` | `str` | 간지의 한글 표기(`"경인"`) |
+
+### `DailyLuck`
+
+일운 하나. 안내: [일진과 일운](four-pillars.md#일진과-일운).
+
+| 필드 · 속성 | 타입 | 설명 |
+| --- | --- | --- |
+| `date` | [`SolarDate`](#solardate) | 양력 날짜. 하루는 자정에 시작합니다 |
+| `pillar` | [`Pillar`](#pillar) | 그날의 일진 |
+| `ten_gods` | [`TenGodPair`](#tengodpair) | 일간 기준 십신(지지는 본기) |
+| `korean` | `str` | 일진의 한글 표기(`"경술"`) |
 
 ### `SolarDate`
 
@@ -694,6 +1011,26 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 | `earth_follows` | `EARTH_FOLLOWS_FIRE` | `"fire"` | 화토동법 — 무·기를 병·정과 같이 셉니다(기본) |
 | `earth_follows` | `EARTH_FOLLOWS_WATER` | `"water"` | 수토동법 — 무·기를 임·계와 같이 셉니다 |
 
+### `ElementBasis` · `StrengthMethod` 값
+
+오행 분포와 일간 강약의 관법입니다. 둘은 서로 독립입니다.
+
+| 인자 | 상수 | 값 | 뜻 |
+| --- | --- | --- | --- |
+| `basis` | `ELEMENT_BASIS_CHARACTERS` | `"characters"` | 천간 넷과 지지 넷, 여덟 글자를 한 글자씩 셉니다(기본) |
+| `basis` | `ELEMENT_BASIS_HIDDEN_STEMS` | `"hidden_stems"` | 천간 넷과 네 지지의 지장간 천간 전부를 한 글자씩 셉니다 |
+| `method` | `STRENGTH_GAINS` | `"gains"` | 득령·득지·득세 가운데 둘 이상이면 신강(기본) |
+| `method` | `STRENGTH_MAJORITY` | `"majority"` | 일간을 뺀 일곱 글자 가운데 일간을 돕는 글자가 넷 이상이면 신강 |
+
+### `GyeokgukSource` 값
+
+격국을 월령 지장간의 어느 천간에서 고를지입니다.
+
+| 인자 | 상수 | 값 | 뜻 |
+| --- | --- | --- | --- |
+| `source` | `GYEOKGUK_REVEALED` | `"revealed"` | 천간에 드러난 지장간(투출)이 있으면 그것을, 없으면 정기를 씁니다(기본) |
+| `source` | `GYEOKGUK_MAIN` | `"main"` | 투출을 보지 않고 늘 정기를 씁니다 |
+
 ### `SpiritBase` 값
 
 12신살의 기준 기둥입니다.
@@ -764,6 +1101,8 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 | `TwelveSpirit` | `"겁살"` · `"재살"` · `"천살"` · `"지살"` · `"연살"` · `"월살"` · `"망신"` · `"장성"` · `"반안"` · `"역마"` · `"육해"` · `"화개"` |
 | `SpiritBase` | `"year"` · `"day"` — `get_twelve_spirit_chart` 의 기준 기둥 |
 | `SpiritName` | `"괴강"` · `"천을귀인"` · `"양인"` · `"월덕"` · `"문창"` |
+| `NayinName` | `"해중금"` … `"대해수"` — 납음 이름 서른 |
+| `ThreeDisasterStage` | `"들삼재"` · `"눌삼재"` · `"날삼재"` — `get_three_disaster` 의 결과 |
 | `NobleGeng` | `"ox_goat"` · `"horse_tiger"` |
 | `BladeRule` | `"yang"` · `"all"` |
 | `LiteraryXin` | `"dog"` · `"rat"` |
@@ -790,6 +1129,12 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 | `TWELVE_SPIRITS_HANJA` | `("劫殺", "災殺", "天殺", "地殺", "年殺", "月殺", "亡身", "將星", "攀鞍", "驛馬", "六害", "華蓋")` — `TWELVE_SPIRITS` 와 같은 순서, 한국 통용 표기 |
 | `SPIRITS` | `("괴강", "천을귀인", "양인", "월덕", "문창")` — `find_spirits` 의 출력 순서. 12신살과 다른 묶음 |
 | `SPIRITS_HANJA` | `("魁罡", "天乙貴人", "羊刃", "月德", "文昌")` — `SPIRITS` 와 같은 순서 |
+| `NAYIN` | 납음 이름 서른(한글) — 60갑자를 두 개씩 묶은 쌍의 순서(`"해중금"` … `"대해수"`) |
+| `NAYIN_HANJA` | 납음 이름 서른(한자) — `NAYIN` 과 같은 순서 |
+| `GYEOKGUK` | `("건록격", "양인격", "월겁격", "식신격", "상관격", "편재격", "정재격", "편관격", "정관격", "편인격", "정인격")` |
+| `GYEOKGUK_HANJA` | `("建祿格", "陽刃格", "月劫格", "食神格", "傷官格", "偏財格", "正財格", "偏官格", "正官格", "偏印格", "正印格")` — `GYEOKGUK` 과 같은 순서 |
+| `CLIMATE_YONGSIN` | 「궁통보감」 조후용신 표 — 일간(갑~계) 열 줄 × 인월~축월 열두 칸의 한자 문자열. 지지 번호 `b` 의 칸은 `row[(b - 2) % 12]` |
+| `THREE_DISASTER_STAGES` | `("들삼재", "눌삼재", "날삼재")` — 삼재가 들어오는 해·머무는 해·나가는 해 순서 |
 | `RELATION_KINDS` | `("천간합", "천간충", "육합", "삼합", "반합", "방합", "충", "형", "파", "해")` — `find_relations` 의 출력 순서 |
 | `SOLAR_TERM_NAMES` | 24절기 한글 이름. 번호 순서(`"소한"` … `"동지"`) |
 | `SOLAR_TERM_NAMES_HANJA` | 24절기 한자 이름. 번호 순서(`"小寒"` … `"冬至"`) |
@@ -810,5 +1155,6 @@ pysaju 가 내는 모든 예외의 기반 클래스.
 입력 값이 지원 범위를 벗어났거나 존재하지 않는 날짜·간지일 때. `PysajuError` 와 `ValueError` 를 함께
 상속하므로 `except ValueError` 로도 잡힙니다.
 
-타입 자체가 틀린 입력(정수 자리에 문자열·`float`·`bool`, 시간대 없는 `datetime`)은 이 예외가 아니라
-내장 `TypeError` 입니다.
+타입 자체가 틀린 입력(정수 자리에 문자열·`float`·`bool`, 천간·지지·성별·관법 같은 문자열 자리에 `None`·정수,
+시간대 없는 `datetime`)은 이 예외가 아니라 내장 `TypeError` 입니다. 문자열인데 지원하지 않는 값(`"x"`)은
+`InvalidInputError` 입니다. `gender=None` 처럼 문서가 생략값으로 허용한 `None` 은 그대로입니다.
