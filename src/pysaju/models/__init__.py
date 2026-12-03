@@ -17,8 +17,11 @@ from pysaju.models.ten_gods import DayTenGodPair, TenGodChart, TenGodPair
 from pysaju.models.true_solar_time import TrueSolarTime
 from pysaju.models.twelve_spirits import TwelveSpiritChart
 from pysaju.models.twelve_stages import TwelveStageChart
+from pysaju.models.yongsin import BalanceYongsin, ClimateYongsin, Yongsin
 
 __all__ = [
+    "BalanceYongsin",
+    "ClimateYongsin",
     "DailyLuck",
     "DayMasterStrength",
     "DayTenGodPair",
@@ -52,6 +55,7 @@ __all__ = [
     "TwelveStageChart",
     "YearlyLuck",
     "YinYangPair",
+    "Yongsin",
     "require_pillar",
     "require_saju",
 ]

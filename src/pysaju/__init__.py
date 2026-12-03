@@ -1,4 +1,4 @@
-"""사주팔자·음양력 변환·24절기·십신·지장간·12운성·12신살·신살·납음오행·오행 분포·일간 강약·격국·합충형파해·
+"""사주팔자·음양력 변환·24절기·십신·지장간·12운성·12신살·신살·납음오행·오행 분포·일간 강약·격국·용신·합충형파해·
 공망·대운·세운·월운·일운·삼재를 계산하는 라이브러리.
 
 >>> from pysaju import calculate_four_pillars
@@ -22,6 +22,7 @@ from pysaju.astro.solar_terms import (
 )
 from pysaju.astro.sun import apparent_solar_longitude, equation_of_time_minutes
 from pysaju.constants import (
+    CLIMATE_YONGSIN,
     DEFAULT_LONGITUDE,
     EARTHLY_BRANCHES,
     EARTHLY_BRANCHES_HANJA,
@@ -68,9 +69,12 @@ from pysaju.features.twelve_spirits import get_twelve_spirit, get_twelve_spirit_
 from pysaju.features.twelve_stages import get_twelve_stage, get_twelve_stage_chart
 from pysaju.features.void_branches import get_void_branches
 from pysaju.features.yearly_monthly_luck import get_monthly_luck, get_yearly_luck
+from pysaju.features.yongsin import get_balance_yongsin, get_climate_yongsin, get_yongsin
 from pysaju.lunar.calendar_table import LUNAR_MAX_YEAR, LUNAR_MIN_YEAR
 from pysaju.lunar.convert import is_valid_solar_date, lunar_to_solar, solar_to_lunar
 from pysaju.models import (
+    BalanceYongsin,
+    ClimateYongsin,
     DailyLuck,
     DayMasterStrength,
     DayTenGodPair,
@@ -104,6 +108,7 @@ from pysaju.models import (
     TwelveStageChart,
     YearlyLuck,
     YinYangPair,
+    Yongsin,
 )
 from pysaju.options import (
     BLADE_ALL,
@@ -173,12 +178,14 @@ from pysaju.options import (
     TwelveStage,
     YinDirection,
     YinYang,
+    YongsinGroup,
 )
 from pysaju.saju import calculate_four_pillars, four_pillars_to_string
 
 __all__ = [
     "BLADE_ALL",
     "BLADE_YANG",
+    "CLIMATE_YONGSIN",
     "DEFAULT_LONGITUDE",
     "EARTHLY_BRANCHES",
     "EARTHLY_BRANCHES_HANJA",
@@ -239,7 +246,9 @@ __all__ = [
     "YIN_REVERSE",
     "YIN_SAME",
     "YIN_YANG",
+    "BalanceYongsin",
     "BladeRule",
+    "ClimateYongsin",
     "DailyLuck",
     "DayBoundary",
     "DayMasterLevel",
@@ -302,6 +311,8 @@ __all__ = [
     "YinDirection",
     "YinYang",
     "YinYangPair",
+    "Yongsin",
+    "YongsinGroup",
     "__version__",
     "apparent_solar_longitude",
     "calculate_four_pillars",
@@ -311,7 +322,9 @@ __all__ = [
     "find_roots",
     "find_spirits",
     "four_pillars_to_string",
+    "get_balance_yongsin",
     "get_branch_ten_god",
+    "get_climate_yongsin",
     "get_daily_luck",
     "get_day_master_strength",
     "get_day_pillar",
@@ -339,6 +352,7 @@ __all__ = [
     "get_twelve_stage_chart",
     "get_void_branches",
     "get_yearly_luck",
+    "get_yongsin",
     "is_valid_solar_date",
     "lunar_to_solar",
     "solar_to_lunar",

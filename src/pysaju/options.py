@@ -31,6 +31,8 @@ NayinName: TypeAlias = Literal[
 GyeokgukName: TypeAlias = Literal[
     "건록격", "양인격", "월겁격", "식신격", "상관격", "편재격", "정재격", "편관격", "정관격", "편인격", "정인격"
 ]  # fmt: skip
+#: 억부용신이 가리키는 십신 묶음 — 일간의 힘을 빼는 식상·재성·관성, 일간을 돕는 인성·비겁
+YongsinGroup: TypeAlias = Literal["식상", "재성", "관성", "인성", "비겁"]
 #: 십신 차트에서 일간 자리 표기
 DayMasterLabel: TypeAlias = Literal["일간"]
 
