@@ -10,8 +10,9 @@
 커밋될 파일(추적 중이거나 gitignore 되지 않은 새 파일)의 경로와 내용, 모든 커밋 메시지,
 그리고 ``--dist`` 를 주면 ``dist/`` 의 sdist·wheel 안 파일과 메타데이터입니다.
 
-토큰은 **출력하지 않습니다.** 위치와 종류만 보고해 CI 로그에 남지 않게 합니다. 토큰을 하나도
-모으지 못하면 검사할 수 없으므로 실패합니다 — 조용히 통과시키지 않습니다.
+토큰은 **출력하지 않습니다.** 위치와 종류만 보고해 CI 로그에 남지 않게 합니다. 검사할 수 없으면
+실패합니다 — 조용히 통과시키지 않습니다: 토큰을 하나도 모으지 못했거나, 검사에 필요한 git 명령이
+실패했거나(저장소가 아님 등), ``--dist`` 에서 wheel·sdist 를 하나라도 찾지 못했거나 열지 못했을 때입니다.
 
 사용법::
 
@@ -38,6 +39,10 @@ TOKEN_SOURCE_DIR = ROOT / ".upstream"
 ENV_VAR = "PROVENANCE_DENYLIST"
 MIN_TOKEN_LENGTH = 4
 SEPARATORS = re.compile(r"[-_\s]+")
+
+
+class CheckUnavailableError(RuntimeError):
+    """검사를 할 수 없는 상태 — 0건으로 통과시키면 안 되므로 호출자가 비정상 종료합니다."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,8 +109,18 @@ def collect_tokens() -> list[str]:
 
 
 def _git(*args: str) -> str:
-    result = subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, check=False)
-    return result.stdout if result.returncode == 0 else ""
+    """git 출력을 돌려줍니다. 실행하지 못하거나 실패하면 ``CheckUnavailableError`` — 빈 결과와 구별하기 위해서입니다."""
+    try:
+        result = subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, check=False)
+    except OSError as error:
+        msg = f"git 을 실행할 수 없습니다 ({error.__class__.__name__})"
+        raise CheckUnavailableError(msg) from error
+    if result.returncode != 0:
+        lines = result.stderr.strip().splitlines()
+        detail = lines[-1] if lines else "출력 없음"
+        msg = f"git {args[0]} 이(가) 실패했습니다 (종료 코드 {result.returncode}): {detail}"
+        raise CheckUnavailableError(msg)
+    return result.stdout
 
 
 def _repository_files() -> list[str]:
@@ -171,16 +186,11 @@ def _archive_members(archive: Path) -> Iterator[tuple[str, bytes]]:
                     yield member.name, extracted.read()
 
 
-def scan_dist(tokens: list[str]) -> Iterator[Finding]:
-    dist = ROOT / "dist"
-    archives = sorted(p for p in dist.glob("*") if p.is_file()) if dist.is_dir() else []
-    if not archives:
-        yield Finding("dist/", "배포 산출물 없음 — uv build 를 먼저 돌리세요")
-        return
-    for archive in archives:
-        if _matches(archive.name, tokens):
-            yield Finding(f"dist/{archive.name}", "산출물 이름")
+def _scan_archive(archive: Path, tokens: list[str]) -> Iterator[Finding]:
+    members = 0
+    try:
         for name, data in _archive_members(archive):
+            members += 1
             where = f"dist/{archive.name}!{name}"
             if _matches(name, tokens):
                 yield Finding(where, "산출물 경로")
@@ -188,6 +198,28 @@ def scan_dist(tokens: list[str]) -> Iterator[Finding]:
             if text is not None:
                 kind = "메타데이터" if name.endswith(("METADATA", "PKG-INFO")) else "산출물 내용"
                 yield from _scan_text(text, where, kind, tokens)
+    except (zipfile.BadZipFile, tarfile.TarError, OSError, EOFError) as error:
+        yield Finding(f"dist/{archive.name}", f"산출물을 열 수 없음 ({error.__class__.__name__})")
+        return
+    if members == 0:
+        yield Finding(f"dist/{archive.name}", "산출물이 비어 있음")
+
+
+def scan_dist(tokens: list[str]) -> Iterator[Finding]:
+    """wheel 과 sdist 를 **각각** 찾아 열어 검사합니다. 둘 중 하나라도 없으면 실패입니다."""
+    dist = ROOT / "dist"
+    files = sorted(p for p in dist.glob("*") if p.is_file()) if dist.is_dir() else []
+    wheels = [p for p in files if p.suffix == ".whl"]
+    sdists = [p for p in files if p.name.endswith(".tar.gz")]
+    if not wheels:
+        yield Finding("dist/", "wheel(.whl) 없음 — uv build 를 먼저 돌리세요")
+    if not sdists:
+        yield Finding("dist/", "sdist(.tar.gz) 없음 — uv build 를 먼저 돌리세요")
+    for path in files:
+        if _matches(path.name, tokens):
+            yield Finding(f"dist/{path.name}", "산출물 이름")
+    for archive in [*wheels, *sdists]:
+        yield from _scan_archive(archive, tokens)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -204,7 +236,15 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
 
-    findings = [*scan_repository(tokens), *scan_commit_messages(tokens)]
+    try:
+        findings = [*scan_repository(tokens), *scan_commit_messages(tokens)]
+    except CheckUnavailableError as error:
+        # git 의 오류 문구에 토큰이 섞여도 로그에 남지 않게 가립니다
+        message = str(error)
+        for token in tokens:
+            message = re.sub(re.escape(token), "***", message, flags=re.IGNORECASE)
+        print(f"출처 검사 불능: {message}", file=sys.stderr)
+        return 2
     if args.dist:
         findings.extend(scan_dist(tokens))
 
