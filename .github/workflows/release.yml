@@ -63,11 +63,12 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       # actionlint-py 는 sdist 빌드 중 GitHub 에서 바이너리를 받다 가끔 실패하고, 게이트는 워크플로를 검사하지 않습니다.
+      # 이어지는 uv run 은 --no-sync — 없으면 기본 그룹이 다시 동기화돼 빼 둔 workflows 그룹이 설치됩니다.
       - run: uv sync --all-groups --no-group workflows --locked
-      - run: uv run ruff format --check
-      - run: uv run ruff check
-      - run: uv run ty check
-      - run: uv run pytest
+      - run: uv run --no-sync ruff format --check
+      - run: uv run --no-sync ruff check
+      - run: uv run --no-sync ty check
+      - run: uv run --no-sync pytest
 
   provenance:
     name: 출처 검사 (sdist · wheel 포함)
