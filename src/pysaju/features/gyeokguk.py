@@ -5,8 +5,9 @@
 
 1. 월지가 일간의 건록 자리면 **건록격**.
 2. 양간이고 월지가 일간의 양인 자리(건록 앞 한 칸)면 **양인격**.
-3. 월령 지장간 가운데 비견·겁재가 아닌 천간이 천간에 드러났으면(투출) 그 십신의 격. 여럿이면 정기 → 중기 → 여기 순으로
-   먼저 드러난 것. ``source="main"`` 이면 이 단계를 건너뜁니다.
+3. 월령 지장간 가운데 천간에 드러난 것(투출)이 있으면 그 십신의 격. 여럿이면 정기 → 중기 → 여기 순으로 먼저 드러난 것.
+   비견·겁재는 격이 되지 못해 건너뛰지만, 진·술·축·미월(잡기)에서는 「透乙則用月刦」 대로 월겁격입니다.
+   ``source="main"`` 이면 이 단계를 건너뜁니다.
 4. 그 밖에는 정기의 십신으로 격을 정합니다. 정기가 비견·겁재(건록·양인 자리가 아닌 월지)면 **월겁격**.
 
 건록·양인 자리는 :data:`pysaju.constants.STEM_PROSPERITY_BRANCH_INDEX` 의 표입니다(12운성의 건록·제왕과 같은 자리,
@@ -26,6 +27,8 @@ from pysaju.features.ten_gods import get_ten_god
 from pysaju.models import FourPillars, Gyeokguk
 from pysaju.options import GYEOKGUK_MAIN, PILLAR_POSITIONS, GyeokgukName, GyeokgukSource, TenGod
 
+#: 진(4)·미(7)·술(10)·축(1)월 — 「자평진전」 이 잡기(雜氣)라 하여 지장간 가운데 투출한 것을 취한다고 한 달
+_MISCELLANEOUS_BRANCHES: Final = frozenset({1, 4, 7, 10})
 #: 월령 지장간의 십신 → 격국 이름. 비견·겁재는 격이 되지 못하고(월겁격은 정기가 비겁일 때의 이름)
 #: 여덟 십신만 격이 됩니다.
 _GOD_GYEOKGUK: Final[dict[TenGod, GyeokgukName]] = {
@@ -63,11 +66,19 @@ def get_gyeokguk(pillars: FourPillars, *, source: GyeokgukSource = "revealed") -
     if chosen != GYEOKGUK_MAIN:
         for slot, stem in hidden:
             god = get_ten_god(day_stem, stem)
+            # 일간 자신은 투출로 세지 않습니다(일간과 같은 천간은 언제나 비견)
             positions = tuple(
-                pos for pos, p in zip(PILLAR_POSITIONS, pillars.pillars, strict=True) if p.heavenly_stem == stem
+                pos
+                for pos, p in zip(PILLAR_POSITIONS, pillars.pillars, strict=True)
+                if pos != "day" and p.heavenly_stem == stem
             )
-            if god in _GOD_GYEOKGUK and positions:
+            if not positions:
+                continue
+            if god in _GOD_GYEOKGUK:
                 return Gyeokguk(_GOD_GYEOKGUK[god], "revealed", god, stem, slot, positions)
+            if month_branch in _MISCELLANEOUS_BRANCHES:
+                # 「論雜氣如何取用」: 진·술·축·미월은 투출한 것을 쓰고 「透乙則用月刦」 — 비겁이 드러나도 월겁입니다
+                return Gyeokguk("월겁격", "revealed", god, stem, slot, positions)
     slot, stem = hidden[0]
     god = get_ten_god(day_stem, stem)
     return Gyeokguk(_GOD_GYEOKGUK.get(god, "월겁격"), "main", god, stem, slot, ())
