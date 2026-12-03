@@ -20,6 +20,7 @@ from pysaju import (
     get_nayin,
     get_nayin_chart,
 )
+from pysaju.constants import NAYIN_HANJA
 from pysaju.ganji import pillar_at
 
 
@@ -156,3 +157,24 @@ def test_the_chart_rejects_a_non_pillars_argument() -> None:
     # when & then
     with pytest.raises(TypeError, match="FourPillars"):
         _loose(get_nayin_chart)("갑자")
+
+
+#: 「삼명통회」 권1(NLC416-13jh000156 영인본, PDF 35~36쪽·인쇄쪽 一九~二〇)에서 읽은 납음 이름 서른 — 쌍 순서대로.
+#: 갑신·을유는 영인본이 「井泉水」 라 적습니다(우리 표는 통용 이름 「泉中水」).
+SANMING_TONGHUI_HANJA = (
+    "海中金", "爐中火", "大林木", "路傍土", "劍鋒金", "山頭火", "澗下水", "城頭土", "白鑞金", "楊柳木",
+    "井泉水", "屋上土", "霹靂火", "松柏木", "長流水", "沙中金", "山下火", "平地木", "壁上土", "金箔金",
+    "覆燈火", "天河水", "大驛土", "釵釧金", "桑柘木", "大溪水", "沙中土", "天上火", "石榴木", "大海水",
+)  # fmt: skip
+
+
+def test_hanja_names_agree_with_the_sanming_tonghui_scan_except_the_one_variant() -> None:
+    # when
+    differing = [
+        (i, ours, theirs)
+        for i, (ours, theirs) in enumerate(zip(NAYIN_HANJA, SANMING_TONGHUI_HANJA, strict=True))
+        if ours != theirs
+    ]
+
+    # then
+    assert differing == [(10, "泉中水", "井泉水")]
