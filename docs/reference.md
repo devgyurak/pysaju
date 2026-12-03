@@ -396,8 +396,8 @@ get_day_master_strength(pillars: FourPillars, *, method: StrengthMethod = "gains
 get_gyeokguk(pillars: FourPillars, *, source: GyeokgukSource = "revealed") -> Gyeokguk
 ```
 
-격국을 [`Gyeokguk`](#gyeokguk) 로. `source` 는 `"revealed"`(투출 우선, 기본)·`"main"`(늘 정기)이고 모르는 값이면
-`InvalidInputError`. `FourPillars`(`SajuResult` 포함)가 아니면 `TypeError`.
+격국을 [`Gyeokguk`](#gyeokguk) 로. `source` 는 `"revealed"`(투출 우선, 기본)·`"main"`(늘 정기)이고 문자열이 아니면 `TypeError`,
+모르는 문자열이면 `InvalidInputError`. `FourPillars`(`SajuResult` 포함)가 아니면 `TypeError`.
 
 ---
 

@@ -216,17 +216,69 @@ def test_the_main_stem_wins_when_the_main_and_the_middle_are_both_revealed() -> 
     assert result == Gyeokguk("식신격", "revealed", "식신", "병", "main", ("hour",))
 
 
-def test_a_peer_stem_on_the_surface_never_makes_the_geok() -> None:
+def test_a_peer_stem_revealed_in_a_miscellaneous_month_is_a_wolgeop_geok() -> None:
     # given
-    # 갑목 일간, 월지 인은 갑의 록이라 건록격 — 그 자리가 아니면 비견은 격이 못 된다는 것을 월지 진으로 봅니다.
-    # 진의 지장간은 무(정기, 편재)·계(중기, 정인)·을(여기, 겁재). 겁재 을이 드러나도 정기 무로 편재격
-    chart = four("을해", "경진", "갑자", "을해")
+    # 「자평진전」 論雜氣如何取用: 「如甲生三月，透戊則用偏財，透癸則用正印，透乙則用月刦是也」.
+    # 1995-04-13 06:00 을해·경진·갑술·정묘: 갑목 일간, 월지 진의 지장간은 무(정기)·계(중기)·을(여기)
+    # 이고 을만 연간에 드러남
+    saju = calculate_four_pillars(1995, 4, 13, 6, 0)
+
+    # when
+    result = get_gyeokguk(saju)
+
+    # then
+    assert result == Gyeokguk("월겁격", "revealed", "겁재", "을", "initial", ("year",))
+
+
+@pytest.mark.parametrize(
+    ("chart", "expected"),
+    [
+        # 같은 갑목·진월에서 무가 드러나면 편재, 계가 드러나면 정인 — 같은 대목의 앞 두 사례
+        (four("무자", "경진", "갑술", "을해"), Gyeokguk("편재격", "revealed", "편재", "무", "main", ("year",))),
+        (four("계해", "경진", "갑술", "정묘"), Gyeokguk("정인격", "revealed", "정인", "계", "middle", ("year",))),
+    ],
+    ids=["wu_revealed", "gui_revealed"],
+)
+def test_the_other_cases_of_the_same_passage(chart: FourPillars, expected: Gyeokguk) -> None:
+    # when
+    result = get_gyeokguk(chart)
+
+    # then
+    assert result == expected
+
+
+def test_the_main_source_ignores_a_revealed_peer_in_a_miscellaneous_month() -> None:
+    # when
+    result = get_gyeokguk(calculate_four_pillars(1995, 4, 13, 6, 0), source="main")
+
+    # then
+    assert result == Gyeokguk("편재격", "main", "편재", "무", "main", ())
+
+
+def test_the_day_stem_itself_is_not_a_reveal() -> None:
+    # given
+    # 기토 일간·축월: 정기 기는 비견이고 일간 자신뿐이라 투출이 아님 — 정기로 정해 월겁격(main)
+    chart = four("갑자", "을축", "기사", "갑자")
 
     # when
     result = get_gyeokguk(chart)
 
     # then
-    assert result == Gyeokguk("편재격", "main", "편재", "무", "main", ())
+    assert (result.name, result.reason, result.revealed_positions) == ("월겁격", "main", ())
+
+
+def test_a_peer_stem_revealed_outside_the_miscellaneous_months_is_still_skipped() -> None:
+    # given
+    # 병화 일간·인월(사맹월): 지장간은 갑(정기)·병(중기, 비견)·무(여기, 식신). 병과 무가 드러나고 갑은 없음 —
+    # 이 달에는 잡기의 규칙이 없어 비견 병을 건너뛰고 무로 식신격. 사맹월의 비겁 투출은 읽은 대목이 없어
+    # 건너뜀으로 둔 것
+    chart = four("병오", "무인", "병진", "무오")
+
+    # when
+    result = get_gyeokguk(chart)
+
+    # then
+    assert result == Gyeokguk("식신격", "revealed", "식신", "무", "initial", ("month", "hour"))
 
 
 @pytest.mark.parametrize(
@@ -287,11 +339,18 @@ def test_every_non_peer_ten_god_has_its_geok_name(god: str) -> None:
     assert (name, name in GYEOKGUK) == (god + "격", True)
 
 
-@pytest.mark.parametrize("source", ["main_only", "", None, 1])
-def test_unknown_source_is_rejected(source: object) -> None:
+@pytest.mark.parametrize("source", ["main_only", "", "Main"])
+def test_unknown_source_string_is_invalid(source: str) -> None:
     # when & then
     with pytest.raises(InvalidInputError, match="source"):
         _loose(get_gyeokguk)(four("갑자", "갑자", "갑자", "갑자"), source=source)
+
+
+@pytest.mark.parametrize("bad", [None, 1, 1.5, True, b"main", ("main",)], ids=repr)
+def test_a_non_string_source_raises_type_error(bad: object) -> None:
+    # when & then
+    with pytest.raises(TypeError, match="str"):
+        _loose(get_gyeokguk)(four("갑자", "갑자", "갑자", "갑자"), source=bad)
 
 
 @pytest.mark.parametrize("bad", ["정묘", None, ("정", "묘")], ids=repr)
