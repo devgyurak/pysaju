@@ -13,7 +13,6 @@
 
 from __future__ import annotations
 
-import math
 from datetime import UTC, datetime, timedelta
 from typing import Final
 
@@ -110,10 +109,17 @@ def get_luck_pillars(
     보통은 :func:`pysaju.calculate_four_pillars` 에 ``gender`` 를 넘겨 받는 편이 간단합니다.
     """
     when = require_aware_datetime(moment, "moment")
-    if not 2 <= when.astimezone(UTC).year <= 9998:  # 앞뒤 해의 절기까지 볼 수 있어야 합니다
+    try:
+        utc = when.astimezone(UTC)
+    except OverflowError:  # 0001-01-01 의 +시간대나 9999-12-31 의 −시간대는 UTC 로 나타낼 수 없습니다
+        utc = None
+    if utc is None or not 2 <= utc.year <= 9998:  # 앞뒤 해의 절기까지 볼 수 있어야 합니다
         msg = f"moment: 2~9998년 사이여야 합니다 ({when.isoformat()})"
         raise InvalidInputError(msg)
-    instant = math.floor(when.timestamp())
+    # ``timestamp()`` 는 부동소수점이라 먼 연도에서 마이크로초를 잃어 절입 직전이 정각으로 올림됩니다. 기준 시각과의
+    # ``timedelta`` 에서 일·초만 정수로 읽으면 음수 시각에서도 내림(마이크로초 버림)이 지켜집니다.
+    delta = utc - _EPOCH
+    instant = delta.days * 86_400 + delta.seconds
     return luck_pillars_from_instant(
         instant, month_pillar=month_pillar, year_stem_index=year_stem_index, gender=gender, count=count
     )
