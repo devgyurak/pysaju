@@ -11,8 +11,9 @@
 - 장성·화개 — 「삼명통회」 권2 论将星华盖(삼합의 가운데 자리, 삼합 끝의 고지), 「오행정기」 권20 论華蓋
 - 반안 — 「오행정기」 권28(「攀鞍在驛馬後一辰」) / 역마 — 「삼명통회」 권3 论驿马
 - 육해 — 「오행정기」 권28 의 육액(「六厄者，在劫殺後二辰」), 「삼명통회」 권3 论六厄
-- 지살·월살 — 고전의 같은 이름 신살과 자리가 다른 현대 한국 통용 자리(고전 근거 없음). 표에는 겁살에서 지지
-  순서로 센 자리로 적습니다.
+- 지살·연살·월살 — 「격치총서」 제10책 「馬前神殺」(영인본 PDF 32쪽)의 순서와 신·자·진생의 작은 글씨 예
+  (아래 ``BOOK_SEQUENCE``). 「오행정기」 의 地殺 은 겁살 앞 5진(우리 월살 자리)이라 고전 사이에서 갈립니다. 표에는
+  겁살에서 지지 순서로 센 자리로 적습니다.
 """
 
 from __future__ import annotations
@@ -144,6 +145,75 @@ def test_spirits_sit_the_literature_distance_from_yeokma(base: str, spirit: str,
 
     # then
     assert get_twelve_spirit(branch, base_branch=base) == spirit
+
+
+# ---------------------------------------------------------------- 「격치총서」 「馬前神殺」 의 신·자·진생 예
+
+#: 「격치총서」 제10책 32쪽 오른쪽 면의 순서 — 「驛馬 六害 華蓋 劫殺 災殺 天殺 地殺 年殺 月殺 亡神 將星 扳鞍」.
+#: 작은 글씨의 「如申子辰生人，馬在寅，卽起驛馬，(每)宮順行」 에 따라 인에서 역마를 시작해 궁(지지)마다 한 칸씩
+#: 순행합니다.
+BOOK_SEQUENCE = ("역마", "육해", "화개", "겁살", "재살", "천살", "지살", "연살", "월살", "망신", "장성", "반안")
+BOOK_START = "인"  # 「馬在寅」
+BOOK_BASES = ("신", "자", "진")  # 「申子辰生人」
+
+
+def book_example() -> dict[str, str]:
+    """원문 예를 글자 그대로 따라 센 지지 → 신살."""
+    start = EARTHLY_BRANCHES.index(BOOK_START)
+    return {EARTHLY_BRANCHES[(start + i) % 12]: name for i, name in enumerate(BOOK_SEQUENCE)}
+
+
+@pytest.mark.parametrize("base", BOOK_BASES)
+def test_the_book_example_gives_all_twelve_places_for_shin_ja_jin_births(base: str) -> None:
+    # when
+    ours = {branch: get_twelve_spirit(branch, base_branch=base) for branch in EARTHLY_BRANCHES}
+
+    # then
+    assert ours == book_example()
+
+
+@pytest.mark.parametrize(("spirit", "branch"), [("지살", "신"), ("연살", "유"), ("월살", "술")])
+@pytest.mark.parametrize("base", BOOK_BASES)
+def test_the_three_places_the_book_example_gives_independently(spirit: str, branch: str, base: str) -> None:
+    # when
+    placed = get_twelve_spirit(branch, base_branch=base)
+
+    # then
+    # 인(역마)에서 순행해 일곱째 신·여덟째 유·아홉째 술 — 「地殺·年殺·月殺」 의 차례
+    assert placed == spirit
+
+
+@pytest.mark.parametrize(
+    ("base", "year"),
+    [("신", Pillar("경", "신")), ("자", Pillar("경", "자")), ("진", Pillar("경", "진"))],
+    ids=BOOK_BASES,
+)
+def test_the_year_branch_chart_of_a_shin_ja_jin_year_matches_the_book_example(base: str, year: Pillar) -> None:
+    # given
+    # 연지가 신·자·진인 사주 — 연지 기준(기본)에서 네 지지의 신살이 원문 예와 같다.
+    # 일지 기준은 이 예가 뒷받침하지 않는다
+    chart = get_twelve_spirit_chart(FourPillars(year, Pillar("임", "오"), Pillar("갑", "술"), Pillar("을", "해")))
+
+    # when
+    placed = (chart.year, chart.month, chart.day, chart.hour)
+
+    # then
+    example = book_example()
+    assert placed == (example[base], example["오"], example["술"], example["해"])
+
+
+def test_the_five_phases_collection_places_ji_sal_five_steps_before_geopsal_unlike_the_book_example() -> None:
+    # given
+    # 「오행정기」 권28 의 「地殺在劫殺前五辰」: 신자진생의 겁살은 사이고 앞(지지 순서) 다섯 칸은 술.
+    # 「격치총서」 예에서 술은 월살이고 지살은 신이므로 두 문헌이 이 이름의 자리를 다르게 적는다 —
+    # 우리는 「격치총서」 쪽이다
+    five_before = "술"
+
+    # when
+    ours_there = get_twelve_spirit(five_before, base_branch="자")
+
+    # then
+    assert (ours_there, book_example()[five_before]) == ("월살", "월살")
 
 
 # ---------------------------------------------------------------- 삼합 신살 넷(#8 의 표)
