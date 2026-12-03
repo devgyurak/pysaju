@@ -1,8 +1,9 @@
 """오행 분포·통근·투출·일간 강약 — 기대값은 규칙의 정의와 손으로 따진 원국입니다.
 
 일간을 돕는 오행은 일간과 같은 오행과 일간을 생하는 오행(상생 목→화→토→금→수→목)입니다. 득령은 월지, 득지는
-일지, 득세는 나머지 다섯 글자(연간·월간·시간·연지·시지) 가운데 셋 이상이 일간을 도울 때입니다. 판정 방법 자체가
-통용 관법이라(docs/four-pillars.md 의 "오행 분포와 강약") 문헌 표가 아니라 정의에서 손으로 따진 값으로 맞댑니다.
+일지, 득세는 나머지 다섯 글자(연간·월간·시간·연지·시지) 가운데 셋 이상이 일간을 도울 때입니다. 판정 기준 자체가
+이 라이브러리가 채택한 것이라(docs/four-pillars.md 의 "오행 분포와 강약") 문헌 표가 아니라 정의에서 손으로 따진 값으로
+맞댑니다.
 """
 
 from __future__ import annotations
@@ -363,18 +364,27 @@ def test_the_calculated_result_carries_the_default_counts_and_strength() -> None
 # ---------------------------------------------------------------- 입력 검증
 
 
-@pytest.mark.parametrize("basis", ["hidden", "", None, 1])
-def test_unknown_element_basis_is_rejected(basis: object) -> None:
+@pytest.mark.parametrize("basis", ["hidden", "", "Characters"])
+def test_unknown_element_basis_string_is_invalid(basis: str) -> None:
     # when & then
     with pytest.raises(InvalidInputError, match="basis"):
         _loose(get_element_counts)(SPRING, basis=basis)
 
 
-@pytest.mark.parametrize("method", ["weighted", "", None, 1])
-def test_unknown_strength_method_is_rejected(method: object) -> None:
+@pytest.mark.parametrize("method", ["weighted", "", "Gains"])
+def test_unknown_strength_method_string_is_invalid(method: str) -> None:
     # when & then
     with pytest.raises(InvalidInputError, match="method"):
         _loose(get_day_master_strength)(SPRING, method=method)
+
+
+@pytest.mark.parametrize("bad", [None, 1, 1.5, True, b"gains", ("gains",)], ids=repr)
+def test_non_string_options_raise_type_error(bad: object) -> None:
+    # when & then
+    with pytest.raises(TypeError, match="str"):
+        _loose(get_element_counts)(SPRING, basis=bad)
+    with pytest.raises(TypeError, match="str"):
+        _loose(get_day_master_strength)(SPRING, method=bad)
 
 
 @pytest.mark.parametrize("fn", [get_element_counts, find_roots, find_revealed_stems, get_day_master_strength])
