@@ -9,7 +9,7 @@ pysaju 가 공개하는 이름 전부입니다. 처음이라면 [README](../READ
 이 문서는 `tests/test_docs.py` 가 코드와 대조합니다. 공개 이름·함수 시그니처·모델의 필드가
 어긋나면 테스트가 실패하므로, 코드를 바꿨다면 여기도 함께 고쳐야 합니다.
 
-- [사주](#사주) · [십신 · 공망 · 대운](#십신--공망--대운) · [세운 · 월운](#세운--월운) · [일진 · 일운](#일진--일운) · [삼재](#삼재) · [지장간](#지장간) · [12운성](#12운성) · [12신살](#12신살) · [신살](#신살) · [합·충·형·파·해](#합충형파해) · [오행 · 음양](#오행--음양)
+- [사주](#사주) · [십신 · 공망 · 대운](#십신--공망--대운) · [세운 · 월운](#세운--월운) · [일진 · 일운](#일진--일운) · [삼재](#삼재) · [지장간](#지장간) · [12운성](#12운성) · [12신살](#12신살) · [신살](#신살) · [납음오행](#납음오행) · [합·충·형·파·해](#합충형파해) · [오행 · 음양](#오행--음양)
 - [양력 · 음력](#양력--음력) · [24절기 · 태양](#24절기--태양)
 - [모델](#모델) · [옵션과 타입 별칭](#옵션과-타입-별칭) · [상수](#상수) · [예외](#예외)
 
@@ -318,6 +318,30 @@ find_spirits(pillars: FourPillars, *, noble_geng: NobleGeng = "ox_goat", blade: 
 
 ---
 
+## 납음오행
+
+60갑자 서른 쌍의 납음(해중금·노중화 …)을 돌려줍니다. 표와 근거는 [사주 계산의 납음오행 절](four-pillars.md#납음오행)에
+있습니다. 네 기둥의 납음은 `calculate_four_pillars` 결과의 `nayin` 으로도 받습니다.
+
+### `get_nayin`
+
+```py
+get_nayin(stem: str, branch: str) -> Nayin
+```
+
+간지 `stem`·`branch` 의 [`Nayin`](#nayin). 한글 천간·지지가 아니거나 60갑자에 없는 짝(갑축 등)이면 `InvalidInputError`.
+
+### `get_nayin_chart`
+
+```py
+get_nayin_chart(pillars: FourPillars) -> NayinChart
+```
+
+네 기둥 각각의 납음을 [`NayinChart`](#nayinchart) 로 돌려줍니다. `SajuResult` 를 그대로 넘길 수 있고 결과의 `nayin` 과
+같습니다. `FourPillars` 가 아니면 `TypeError`.
+
+---
+
 ## 합·충·형·파·해
 
 기둥 사이의 천간합·천간충·육합·삼합·반합·방합·충·형·파·해를 찾습니다. 관계가 있는지만 내고 해석·길흉·합화 성립
@@ -458,6 +482,7 @@ equation_of_time_minutes(moment: datetime) -> float
 | `relations` | `tuple[`[`Relation`](#relation)`, ...]` | 네 기둥 사이의 합·충·형·파·해(기본 관법) |
 | `twelve_spirits` | [`TwelveSpiritChart`](#twelvespiritchart) | 네 지지의 12신살(연지 기준) |
 | `spirits` | `tuple[`[`Spirit`](#spirit)`, ...]` | 성립한 신살(괴강·천을귀인·양인·월덕·문창, 기본 관법) |
+| `nayin` | [`NayinChart`](#nayinchart) | 네 기둥의 납음오행 |
 | `luck_pillars` | [`LuckPillarInfo`](#luckpillarinfo) `\| None` | 대운. `gender` 를 줬을 때만 있습니다 |
 
 ### `FourPillars`
@@ -612,6 +637,24 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 | `name` | `SpiritName` | 신살 이름(`"괴강"`·`"천을귀인"`·`"양인"`·`"월덕"`·`"문창"`) |
 | `positions` | `tuple[str, ...]` | 신살이 놓인 기둥 이름(`"year"`·`"month"`·`"day"`·`"hour"`)을 연→시 순서로. 비어 있지 않습니다 |
 | `hanja` | `str` | 이름의 한자(`"魁罡"`·`"天乙貴人"`·`"羊刃"`·`"月德"`·`"文昌"`) |
+
+### `Nayin`
+
+간지 하나의 납음. 안내: [납음오행](four-pillars.md#납음오행).
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `name` | `NayinName` | 이름(`"해중금"` … `"대해수"`) |
+| `hanja` | `str` | 이름의 한자(`"海中金"`) |
+| `element` | `FiveElement` | 납음 오행 — 이름의 마지막 글자 |
+
+### `NayinChart`
+
+네 기둥의 납음.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `year` · `month` · `day` · `hour` | [`Nayin`](#nayin) | 연주·월주·일주·시주의 납음 |
 
 ### `Relation`
 
@@ -828,6 +871,7 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 | `TwelveSpirit` | `"겁살"` · `"재살"` · `"천살"` · `"지살"` · `"연살"` · `"월살"` · `"망신"` · `"장성"` · `"반안"` · `"역마"` · `"육해"` · `"화개"` |
 | `SpiritBase` | `"year"` · `"day"` — `get_twelve_spirit_chart` 의 기준 기둥 |
 | `SpiritName` | `"괴강"` · `"천을귀인"` · `"양인"` · `"월덕"` · `"문창"` |
+| `NayinName` | `"해중금"` … `"대해수"` — 납음 이름 서른 |
 | `ThreeDisasterStage` | `"들삼재"` · `"눌삼재"` · `"날삼재"` — `get_three_disaster` 의 결과 |
 | `NobleGeng` | `"ox_goat"` · `"horse_tiger"` |
 | `BladeRule` | `"yang"` · `"all"` |
@@ -855,6 +899,8 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 | `TWELVE_SPIRITS_HANJA` | `("劫殺", "災殺", "天殺", "地殺", "年殺", "月殺", "亡身", "將星", "攀鞍", "驛馬", "六害", "華蓋")` — `TWELVE_SPIRITS` 와 같은 순서, 한국 통용 표기 |
 | `SPIRITS` | `("괴강", "천을귀인", "양인", "월덕", "문창")` — `find_spirits` 의 출력 순서. 12신살과 다른 묶음 |
 | `SPIRITS_HANJA` | `("魁罡", "天乙貴人", "羊刃", "月德", "文昌")` — `SPIRITS` 와 같은 순서 |
+| `NAYIN` | 납음 이름 서른(한글) — 60갑자를 두 개씩 묶은 쌍의 순서(`"해중금"` … `"대해수"`) |
+| `NAYIN_HANJA` | 납음 이름 서른(한자) — `NAYIN` 과 같은 순서 |
 | `THREE_DISASTER_STAGES` | `("들삼재", "눌삼재", "날삼재")` — 삼재가 들어오는 해·머무는 해·나가는 해 순서 |
 | `RELATION_KINDS` | `("천간합", "천간충", "육합", "삼합", "반합", "방합", "충", "형", "파", "해")` — `find_relations` 의 출력 순서 |
 | `SOLAR_TERM_NAMES` | 24절기 한글 이름. 번호 순서(`"소한"` … `"동지"`) |

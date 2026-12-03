@@ -33,6 +33,7 @@ from pysaju import (
     get_day_pillar,
     get_hidden_stems,
     get_monthly_luck,
+    get_nayin,
     get_twelve_stage_chart,
     get_yearly_luck,
     solar_to_lunar,
@@ -530,6 +531,30 @@ def test_twelve_stage_comparison_covers_every_stem_and_branch_pair() -> None:
 
     # then
     assert len(pairs) == len(HEAVENLY_STEMS) * len(EARTHLY_BRANCHES)
+
+
+# ---------------------------------------------------------------- 납음오행
+#
+# ``lunar_python`` 의 ``LunarUtil.NAYIN`` 은 60갑자마다 납음 이름(간체)을 한자로 둡니다. 우리 한자 이름과 글자 체계만
+# 다르므로(번체·간체) 간체를 번체로 옮겨 맞댑니다.
+
+SIMPLIFIED_TO_TRADITIONAL = str.maketrans(
+    {"炉": "爐", "剑": "劍", "锋": "鋒", "头": "頭", "涧": "澗", "蜡": "蠟", "杨": "楊", "雳": "靂",
+     "长": "長", "灯": "燈", "驿": "驛", "钗": "釵", "钏": "釧"}
+)  # fmt: skip
+
+
+def test_nayin_names_agree_for_all_sixty_pairs() -> None:
+    # when
+    mismatches = [
+        (gz, ours.hanja, theirs)
+        for gz, theirs in LunarUtil.NAYIN.items()
+        if (ours := get_nayin(*_pillar(gz).korean)).hanja != theirs.translate(SIMPLIFIED_TO_TRADITIONAL)
+    ]
+
+    # then
+    assert mismatches == []
+    assert len(LunarUtil.NAYIN) == 60
 
 
 # ---------------------------------------------------------------- 합·충

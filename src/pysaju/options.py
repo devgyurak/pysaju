@@ -21,6 +21,12 @@ TwelveSpirit: TypeAlias = Literal[
 SpiritName: TypeAlias = Literal["괴강", "천을귀인", "양인", "월덕", "문창"]
 #: 삼재의 세 해 — 들어오는 해·머무는 해·나가는 해
 ThreeDisasterStage: TypeAlias = Literal["들삼재", "눌삼재", "날삼재"]
+#: 납음오행의 이름 서른 — 해중금·노중화 …
+NayinName: TypeAlias = Literal[
+    "해중금", "노중화", "대림목", "노방토", "검봉금", "산두화", "간하수", "성두토", "백랍금", "양류목",
+    "천중수", "옥상토", "벽력화", "송백목", "장류수", "사중금", "산하화", "평지목", "벽상토", "금박금",
+    "복등화", "천하수", "대역토", "차천금", "상자목", "대계수", "사중토", "천상화", "석류목", "대해수",
+]  # fmt: skip
 #: 십신 차트에서 일간 자리 표기
 DayMasterLabel: TypeAlias = Literal["일간"]
 

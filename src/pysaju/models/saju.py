@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from pysaju.models.hidden_stems import HiddenStemChart, HiddenStemTenGodChart
 from pysaju.models.luck import LuckPillarInfo
+from pysaju.models.nayin import NayinChart
 from pysaju.models.pillar import FourPillars
 from pysaju.models.relations import Relation
 from pysaju.models.spirits import Spirit
@@ -31,6 +32,7 @@ class SajuResult(FourPillars):
     - ``relations`` — 네 기둥 사이의 합·충·형·파·해(기본 관법)
     - ``twelve_spirits`` — 네 지지의 12신살(연지 기준)
     - ``spirits`` — 성립한 신살(괴강·천을귀인·양인·월덕·문창, 기본 관법)과 놓인 기둥
+    - ``nayin`` — 네 기둥의 납음오행(해중금 …)
     - ``luck_pillars`` — 대운. 성별을 넘겼을 때만 있고, 아니면 ``None``
     """
 
@@ -42,6 +44,7 @@ class SajuResult(FourPillars):
     relations: tuple[Relation, ...]
     twelve_spirits: TwelveSpiritChart
     spirits: tuple[Spirit, ...]
+    nayin: NayinChart
     luck_pillars: LuckPillarInfo | None = None
 
 
