@@ -9,7 +9,7 @@ pysaju 가 공개하는 이름 전부입니다. 처음이라면 [README](../READ
 이 문서는 `tests/test_docs.py` 가 코드와 대조합니다. 공개 이름·함수 시그니처·모델의 필드가
 어긋나면 테스트가 실패하므로, 코드를 바꿨다면 여기도 함께 고쳐야 합니다.
 
-- [사주](#사주) · [십신 · 공망 · 대운](#십신--공망--대운) · [세운 · 월운](#세운--월운) · [일진 · 일운](#일진--일운) · [삼재](#삼재) · [지장간](#지장간) · [12운성](#12운성) · [12신살](#12신살) · [신살](#신살) · [납음오행](#납음오행) · [합·충·형·파·해](#합충형파해) · [오행 · 음양](#오행--음양)
+- [사주](#사주) · [십신 · 공망 · 대운](#십신--공망--대운) · [세운 · 월운](#세운--월운) · [일진 · 일운](#일진--일운) · [삼재](#삼재) · [지장간](#지장간) · [12운성](#12운성) · [12신살](#12신살) · [신살](#신살) · [납음오행](#납음오행) · [오행 분포 · 강약](#오행-분포--강약) · [합·충·형·파·해](#합충형파해) · [오행 · 음양](#오행--음양)
 - [양력 · 음력](#양력--음력) · [24절기 · 태양](#24절기--태양)
 - [모델](#모델) · [옵션과 타입 별칭](#옵션과-타입-별칭) · [상수](#상수) · [예외](#예외)
 
@@ -342,6 +342,49 @@ get_nayin_chart(pillars: FourPillars) -> NayinChart
 
 ---
 
+## 오행 분포 · 강약
+
+오행 글자 수, 천간의 통근, 지장간의 투출, 일간의 강약을 돌려줍니다. 기준과 한계는
+[사주 계산의 오행 분포와 강약 절](four-pillars.md#오행-분포와-강약)에 있습니다. 기본 관법의 오행 분포와 강약은
+`calculate_four_pillars` 결과의 `element_counts`·`strength` 로도 받습니다. 네 함수 모두 `FourPillars`(`SajuResult` 포함)가
+아니면 `TypeError` 입니다.
+
+### `get_element_counts`
+
+```py
+get_element_counts(pillars: FourPillars, *, basis: ElementBasis = "characters") -> ElementCounts
+```
+
+오행마다 글자 수를 [`ElementCounts`](#elementcounts) 로. `basis` 는 `"characters"`(여덟 글자, 기본)·`"hidden_stems"`(천간 넷과
+지장간 천간 전부)이고 모르는 값이면 `InvalidInputError`.
+
+### `find_roots`
+
+```py
+find_roots(pillars: FourPillars) -> tuple[Root, ...]
+```
+
+천간 넷의 통근을 [`Root`](#root) 로. 천간 연→시, 지지 연→시, 정기·중기·여기 순서. 뿌리가 없으면 빈 튜플입니다.
+
+### `find_revealed_stems`
+
+```py
+find_revealed_stems(pillars: FourPillars) -> tuple[Reveal, ...]
+```
+
+지장간의 투출을 [`Reveal`](#reveal) 로. 지지 연→시, 정기·중기·여기 순서. 투출이 없으면 빈 튜플입니다.
+
+### `get_day_master_strength`
+
+```py
+get_day_master_strength(pillars: FourPillars, *, method: StrengthMethod = "gains") -> DayMasterStrength
+```
+
+일간의 강약을 [`DayMasterStrength`](#daymasterstrength) 로. `method` 는 `"gains"`(득령·득지·득세 둘 이상, 기본)·
+`"majority"`(일간을 뺀 일곱 글자 가운데 넷 이상)이고 모르는 값이면 `InvalidInputError`.
+
+---
+
 ## 합·충·형·파·해
 
 기둥 사이의 천간합·천간충·육합·삼합·반합·방합·충·형·파·해를 찾습니다. 관계가 있는지만 내고 해석·길흉·합화 성립
@@ -483,6 +526,8 @@ equation_of_time_minutes(moment: datetime) -> float
 | `twelve_spirits` | [`TwelveSpiritChart`](#twelvespiritchart) | 네 지지의 12신살(연지 기준) |
 | `spirits` | `tuple[`[`Spirit`](#spirit)`, ...]` | 성립한 신살(괴강·천을귀인·양인·월덕·문창, 기본 관법) |
 | `nayin` | [`NayinChart`](#nayinchart) | 네 기둥의 납음오행 |
+| `element_counts` | [`ElementCounts`](#elementcounts) | 오행 분포(여덟 글자, 기본 관법) |
+| `strength` | [`DayMasterStrength`](#daymasterstrength) | 일간의 강약(득령·득지·득세, 기본 관법) |
 | `luck_pillars` | [`LuckPillarInfo`](#luckpillarinfo) `\| None` | 대운. `gender` 를 줬을 때만 있습니다 |
 
 ### `FourPillars`
@@ -644,7 +689,11 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 
 | 필드 | 타입 | 설명 |
 | --- | --- | --- |
-| `name` | `NayinName` | 이름(`"해중금"` … `"대해수"`) |
+| `name` | `ElementBasis` | `"characters"` · `"hidden_stems"` — `get_element_counts` 의 세는 단위 |
+| `StrengthMethod` | `"gains"` · `"majority"` — `get_day_master_strength` 의 방법 |
+| `DayMasterLevel` | `"신강"` · `"신약"` |
+| `HiddenSlot` | `"main"` · `"middle"` · `"initial"` — 지장간의 정기·중기·여기 자리 |
+| `NayinName` | 이름(`"해중금"` … `"대해수"`) |
 | `hanja` | `str` | 이름의 한자(`"海中金"`) |
 | `element` | `FiveElement` | 납음 오행 — 이름의 마지막 글자 |
 
@@ -655,6 +704,54 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 | 필드 | 타입 | 설명 |
 | --- | --- | --- |
 | `year` · `month` · `day` · `hour` | [`Nayin`](#nayin) | 연주·월주·일주·시주의 납음 |
+
+### `ElementCounts`
+
+오행마다 센 글자 수. 안내: [오행 분포와 강약](four-pillars.md#오행-분포와-강약).
+
+| 필드 · 메서드 · 프로퍼티 | 타입 | 설명 |
+| --- | --- | --- |
+| `wood` · `fire` · `earth` · `metal` · `water` | `int` | 목·화·토·금·수의 글자 수 |
+| `get(element)` | `int` | 오행 이름(`"목"` …)으로 읽습니다. 오행 이름이 아니면 `InvalidInputError` |
+| `total` | `int` | 센 글자 수의 합 |
+
+### `Root`
+
+천간 하나의 통근 하나.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `stem_position` | `str` | 뿌리를 찾는 천간의 기둥(`"year"`·`"month"`·`"day"`·`"hour"`) |
+| `branch_position` | `str` | 뿌리가 있는 지지의 기둥 |
+| `slot` | `HiddenSlot` | 지장간의 자리(`"main"` 정기·`"middle"` 중기·`"initial"` 여기) |
+| `hidden_stem` | `HeavenlyStem` | 그 자리의 천간 |
+
+### `Reveal`
+
+지장간 하나의 투출 하나.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `branch_position` | `str` | 지장간이 숨은 지지의 기둥 |
+| `slot` | `HiddenSlot` | 지장간의 자리 |
+| `stem` | `HeavenlyStem` | 그 천간 |
+| `stem_positions` | `tuple[str, ...]` | 같은 천간이 놓인 기둥을 연→시 순서로. 비어 있지 않습니다 |
+
+### `DayMasterStrength`
+
+일간의 강약.
+
+| 필드 · 프로퍼티 | 타입 | 설명 |
+| --- | --- | --- |
+| `day_master` | `HeavenlyStem` | 일간 |
+| `in_season` | `bool` | 득령 — 월지가 일간을 돕는지 |
+| `on_day_branch` | `bool` | 득지 — 일지가 일간을 돕는지 |
+| `with_support` | `bool` | 득세 — 나머지 다섯 글자 가운데 셋 이상이 일간을 돕는지 |
+| `supporters` | `tuple[tuple[str, str], ...]` | 일간을 뺀 일곱 글자 가운데 일간을 돕는 글자 `(기둥, "stem" \| "branch")` |
+| `level` | `DayMasterLevel` | `"신강"` 또는 `"신약"` |
+| `method` | `StrengthMethod` | 가른 방법 |
+| `gains` | `int` | 득령·득지·득세 가운데 얻은 수(0~3) |
+| `support_count` | `int` | 일간을 돕는 글자 수 |
 
 ### `Relation`
 
@@ -800,6 +897,17 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 | `yin_direction` | `YIN_SAME` | `"same"` | 음양동생 — 음간도 짝 양간의 장생지에서 순행합니다 |
 | `earth_follows` | `EARTH_FOLLOWS_FIRE` | `"fire"` | 화토동법 — 무·기를 병·정과 같이 셉니다(기본) |
 | `earth_follows` | `EARTH_FOLLOWS_WATER` | `"water"` | 수토동법 — 무·기를 임·계와 같이 셉니다 |
+
+### `ElementBasis` · `StrengthMethod` 값
+
+오행 분포와 일간 강약의 관법입니다. 둘은 서로 독립입니다.
+
+| 인자 | 상수 | 값 | 뜻 |
+| --- | --- | --- | --- |
+| `basis` | `ELEMENT_BASIS_CHARACTERS` | `"characters"` | 천간 넷과 지지 넷, 여덟 글자를 한 글자씩 셉니다(기본) |
+| `basis` | `ELEMENT_BASIS_HIDDEN_STEMS` | `"hidden_stems"` | 천간 넷과 네 지지의 지장간 천간 전부를 한 글자씩 셉니다 |
+| `method` | `STRENGTH_GAINS` | `"gains"` | 득령·득지·득세 가운데 둘 이상이면 신강(기본) |
+| `method` | `STRENGTH_MAJORITY` | `"majority"` | 일간을 뺀 일곱 글자 가운데 일간을 돕는 글자가 넷 이상이면 신강 |
 
 ### `SpiritBase` 값
 

@@ -13,6 +13,7 @@ from pysaju.features.luck_pillars import luck_pillars_from_instant
 from pysaju.features.nayin import get_nayin_chart
 from pysaju.features.relations import find_relations
 from pysaju.features.spirits import find_spirits
+from pysaju.features.strength import get_day_master_strength, get_element_counts
 from pysaju.features.ten_gods import get_ten_god_chart
 from pysaju.features.twelve_spirits import get_twelve_spirit_chart
 from pysaju.features.twelve_stages import get_twelve_stage_chart
@@ -108,6 +109,8 @@ def calculate_four_pillars(
         twelve_spirits=get_twelve_spirit_chart(pillars),
         spirits=find_spirits(pillars),
         nayin=get_nayin_chart(pillars),
+        element_counts=get_element_counts(pillars),
+        strength=get_day_master_strength(pillars),
         luck_pillars=luck,
     )
 
