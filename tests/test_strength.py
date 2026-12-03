@@ -399,3 +399,48 @@ def test_options_are_keyword_only() -> None:
     # when & then
     with pytest.raises(TypeError):
         _loose(get_day_master_strength)(SPRING, "majority")
+
+
+# ---------------------------------------------------------------- 실제 원국 — 문서의 한계 사례
+
+
+def test_a_real_chart_shows_roots_that_the_surface_strength_does_not_count() -> None:
+    # given
+    # 2003-10-30 16:15 계미·임술·병자·병신. 손으로 센 값: 천간 계수·임수·병화·병화(수 2, 화 2), 지지 미토·술토·자수·신금
+    # (토 2, 수 1, 금 1). 병화 일간을 돕는 글자(화·목)는 시간의 병 하나뿐이다.
+    # 미(정·을·기)와 술(신·정·무)의 지장간에 정화가 있다
+    saju = calculate_four_pillars(2003, 10, 30, 16, 15)
+
+    # when
+    day_roots = [r for r in find_roots(saju) if r.stem_position == "day"]
+    majority = get_day_master_strength(saju, method="majority")
+
+    # then
+    assert str(saju) == "계미연주, 임술월주, 병자일주, 병신시주"
+    assert saju.element_counts == ElementCounts(wood=0, fire=2, earth=2, metal=1, water=3)
+    assert saju.strength == DayMasterStrength("병", False, False, False, (("hour", "stem"),), "신약", "gains")
+    assert majority.level == "신약"
+    # 병화는 여기·중기의 정화에 뿌리를 두지만(통근) 연지 미의 중기 을목(인성)은 화의 뿌리가 아니다
+    assert day_roots == [Root("day", "year", "initial", "정"), Root("day", "month", "middle", "정")]
+
+
+@pytest.mark.parametrize(
+    ("chart", "flags", "level_by_method"),
+    [
+        # 사례 A — 득령·득지 없음, 나머지 다섯 글자가 모두 일간 갑을 도움
+        (CROWD, (False, False, True), {"gains": "신약", "majority": "신강"}),
+        # 사례 B — 득령·득지 있음, 나머지 다섯 글자는 하나도 돕지 않음
+        (LONELY, (True, True, False), {"gains": "신강", "majority": "신약"}),
+    ],
+    ids=["case_a", "case_b"],
+)
+def test_the_two_methods_reverse_on_the_documented_cases(
+    chart: FourPillars, flags: tuple[bool, bool, bool], level_by_method: dict[str, str]
+) -> None:
+    # when
+    results = {m: get_day_master_strength(chart, method=m) for m in ("gains", "majority")}  # type: ignore[arg-type]
+
+    # then
+    first = results["gains"]
+    assert (first.in_season, first.on_day_branch, first.with_support) == flags
+    assert {m: r.level for m, r in results.items()} == level_by_method
