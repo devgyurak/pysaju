@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from itertools import pairwise
 from zoneinfo import ZoneInfo
 
@@ -12,6 +12,7 @@ from pysaju import (
     EARTHLY_BRANCHES,
     HEAVENLY_STEMS,
     FourPillars,
+    InvalidInputError,
     Pillar,
     TrueSolarTime,
     calculate_four_pillars,
@@ -24,6 +25,7 @@ from pysaju import (
     get_hidden_stem_ten_gods,
     get_hidden_stems,
     get_luck_pillars,
+    get_solar_term,
     get_ten_god,
     get_ten_god_chart,
     get_twelve_stage,
@@ -516,6 +518,46 @@ def test_a_hundred_and_twenty_luck_pillars_fit_from_modern_births() -> None:
 
     # then
     assert (len(longest.pillars), longest.pillars[:10]) == (120, luck.pillars)
+
+
+@pytest.mark.parametrize(
+    ("offset", "start_age"),
+    [
+        (timedelta(microseconds=-2), 1),
+        (timedelta(microseconds=-1), 1),
+        (timedelta(0), 10),
+    ],
+    ids=["2us_before", "1us_before", "exact"],
+)
+def test_forward_luck_around_a_far_future_jeolip_keeps_microsecond_boundaries(
+    offset: timedelta, start_age: int
+) -> None:
+    # given
+    # 2600년 입춘 — 먼 연도의 timestamp() 는 마이크로초를 보존하지 못해 입춘 1µs 전이 정각으로 올림됐습니다.
+    # 순행 대운은 출생 뒤 첫 절입까지 세므로 직전(입춘이 곧 옴)이면 첫 대운이 1세, 정각(이미 입춘)이면 다음 절까지 10세
+    jeolip = get_solar_term(2600, 2).date
+
+    # when
+    luck = get_luck_pillars(
+        moment=jeolip + offset, month_pillar=Pillar("갑", "자"), year_stem_index=0, gender="male", count=1
+    )
+
+    # then
+    assert luck.start_age == start_age
+
+
+@pytest.mark.parametrize(
+    "moment",
+    [
+        datetime(1, 1, 1, 0, 0, tzinfo=timezone(timedelta(hours=9))),
+        datetime(9999, 12, 31, 23, 59, 59, 999999, tzinfo=timezone(timedelta(hours=-9))),
+    ],
+    ids=["year_1_east", "year_9999_west"],
+)
+def test_moments_that_cannot_be_converted_to_utc_are_out_of_range(moment: datetime) -> None:
+    # when & then
+    with pytest.raises(InvalidInputError, match="2~9998년"):
+        get_luck_pillars(moment=moment, month_pillar=Pillar("갑", "자"), year_stem_index=0, gender="male")
 
 
 # ---------------------------------------------------------------- 십신·공망·음양오행
