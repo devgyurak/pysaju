@@ -1,6 +1,6 @@
 # AGENTS.md — pysaju
 
-사주팔자(四柱八字)·음양력 변환·24절기·십신·지장간·12운성·12신살·신살·납음오행·오행 분포·일간 강약·격국·합충형파해·대운·세운·월운·일운·일진·삼재·공망을 계산하는 순수 파이썬 라이브러리.
+사주팔자(四柱八字)·음양력 변환·24절기·십신·지장간·12운성·12신살·신살·납음오행·오행 분포·일간 강약·격국·용신·합충형파해·대운·세운·월운·일운·일진·삼재·공망을 계산하는 순수 파이썬 라이브러리.
 런타임 의존성 0, 공개 PyPI 로 배포합니다.
 
 **독립 구현입니다.** 계산의 근거는 공개 1차 자료와 우리가 직접 짠 천문 계산뿐입니다.
@@ -73,7 +73,7 @@ __init__.py           공개 API 재수출(__all__) — 로직 없음
    │
 saju.py               calculate_four_pillars · four_pillars_to_string
    │
-features/             ten_gods · hidden_stems · twelve_stages · relations · twelve_spirits · spirits · nayin · strength · gyeokguk · void_branches · luck_pillars · yearly_monthly_luck · daily_luck · three_disasters
+features/             ten_gods · hidden_stems · twelve_stages · relations · twelve_spirits · spirits · nayin · strength · gyeokguk · yongsin · void_branches · luck_pillars · yearly_monthly_luck · daily_luck · three_disasters
    │
 pillars.py            네 기둥(연·월·일·시)
    │
@@ -249,6 +249,7 @@ def test_every_kasi_month_start_converts_to_lunar_first_day() -> None:
 | **문헌의 납음표·독립 구현** | `tests/test_nayin.py`, `tests/test_crossvalidation.py` | 납음오행: 60갑자 서른 쌍의 이름을 우리 `NAYIN` 과 따로 한글 쌍으로 적은 표, 이름 마지막 글자와 오행수 암산법(통용 검산법)으로 오행 60개 검산, 60갑자 주기, `lunar_python` 의 60갑자 납음 한자와 번체·간체 변환 뒤 전수 일치. **이름 서른은 문헌 원문과 대조하지 못함**(`docs/four-pillars.md` 의 "납음오행") |
 | **규칙의 정의** | `tests/test_strength.py` | 오행 분포·통근·투출·일간 강약: 상생(목→화→토→금→수→목)에서 "일간을 돕는 오행"(같은 오행·일간을 생하는 오행)의 정의로 일간 10 × 월지 12(득령)·일지 12(득지) 전수, 손으로 따진 원국(1987-03-08 07:40·1987-12-09 03:30·1992-10-24 05:30)의 분포·통근·투출·강약, 두 방법이 갈리는 사주 둘. **판정 방법 자체가 문헌 대목이 아닌 통용 관법**(`docs/four-pillars.md` 의 "오행 분포와 강약")이라 문헌 표 대조는 없고 `lunar_python` 에 강약 판정이 없어 독립 구현 대조도 없음 |
 | **규칙의 정의(격국)** | `tests/test_gyeokguk.py` | 격국: 십간록(갑 인·을 묘·병·무 사·정·기 오·경 신·신 유·임 해·계 자)과 양인(건록 앞 한 칸)을 우리 상수와 따로 글자로 적은 표, 일간 10 × 월지 12 전수(투출 없는 원국에서 정기의 십신·건록·양인·월겁), 투출 우선·정기 우선·비견 투출 무시의 손으로 따진 원국. **판정 틀은 통용 관법**이고 「자평진전」 의 인용 둘(「專求月令」·「木生寅卯 … 另取用神」, 간체 2차 인용)만 확인(`docs/four-pillars.md` 의 "격국"). `lunar_python` 에 격국이 없어 독립 구현 대조 없음 |
+| **문헌의 조후표·규칙의 정의** | `tests/test_yongsin.py`, `tests/yongsin_quotes.py` | 용신: 「궁통보감」(欄江網, 위키문헌 oldid 2294674) 일간 10 × 월 12 칸의 첫 대목 120개를 그대로 옮겨 표의 천간이 글의 순서와 어긋나지 않는지(예외 칸은 이유와 함께 명시)·첫 천간이 첫 문장에 나오는지·계절 단위 개요 칸의 표시를 대조. 억부용신은 상생·상극을 우리 상수와 따로 적은 정의로 일간 10 × 신강·신약, 손으로 따진 원국. **표를 옮긴 규칙(용신으로 앞세운 천간을 글의 순서로, 조건부·보조·금기 제외)은 글을 읽고 가린 것**이고 한 판만 읽었음(`docs/four-pillars.md` 의 "용신"). `lunar_python` 에 용신이 없어 독립 구현 대조 없음 |
 | **KASI 역서** | `tests/test_solar_terms.py` (`tests/kasi.py`) | 2018~2027년판 24기 표 240개: 전부 1분 이내, 분 단위 불일치 4% 이하(예외 목록 없이). 이용 조건을 확인할 때까지 자료는 커밋하지 않고 로컬에만 둡니다 — 없으면 건너뜁니다 |
 | **IERS·USNO 관측 ΔT** | `tests/test_ephemeris.py` | USNO 월별 ΔT 와 0.1초 이내 |
 | **독립 구현** | `tests/test_crossvalidation.py` | `lunar_python` 과 네 기둥(일·시주 불일치 0, 연·월주 ≥98%), 대운(방향·간지 불일치 0, 시작 시점 두 시진 안), 절입 90초(1900~2015년 40초) 이내, 반올림 전 절입 6초(1900~2015년)와 세차율 점검(1800년대−2000년대 평균 차 ±6초), 음력 ≥95%, 지장간(정기 12지지 일치, 축·인·진·사·미·신·술 구성 일치, 나머지 차이는 자·묘·오·유의 여기와 해의 무토 — 문헌 표에서 적은 기대값), 12운성(기본 관법만: `lunar_python` 의 여덟 글자를 넣어 네 지지 불일치 0, 천간×지지 120쌍을 모두 지남), 교운 순간(`getStartSolar` 와 20일 안 — 달력 연도·세는나이 단위라 대운 연결은 그대로 맞대지 않음), 세운·월운 간지(불일치 0), 일진(1900~2099년 이레 간격 10,436일 불일치 0), 합·충 짝(천간합·천간충·육합·충의 글자 쌍 불일치 0 — 합화 오행과 삼합·형·파·해는 `lunar_python` 에 없음) |

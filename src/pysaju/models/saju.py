@@ -15,6 +15,7 @@ from pysaju.models.strength import DayMasterStrength, ElementCounts
 from pysaju.models.ten_gods import TenGodChart
 from pysaju.models.twelve_spirits import TwelveSpiritChart
 from pysaju.models.twelve_stages import TwelveStageChart
+from pysaju.models.yongsin import Yongsin
 from pysaju.options import EarthlyBranch
 
 
@@ -38,6 +39,7 @@ class SajuResult(FourPillars):
     - ``element_counts`` — 오행 분포(여덟 글자를 한 글자씩 센 기본)
     - ``strength`` — 일간의 강약(신강·신약, 득령·득지·득세 기본 관법)
     - ``gyeokguk`` — 월령으로 정한 격국(투출을 우선하는 기본 관법)
+    - ``yongsin`` — 용신 후보(억부용신·조후용신, 기본 관법)
     - ``luck_pillars`` — 대운. 성별을 넘겼을 때만 있고, 아니면 ``None``
     """
 
@@ -53,6 +55,7 @@ class SajuResult(FourPillars):
     element_counts: ElementCounts
     strength: DayMasterStrength
     gyeokguk: Gyeokguk
+    yongsin: Yongsin
     luck_pillars: LuckPillarInfo | None = None
 
 

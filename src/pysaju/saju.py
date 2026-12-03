@@ -19,6 +19,7 @@ from pysaju.features.ten_gods import get_ten_god_chart
 from pysaju.features.twelve_spirits import get_twelve_spirit_chart
 from pysaju.features.twelve_stages import get_twelve_stage_chart
 from pysaju.features.void_branches import get_void_branches
+from pysaju.features.yongsin import get_yongsin
 from pysaju.lunar.calendar_table import LUNAR_MAX_YEAR
 from pysaju.lunar.convert import is_valid_solar_date, lunar_to_solar
 from pysaju.models import FourPillars, SajuResult, TrueSolarTime
@@ -113,6 +114,7 @@ def calculate_four_pillars(
         element_counts=get_element_counts(pillars),
         strength=get_day_master_strength(pillars),
         gyeokguk=get_gyeokguk(pillars),
+        yongsin=get_yongsin(pillars),
         luck_pillars=luck,
     )
 

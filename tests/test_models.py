@@ -11,6 +11,8 @@ import pytest
 
 import pysaju
 from pysaju import (
+    BalanceYongsin,
+    ClimateYongsin,
     DayMasterStrength,
     DayTenGodPair,
     ElementCounts,
@@ -42,6 +44,7 @@ from pysaju import (
     TwelveStageChart,
     YearlyLuck,
     YinYangPair,
+    Yongsin,
     calculate_four_pillars,
     get_daily_luck,
     get_monthly_luck,
@@ -51,10 +54,11 @@ from pysaju import (
 from pysaju.options import EarthlyBranch, HeavenlyStem
 
 MODELS = [
-    DayMasterStrength, DayTenGodPair, ElementCounts, ElementPair, FourPillars, Gyeokguk, HiddenStemChart,
-    HiddenStemTenGodChart, HiddenStemTenGods, HiddenStems, LuckPillar, LuckPillarInfo, LunarDate, MonthlyLuck, Nayin,
-    NayinChart, Pillar, Relation, Reveal, Root, SajuResult, SolarDate, SolarTerm, Spirit, TenGodChart, TenGodPair,
-    TrueSolarTime, TwelveSpiritChart, TwelveStageChart, YearlyLuck, YinYangPair,
+    BalanceYongsin, ClimateYongsin, DayMasterStrength, DayTenGodPair, ElementCounts, ElementPair, FourPillars,
+    Gyeokguk, HiddenStemChart, HiddenStemTenGodChart, HiddenStemTenGods, HiddenStems, LuckPillar, LuckPillarInfo,
+    LunarDate, MonthlyLuck, Nayin, NayinChart, Pillar, Relation, Reveal, Root, SajuResult, SolarDate, SolarTerm,
+    Spirit, TenGodChart, TenGodPair, TrueSolarTime, TwelveSpiritChart, TwelveStageChart, YearlyLuck, YinYangPair,
+    Yongsin,
 ]  # fmt: skip
 
 
@@ -81,7 +85,7 @@ def test_models_have_no_mutable_collection_fields(model: type) -> None:
     "field",
     ["day", "ten_gods", "hidden_stems", "hidden_stem_ten_gods", "twelve_stages", "relations", "twelve_spirits",
      "spirits", "nayin", "element_counts", "strength", "gyeokguk",
-     "luck_pillars"],
+     "yongsin", "luck_pillars"],
 )  # fmt: skip
 def test_saju_result_cannot_be_modified(field: str) -> None:
     # given
