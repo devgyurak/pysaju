@@ -19,7 +19,8 @@ from __future__ import annotations
 from typing import Final
 
 from pysaju._validation import require_element_basis, require_strength_method
-from pysaju.constants import BRANCH_ELEMENT_INDEX, BRANCH_HIDDEN_STEM_INDEX, HEAVENLY_STEMS, STEM_ELEMENT_INDEX
+from pysaju.constants import BRANCH_ELEMENT_INDEX, HEAVENLY_STEMS, STEM_ELEMENT_INDEX
+from pysaju.features.hidden_stems import hidden_stem_slots
 from pysaju.models import DayMasterStrength, ElementCounts, FourPillars, Reveal, Root
 from pysaju.options import (
     ELEMENT_BASIS_HIDDEN_STEMS,
@@ -27,12 +28,9 @@ from pysaju.options import (
     STRENGTH_MAJORITY,
     DayMasterLevel,
     ElementBasis,
-    HiddenSlot,
     StrengthMethod,
 )
 
-#: 지장간의 자리 이름을 정기부터 부르는 순서 — 지장간 표는 여기·중기·정기 순이지만 통근·투출은 정기부터 냅니다.
-_SLOTS: Final[tuple[HiddenSlot, HiddenSlot, HiddenSlot]] = ("main", "middle", "initial")
 #: 득세로 보려면 다섯 글자 가운데 일간을 돕는 글자가 이만큼 있어야 합니다(과반).
 _SUPPORT_MAJORITY_OF_FIVE: Final = 3
 #: ``"majority"`` 방법에서 일곱 글자 가운데 신강이 되는 최소 글자 수(과반).
@@ -48,12 +46,6 @@ def _require(pillars: object) -> FourPillars:
     return pillars
 
 
-def _hidden_in_order(branch_index: int) -> tuple[tuple[HiddenSlot, int], ...]:
-    """지지의 지장간을 정기 → 중기 → 여기 순으로 ``(자리, 천간 번호)`` 로. 없는 자리는 뺍니다."""
-    initial, middle, main = BRANCH_HIDDEN_STEM_INDEX[branch_index]
-    return tuple((slot, stem) for slot, stem in zip(_SLOTS, (main, middle, initial), strict=True) if stem is not None)
-
-
 def get_element_counts(pillars: FourPillars, *, basis: ElementBasis = "characters") -> ElementCounts:
     """네 기둥에서 오행마다 글자 수를 셉니다.
 
@@ -64,7 +56,7 @@ def get_element_counts(pillars: FourPillars, *, basis: ElementBasis = "character
     use_hidden = require_element_basis(basis) == ELEMENT_BASIS_HIDDEN_STEMS
     elements = [STEM_ELEMENT_INDEX[p.stem_index] for p in four.pillars]
     if use_hidden:
-        elements += [STEM_ELEMENT_INDEX[stem] for p in four.pillars for _, stem in _hidden_in_order(p.branch_index)]
+        elements += [STEM_ELEMENT_INDEX[stem] for p in four.pillars for _, stem in hidden_stem_slots(p.branch_index)]
     else:
         elements += [BRANCH_ELEMENT_INDEX[p.branch_index] for p in four.pillars]
     return ElementCounts(*(elements.count(i) for i in range(5)))
@@ -82,7 +74,7 @@ def find_roots(pillars: FourPillars) -> tuple[Root, ...]:
         Root(stem_position, branch_position, slot, HEAVENLY_STEMS[hidden])
         for stem_position, stem_pillar in zip(PILLAR_POSITIONS, four.pillars, strict=True)
         for branch_position, branch_pillar in zip(PILLAR_POSITIONS, four.pillars, strict=True)
-        for slot, hidden in _hidden_in_order(branch_pillar.branch_index)
+        for slot, hidden in hidden_stem_slots(branch_pillar.branch_index)
         if STEM_ELEMENT_INDEX[hidden] == STEM_ELEMENT_INDEX[stem_pillar.stem_index]
     )
 
@@ -103,7 +95,7 @@ def find_revealed_stems(pillars: FourPillars) -> tuple[Reveal, ...]:
             tuple(pos for pos, stem in zip(PILLAR_POSITIONS, stem_indices, strict=True) if stem == hidden),
         )
         for branch_position, branch_pillar in zip(PILLAR_POSITIONS, four.pillars, strict=True)
-        for slot, hidden in _hidden_in_order(branch_pillar.branch_index)
+        for slot, hidden in hidden_stem_slots(branch_pillar.branch_index)
     )
     return tuple(reveal for reveal in reveals if reveal.stem_positions)
 

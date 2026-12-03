@@ -9,7 +9,7 @@ pysaju 가 공개하는 이름 전부입니다. 처음이라면 [README](../READ
 이 문서는 `tests/test_docs.py` 가 코드와 대조합니다. 공개 이름·함수 시그니처·모델의 필드가
 어긋나면 테스트가 실패하므로, 코드를 바꿨다면 여기도 함께 고쳐야 합니다.
 
-- [사주](#사주) · [십신 · 공망 · 대운](#십신--공망--대운) · [세운 · 월운](#세운--월운) · [일진 · 일운](#일진--일운) · [삼재](#삼재) · [지장간](#지장간) · [12운성](#12운성) · [12신살](#12신살) · [신살](#신살) · [납음오행](#납음오행) · [오행 분포 · 강약](#오행-분포--강약) · [합·충·형·파·해](#합충형파해) · [오행 · 음양](#오행--음양)
+- [사주](#사주) · [십신 · 공망 · 대운](#십신--공망--대운) · [세운 · 월운](#세운--월운) · [일진 · 일운](#일진--일운) · [삼재](#삼재) · [지장간](#지장간) · [12운성](#12운성) · [12신살](#12신살) · [신살](#신살) · [납음오행](#납음오행) · [오행 분포 · 강약](#오행-분포--강약) · [격국](#격국) · [합·충·형·파·해](#합충형파해) · [오행 · 음양](#오행--음양)
 - [양력 · 음력](#양력--음력) · [24절기 · 태양](#24절기--태양)
 - [모델](#모델) · [옵션과 타입 별칭](#옵션과-타입-별칭) · [상수](#상수) · [예외](#예외)
 
@@ -385,6 +385,22 @@ get_day_master_strength(pillars: FourPillars, *, method: StrengthMethod = "gains
 
 ---
 
+## 격국
+
+월령으로 정한 격국을 돌려줍니다. 순서와 한계는 [사주 계산의 격국 절](four-pillars.md#격국)에 있습니다. 기본 관법의 격국은
+`calculate_four_pillars` 결과의 `gyeokguk` 로도 받습니다.
+
+### `get_gyeokguk`
+
+```py
+get_gyeokguk(pillars: FourPillars, *, source: GyeokgukSource = "revealed") -> Gyeokguk
+```
+
+격국을 [`Gyeokguk`](#gyeokguk) 로. `source` 는 `"revealed"`(투출 우선, 기본)·`"main"`(늘 정기)이고 문자열이 아니면 `TypeError`,
+모르는 문자열이면 `InvalidInputError`. `FourPillars`(`SajuResult` 포함)가 아니면 `TypeError`.
+
+---
+
 ## 합·충·형·파·해
 
 기둥 사이의 천간합·천간충·육합·삼합·반합·방합·충·형·파·해를 찾습니다. 관계가 있는지만 내고 해석·길흉·합화 성립
@@ -528,6 +544,7 @@ equation_of_time_minutes(moment: datetime) -> float
 | `nayin` | [`NayinChart`](#nayinchart) | 네 기둥의 납음오행 |
 | `element_counts` | [`ElementCounts`](#elementcounts) | 오행 분포(여덟 글자, 기본 관법) |
 | `strength` | [`DayMasterStrength`](#daymasterstrength) | 일간의 강약(득령·득지·득세, 기본 관법) |
+| `gyeokguk` | [`Gyeokguk`](#gyeokguk) | 월령으로 정한 격국(투출 우선, 기본 관법) |
 | `luck_pillars` | [`LuckPillarInfo`](#luckpillarinfo) `\| None` | 대운. `gender` 를 줬을 때만 있습니다 |
 
 ### `FourPillars`
@@ -693,6 +710,9 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 | `StrengthMethod` | `"gains"` · `"majority"` — `get_day_master_strength` 의 방법 |
 | `DayMasterLevel` | `"신강"` · `"신약"` |
 | `HiddenSlot` | `"main"` · `"middle"` · `"initial"` — 지장간의 정기·중기·여기 자리 |
+| `GyeokgukName` | `"건록격"` · `"양인격"` · `"월겁격"` · `"식신격"` · `"상관격"` · `"편재격"` · `"정재격"` · `"편관격"` · `"정관격"` · `"편인격"` · `"정인격"` |
+| `GyeokgukSource` | `"revealed"` · `"main"` — `get_gyeokguk` 의 지장간 고르는 방법 |
+| `GyeokgukReason` | `"prosperity"` · `"blade"` · `"revealed"` · `"main"` — 격국을 정한 근거 |
 | `NayinName` | 이름(`"해중금"` … `"대해수"`) |
 | `hanja` | `str` | 이름의 한자(`"海中金"`) |
 | `element` | `FiveElement` | 납음 오행 — 이름의 마지막 글자 |
@@ -752,6 +772,33 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 | `method` | `StrengthMethod` | 가른 방법 |
 | `gains` | `int` | 득령·득지·득세 가운데 얻은 수(0~3) |
 | `support_count` | `int` | 일간을 돕는 글자 수 |
+
+### `Gyeokguk`
+
+월령으로 정한 격국 하나. 안내: [격국](four-pillars.md#격국).
+
+| 필드 · 프로퍼티 | 타입 | 설명 |
+| --- | --- | --- |
+| `name` | `GyeokgukName` | 격국 이름(`"건록격"`·`"양인격"`·`"월겁격"`·`"식신격"` … `"정인격"`) |
+| `reason` | `GyeokgukReason` | 무엇으로 정했는지 — `"prosperity"`·`"blade"`·`"revealed"`·`"main"` |
+| `ten_god` | `TenGod \| None` | 바탕이 된 지장간의 십신. 건록격·양인격은 `None`, 월겁격은 비견·겁재 |
+| `stem` | `HeavenlyStem \| None` | 바탕이 된 월령 지장간의 천간. 건록격·양인격은 `None` |
+| `slot` | `HiddenSlot \| None` | 그 지장간의 자리(`"main"`·`"middle"`·`"initial"`). 건록격·양인격은 `None` |
+| `revealed_positions` | `tuple[str, ...]` | 그 천간이 드러난 기둥을 연→시 순서로(일간 자리는 뺌). `reason` 이 `"revealed"` 일 때만 비어 있지 않습니다 |
+| `candidates` | `tuple[`[`GyeokgukCandidate`](#gyeokgukcandidate)`, ...]` | 월령 지장간 가운데 천간에 드러난 것을 모두 정기·중기·여기 순서로. `name` 은 이 가운데 대표 하나(먼저 드러난 것, 구현 정책)이고 겸격이 성립했다는 뜻이 아닙니다. 건록격·양인격은 빈 튜플 |
+| `hanja` | `str` | 이름의 한자(`"建祿格"` … `"正印格"`) |
+
+### `GyeokgukCandidate`
+
+월령 지장간 가운데 천간에 드러난 것 하나. 안내: [격국](four-pillars.md#격국).
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `name` | `GyeokgukName` | 그 천간의 십신으로 부르는 격국 이름. 비견·겁재는 진·술·축·미월에서만 후보가 되고 `"월겁격"` |
+| `ten_god` | `TenGod` | 일간 기준 십신 |
+| `stem` | `HeavenlyStem` | 지장간의 천간 |
+| `slot` | `HiddenSlot` | 지장간의 자리(`"main"`·`"middle"`·`"initial"`) |
+| `revealed_positions` | `tuple[str, ...]` | 그 천간이 드러난 기둥을 연→시 순서로. 비어 있지 않습니다 |
 
 ### `Relation`
 
@@ -909,6 +956,15 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 | `method` | `STRENGTH_GAINS` | `"gains"` | 득령·득지·득세 가운데 둘 이상이면 신강(기본) |
 | `method` | `STRENGTH_MAJORITY` | `"majority"` | 일간을 뺀 일곱 글자 가운데 일간을 돕는 글자가 넷 이상이면 신강 |
 
+### `GyeokgukSource` 값
+
+격국을 월령 지장간의 어느 천간에서 고를지입니다.
+
+| 인자 | 상수 | 값 | 뜻 |
+| --- | --- | --- | --- |
+| `source` | `GYEOKGUK_REVEALED` | `"revealed"` | 천간에 드러난 지장간(투출)이 있으면 그것을, 없으면 정기를 씁니다(기본) |
+| `source` | `GYEOKGUK_MAIN` | `"main"` | 투출을 보지 않고 늘 정기를 씁니다 |
+
 ### `SpiritBase` 값
 
 12신살의 기준 기둥입니다.
@@ -1009,6 +1065,8 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 | `SPIRITS_HANJA` | `("魁罡", "天乙貴人", "羊刃", "月德", "文昌")` — `SPIRITS` 와 같은 순서 |
 | `NAYIN` | 납음 이름 서른(한글) — 60갑자를 두 개씩 묶은 쌍의 순서(`"해중금"` … `"대해수"`) |
 | `NAYIN_HANJA` | 납음 이름 서른(한자) — `NAYIN` 과 같은 순서 |
+| `GYEOKGUK` | `("건록격", "양인격", "월겁격", "식신격", "상관격", "편재격", "정재격", "편관격", "정관격", "편인격", "정인격")` |
+| `GYEOKGUK_HANJA` | `("建祿格", "陽刃格", "月劫格", "食神格", "傷官格", "偏財格", "正財格", "偏官格", "正官格", "偏印格", "正印格")` — `GYEOKGUK` 과 같은 순서 |
 | `THREE_DISASTER_STAGES` | `("들삼재", "눌삼재", "날삼재")` — 삼재가 들어오는 해·머무는 해·나가는 해 순서 |
 | `RELATION_KINDS` | `("천간합", "천간충", "육합", "삼합", "반합", "방합", "충", "형", "파", "해")` — `find_relations` 의 출력 순서 |
 | `SOLAR_TERM_NAMES` | 24절기 한글 이름. 번호 순서(`"소한"` … `"동지"`) |

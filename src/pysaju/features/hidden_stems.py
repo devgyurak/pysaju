@@ -11,7 +11,23 @@ from pysaju._validation import require_earthly_branch, require_heavenly_stem
 from pysaju.constants import BRANCH_HIDDEN_STEM_INDEX, EARTHLY_BRANCHES, HEAVENLY_STEMS
 from pysaju.features.ten_gods import get_ten_god
 from pysaju.models import FourPillars, HiddenStemChart, HiddenStems, HiddenStemTenGodChart, HiddenStemTenGods
-from pysaju.options import HeavenlyStem, TenGod
+from pysaju.options import HeavenlyStem, HiddenSlot, TenGod
+
+#: 지장간의 자리 이름을 정기부터 부르는 순서 — 지장간 표는 여기·중기·정기 순이지만 통근·투출·격국은 정기부터 봅니다.
+_SLOTS_MAIN_FIRST: tuple[HiddenSlot, HiddenSlot, HiddenSlot] = ("main", "middle", "initial")
+
+
+def hidden_stem_slots(branch_index: int) -> tuple[tuple[HiddenSlot, int], ...]:
+    """지지 번호의 지장간을 정기 → 중기 → 여기 순으로 ``(자리, 천간 번호)`` 로. 없는 자리는 뺍니다."""
+    initial, middle, main = BRANCH_HIDDEN_STEM_INDEX[branch_index]
+    return tuple(
+        (slot, stem) for slot, stem in zip(_SLOTS_MAIN_FIRST, (main, middle, initial), strict=True) if stem is not None
+    )
+
+
+def hidden_stem_names(branch_index: int) -> tuple[tuple[HiddenSlot, HeavenlyStem], ...]:
+    """:func:`hidden_stem_slots` 의 천간을 번호 대신 이름으로."""
+    return tuple((slot, HEAVENLY_STEMS[stem]) for slot, stem in hidden_stem_slots(branch_index))
 
 
 def _stem(index: int | None) -> HeavenlyStem | None:
