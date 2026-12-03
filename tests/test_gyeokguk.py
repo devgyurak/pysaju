@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Callable
 
 import pytest
@@ -17,6 +18,7 @@ from pysaju import (
     HEAVENLY_STEMS,
     FourPillars,
     Gyeokguk,
+    GyeokgukCandidate,
     InvalidInputError,
     Pillar,
     calculate_four_pillars,
@@ -60,6 +62,11 @@ GOD_TO_GYEOK = {
     "식신": "식신격", "상관": "상관격", "편재": "편재격", "정재": "정재격",
     "편관": "편관격", "정관": "정관격", "편인": "편인격", "정인": "정인격",
 }  # fmt: skip
+
+
+def core(result: Gyeokguk) -> Gyeokguk:
+    """대표 격국의 여섯 필드만 — 후보 목록(``candidates``)은 따로 검증합니다."""
+    return dataclasses.replace(result, candidates=())
 
 
 def quiet_stems_for(branch: str) -> str:
@@ -161,7 +168,7 @@ def test_spring_chart_without_reveal_takes_the_main_stem() -> None:
     result = get_gyeokguk(saju)
 
     # then
-    assert result == Gyeokguk("정인격", "main", "정인", "을", "main", ())
+    assert core(result) == Gyeokguk("정인격", "main", "정인", "을", "main", ())
     assert saju.gyeokguk == result
 
 
@@ -171,7 +178,7 @@ def test_winter_chart_is_a_yangin_geok() -> None:
 
     # then
     # 임수 일간, 월지 자 — 임의 건록 해 앞 한 칸이 자
-    assert result == Gyeokguk("양인격", "blade", None, None, None, ())
+    assert core(result) == Gyeokguk("양인격", "blade", None, None, None, ())
 
 
 def test_a_hidden_stem_on_the_surface_decides_the_geok() -> None:
@@ -181,7 +188,7 @@ def test_a_hidden_stem_on_the_surface_decides_the_geok() -> None:
     # then
     # 기묘·병자·무오·임자: 무토 일간, 월지 자의 지장간은 계(정기, 정재)·임(여기, 편재). 정기 계는 천간에 없고
     # 여기 임이 시간에 드러나 편재격
-    assert result == Gyeokguk("편재격", "revealed", "편재", "임", "initial", ("hour",))
+    assert core(result) == Gyeokguk("편재격", "revealed", "편재", "임", "initial", ("hour",))
 
 
 def test_the_main_source_ignores_the_reveal() -> None:
@@ -189,7 +196,7 @@ def test_the_main_source_ignores_the_reveal() -> None:
     result = get_gyeokguk(calculate_four_pillars(2000, 1, 1, 0, 0), source="main")
 
     # then
-    assert result == Gyeokguk("정재격", "main", "정재", "계", "main", ())
+    assert core(result) == Gyeokguk("정재격", "main", "정재", "계", "main", ())
 
 
 def test_the_middle_stem_is_chosen_when_only_it_is_revealed() -> None:
@@ -201,7 +208,7 @@ def test_the_middle_stem_is_chosen_when_only_it_is_revealed() -> None:
     result = get_gyeokguk(chart)
 
     # then
-    assert result == Gyeokguk("편관격", "revealed", "편관", "경", "middle", ("year",))
+    assert core(result) == Gyeokguk("편관격", "revealed", "편관", "경", "middle", ("year",))
 
 
 def test_the_main_stem_wins_when_the_main_and_the_middle_are_both_revealed() -> None:
@@ -213,7 +220,7 @@ def test_the_main_stem_wins_when_the_main_and_the_middle_are_both_revealed() -> 
     result = get_gyeokguk(chart)
 
     # then
-    assert result == Gyeokguk("식신격", "revealed", "식신", "병", "main", ("hour",))
+    assert core(result) == Gyeokguk("식신격", "revealed", "식신", "병", "main", ("hour",))
 
 
 def test_a_peer_stem_revealed_in_a_miscellaneous_month_is_a_wolgeop_geok() -> None:
@@ -227,24 +234,100 @@ def test_a_peer_stem_revealed_in_a_miscellaneous_month_is_a_wolgeop_geok() -> No
     result = get_gyeokguk(saju)
 
     # then
-    assert result == Gyeokguk("월겁격", "revealed", "겁재", "을", "initial", ("year",))
+    assert core(result) == Gyeokguk("월겁격", "revealed", "겁재", "을", "initial", ("year",))
 
 
-@pytest.mark.parametrize(
-    ("chart", "expected"),
-    [
-        # 같은 갑목·진월에서 무가 드러나면 편재, 계가 드러나면 정인 — 같은 대목의 앞 두 사례
-        (four("무자", "경진", "갑술", "을해"), Gyeokguk("편재격", "revealed", "편재", "무", "main", ("year",))),
-        (four("계해", "경진", "갑술", "정묘"), Gyeokguk("정인격", "revealed", "정인", "계", "middle", ("year",))),
-    ],
-    ids=["wu_revealed", "gui_revealed"],
-)
-def test_the_other_cases_of_the_same_passage(chart: FourPillars, expected: Gyeokguk) -> None:
+# 「論雜氣如何取用」 의 조건은 「甲生三月」(일간 갑·진월)과 투출한 천간뿐이고 나머지 기둥은 원문이 주지 않습니다.
+# 아래 원국은 그 조건만 확인하려고 만든 **인위적 fixture** 입니다(나머지 천간은 월령 지장간 무·계·을과 겹치지 않게
+# 골랐고, 간지 짝만 맞춤). 을목 사례의 1995-04-13 06:00 만 실제 달력에서 나오는 원국입니다.
+SINGLE_REVEAL_CASES = [
+    # 무토만 투출(연간) → 편재
+    (four("무자", "경진", "갑술", "정해"), Gyeokguk("편재격", "revealed", "편재", "무", "main", ("year",))),
+    # 계수만 투출(연간) → 정인
+    (four("계해", "경진", "갑술", "정묘"), Gyeokguk("정인격", "revealed", "정인", "계", "middle", ("year",))),
+    # 을목만 투출(연간) → 월겁 — 1995-04-13 06:00(을해·경진·갑술·정묘) 은 실제 달력의 원국
+    (four("을해", "경진", "갑술", "정묘"), Gyeokguk("월겁격", "revealed", "겁재", "을", "initial", ("year",))),
+]
+
+
+@pytest.mark.parametrize("chart", [c for c, _ in SINGLE_REVEAL_CASES], ids=["wu_only", "gui_only", "yi_only"])
+def test_each_single_reveal_of_the_passage_has_exactly_one_candidate(chart: FourPillars) -> None:
     # when
     result = get_gyeokguk(chart)
 
     # then
-    assert result == expected
+    assert len(result.candidates) == 1
+
+
+@pytest.mark.parametrize(("chart", "expected"), SINGLE_REVEAL_CASES, ids=["wu_only", "gui_only", "yi_only"])
+def test_the_single_reveals_of_the_same_passage(chart: FourPillars, expected: Gyeokguk) -> None:
+    # when
+    result = get_gyeokguk(chart)
+
+    # then
+    assert core(result) == expected
+    assert [(c.name, c.ten_god, c.stem, c.slot, c.revealed_positions) for c in result.candidates] == [
+        (expected.name, expected.ten_god, expected.stem, expected.slot, expected.revealed_positions)
+    ]
+
+
+def test_multiple_reveals_are_all_kept_and_the_main_stem_represents_them() -> None:
+    # given
+    # 갑목·진월에서 무(정기)와 을(여기)이 함께 투출 — 「兼透則兼用」.
+    # 대표는 정기부터 먼저 드러난 무토(편재)이고 을목(월겁)도 후보로 남는다
+    chart = four("무자", "경진", "갑술", "을해")
+
+    # when
+    result = get_gyeokguk(chart)
+
+    # then
+    assert core(result) == Gyeokguk("편재격", "revealed", "편재", "무", "main", ("year",))
+    assert result.candidates == (
+        GyeokgukCandidate("편재격", "편재", "무", "main", ("year",)),
+        GyeokgukCandidate("월겁격", "겁재", "을", "initial", ("hour",)),
+    )
+
+
+def test_all_three_hidden_stems_revealed_gives_three_candidates_in_main_middle_initial_order() -> None:
+    # given
+    # 갑목·진월의 무·계·을이 연간·월간·시간에 하나씩. 월간 계는 계진 짝이 맞지 않는 인위적 fixture
+    chart = FourPillars(Pillar("무", "자"), Pillar("계", "진"), Pillar("갑", "술"), Pillar("을", "해"))
+
+    # when
+    result = get_gyeokguk(chart)
+
+    # then
+    assert [(c.stem, c.slot, c.name) for c in result.candidates] == [
+        ("무", "main", "편재격"),
+        ("계", "middle", "정인격"),
+        ("을", "initial", "월겁격"),
+    ]
+
+
+def test_the_main_source_keeps_the_candidates_but_names_the_main_stem() -> None:
+    # when
+    result = get_gyeokguk(four("무자", "경진", "갑술", "을해"), source="main")
+
+    # then
+    assert core(result) == Gyeokguk("편재격", "main", "편재", "무", "main", ())
+    assert [c.stem for c in result.candidates] == ["무", "을"]
+
+
+@pytest.mark.parametrize(("day", "month"), [("갑", "인"), ("갑", "묘")], ids=["prosperity", "blade"])
+def test_prosperity_and_blade_months_do_not_look_at_reveals(day: str, month: str) -> None:
+    # when
+    result = get_gyeokguk(four("병인", "무" + month, day + "진", "병인"))
+
+    # then
+    assert result.candidates == ()
+
+
+def test_no_reveal_means_no_candidates() -> None:
+    # when
+    result = get_gyeokguk(four("갑자", "갑자", "갑자", "갑자"))
+
+    # then
+    assert result.candidates == ()
 
 
 def test_the_main_source_ignores_a_revealed_peer_in_a_miscellaneous_month() -> None:
@@ -252,7 +335,7 @@ def test_the_main_source_ignores_a_revealed_peer_in_a_miscellaneous_month() -> N
     result = get_gyeokguk(calculate_four_pillars(1995, 4, 13, 6, 0), source="main")
 
     # then
-    assert result == Gyeokguk("편재격", "main", "편재", "무", "main", ())
+    assert core(result) == Gyeokguk("편재격", "main", "편재", "무", "main", ())
 
 
 def test_the_day_stem_itself_is_not_a_reveal() -> None:
@@ -278,7 +361,7 @@ def test_a_peer_stem_revealed_outside_the_miscellaneous_months_is_still_skipped(
     result = get_gyeokguk(chart)
 
     # then
-    assert result == Gyeokguk("식신격", "revealed", "식신", "무", "initial", ("month", "hour"))
+    assert core(result) == Gyeokguk("식신격", "revealed", "식신", "무", "initial", ("month", "hour"))
 
 
 @pytest.mark.parametrize(
@@ -316,7 +399,7 @@ def test_a_non_peer_hidden_stem_overrides_a_peer_main_stem_when_revealed() -> No
     result = get_gyeokguk(chart)
 
     # then
-    assert result == Gyeokguk("상관격", "revealed", "상관", "병", "middle", ("hour",))
+    assert core(result) == Gyeokguk("상관격", "revealed", "상관", "병", "middle", ("hour",))
 
 
 # ---------------------------------------------------------------- 이름표와 입력 검증
@@ -364,3 +447,17 @@ def test_source_is_keyword_only() -> None:
     # when & then
     with pytest.raises(TypeError):
         _loose(get_gyeokguk)(four("갑자", "갑자", "갑자", "갑자"), "main")
+
+
+def test_a_real_chart_without_reveals_takes_the_main_stem() -> None:
+    # given
+    # 2003-10-30 16:15 계미·임술·병자·병신: 병화 일간, 월지 술의 지장간 신(여기)·정(중기)·무(정기)는
+    # 천간 계·임·병·병 어디에도 없다
+    saju = calculate_four_pillars(2003, 10, 30, 16, 15)
+
+    # when
+    result = get_gyeokguk(saju)
+
+    # then
+    assert result == Gyeokguk("식신격", "main", "식신", "무", "main", ())
+    assert saju.gyeokguk == result

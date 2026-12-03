@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pysaju.models.dates import LunarDate, SolarDate
-from pysaju.models.gyeokguk import Gyeokguk
+from pysaju.models.gyeokguk import Gyeokguk, GyeokgukCandidate
 from pysaju.models.hidden_stems import HiddenStemChart, HiddenStems, HiddenStemTenGodChart, HiddenStemTenGods
 from pysaju.models.luck import DailyLuck, LuckPillar, LuckPillarInfo, MonthlyLuck, YearlyLuck
 from pysaju.models.nayin import Nayin, NayinChart
@@ -26,6 +26,7 @@ __all__ = [
     "ElementPair",
     "FourPillars",
     "Gyeokguk",
+    "GyeokgukCandidate",
     "HiddenStemChart",
     "HiddenStemTenGodChart",
     "HiddenStemTenGods",

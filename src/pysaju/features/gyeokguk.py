@@ -24,8 +24,8 @@ from pysaju._validation import require_gyeokguk_source
 from pysaju.constants import HEAVENLY_STEMS, STEM_PROSPERITY_BRANCH_INDEX
 from pysaju.features.hidden_stems import hidden_stem_names
 from pysaju.features.ten_gods import get_ten_god
-from pysaju.models import FourPillars, Gyeokguk
-from pysaju.options import GYEOKGUK_MAIN, PILLAR_POSITIONS, GyeokgukName, GyeokgukSource, TenGod
+from pysaju.models import FourPillars, Gyeokguk, GyeokgukCandidate
+from pysaju.options import GYEOKGUK_MAIN, PILLAR_POSITIONS, GyeokgukName, GyeokgukSource, HeavenlyStem, TenGod
 
 #: 진(4)·미(7)·술(10)·축(1)월 — 「자평진전」 이 잡기(雜氣)라 하여 지장간 가운데 투출한 것을 취한다고 한 달
 _MISCELLANEOUS_BRANCHES: Final = frozenset({1, 4, 7, 10})
@@ -41,6 +41,29 @@ _GOD_GYEOKGUK: Final[dict[TenGod, GyeokgukName]] = {
     "편인": "편인격",
     "정인": "정인격",
 }
+
+
+def _revealed_candidates(
+    pillars: FourPillars, day_stem: HeavenlyStem, month_branch: int
+) -> tuple[GyeokgukCandidate, ...]:
+    """월령 지장간 가운데 천간에 드러난 것을 정기 → 중기 → 여기 순으로 모두 모읍니다(구조적 탐색)."""
+    found: list[GyeokgukCandidate] = []
+    for slot, stem in hidden_stem_names(month_branch):
+        god = get_ten_god(day_stem, stem)
+        # 일간 자신은 투출로 세지 않습니다(일간과 같은 천간은 언제나 비견)
+        positions = tuple(
+            pos
+            for pos, p in zip(PILLAR_POSITIONS, pillars.pillars, strict=True)
+            if pos != "day" and p.heavenly_stem == stem
+        )
+        if not positions:
+            continue
+        if god in _GOD_GYEOKGUK:
+            found.append(GyeokgukCandidate(_GOD_GYEOKGUK[god], god, stem, slot, positions))
+        elif month_branch in _MISCELLANEOUS_BRANCHES:
+            # 「論雜氣如何取用」: 진·술·축·미월은 투출한 것을 쓰고 「透乙則用月刦」 — 비겁이 드러나도 월겁입니다
+            found.append(GyeokgukCandidate("월겁격", god, stem, slot, positions))
+    return tuple(found)
 
 
 def get_gyeokguk(pillars: FourPillars, *, source: GyeokgukSource = "revealed") -> Gyeokguk:
@@ -62,23 +85,12 @@ def get_gyeokguk(pillars: FourPillars, *, source: GyeokgukSource = "revealed") -
         return Gyeokguk("양인격", "blade", None, None, None, ())
 
     day_stem = HEAVENLY_STEMS[day]
-    hidden = hidden_stem_names(month_branch)
-    if chosen != GYEOKGUK_MAIN:
-        for slot, stem in hidden:
-            god = get_ten_god(day_stem, stem)
-            # 일간 자신은 투출로 세지 않습니다(일간과 같은 천간은 언제나 비견)
-            positions = tuple(
-                pos
-                for pos, p in zip(PILLAR_POSITIONS, pillars.pillars, strict=True)
-                if pos != "day" and p.heavenly_stem == stem
-            )
-            if not positions:
-                continue
-            if god in _GOD_GYEOKGUK:
-                return Gyeokguk(_GOD_GYEOKGUK[god], "revealed", god, stem, slot, positions)
-            if month_branch in _MISCELLANEOUS_BRANCHES:
-                # 「論雜氣如何取用」: 진·술·축·미월은 투출한 것을 쓰고 「透乙則用月刦」 — 비겁이 드러나도 월겁입니다
-                return Gyeokguk("월겁격", "revealed", god, stem, slot, positions)
-    slot, stem = hidden[0]
+    candidates = _revealed_candidates(pillars, day_stem, month_branch)
+    if chosen != GYEOKGUK_MAIN and candidates:
+        first = candidates[0]
+        return Gyeokguk(
+            first.name, "revealed", first.ten_god, first.stem, first.slot, first.revealed_positions, candidates
+        )
+    slot, stem = hidden_stem_names(month_branch)[0]
     god = get_ten_god(day_stem, stem)
-    return Gyeokguk(_GOD_GYEOKGUK.get(god, "월겁격"), "main", god, stem, slot, ())
+    return Gyeokguk(_GOD_GYEOKGUK.get(god, "월겁격"), "main", god, stem, slot, (), candidates)

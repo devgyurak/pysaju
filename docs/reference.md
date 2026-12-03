@@ -784,8 +784,21 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 | `ten_god` | `TenGod \| None` | 바탕이 된 지장간의 십신. 건록격·양인격은 `None`, 월겁격은 비견·겁재 |
 | `stem` | `HeavenlyStem \| None` | 바탕이 된 월령 지장간의 천간. 건록격·양인격은 `None` |
 | `slot` | `HiddenSlot \| None` | 그 지장간의 자리(`"main"`·`"middle"`·`"initial"`). 건록격·양인격은 `None` |
-| `revealed_positions` | `tuple[str, ...]` | 그 천간이 드러난 기둥을 연→시 순서로. `reason` 이 `"revealed"` 일 때만 비어 있지 않습니다 |
+| `revealed_positions` | `tuple[str, ...]` | 그 천간이 드러난 기둥을 연→시 순서로(일간 자리는 뺌). `reason` 이 `"revealed"` 일 때만 비어 있지 않습니다 |
+| `candidates` | `tuple[`[`GyeokgukCandidate`](#gyeokgukcandidate)`, ...]` | 월령 지장간 가운데 천간에 드러난 것을 모두 정기·중기·여기 순서로. `name` 은 이 가운데 대표 하나(먼저 드러난 것, 구현 정책)이고 겸격이 성립했다는 뜻이 아닙니다. 건록격·양인격은 빈 튜플 |
 | `hanja` | `str` | 이름의 한자(`"建祿格"` … `"正印格"`) |
+
+### `GyeokgukCandidate`
+
+월령 지장간 가운데 천간에 드러난 것 하나. 안내: [격국](four-pillars.md#격국).
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `name` | `GyeokgukName` | 그 천간의 십신으로 부르는 격국 이름. 비견·겁재는 진·술·축·미월에서만 후보가 되고 `"월겁격"` |
+| `ten_god` | `TenGod` | 일간 기준 십신 |
+| `stem` | `HeavenlyStem` | 지장간의 천간 |
+| `slot` | `HiddenSlot` | 지장간의 자리(`"main"`·`"middle"`·`"initial"`) |
+| `revealed_positions` | `tuple[str, ...]` | 그 천간이 드러난 기둥을 연→시 순서로. 비어 있지 않습니다 |
 
 ### `Relation`
 
