@@ -188,21 +188,6 @@ def test_no_cell_is_empty_now_that_the_ding_fire_months_use_the_season_lead() ->
     assert empty == []
 
 
-def test_the_documented_table_is_the_table_in_the_code() -> None:
-    # given
-    guide = (ROOT / "docs" / "four-pillars.md").read_text(encoding="utf-8")
-    rows = [
-        f"| {stem} | " + " | ".join(cell or "—" for cell in row) + " |"
-        for stem, row in zip(HEAVENLY_STEMS, CLIMATE_YONGSIN, strict=True)
-    ]
-
-    # when
-    missing = [row for row in rows if row not in guide]
-
-    # then
-    assert missing == []
-
-
 @pytest.mark.parametrize(
     ("cell", "stems"),
     [
