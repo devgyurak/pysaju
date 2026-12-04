@@ -279,12 +279,18 @@ def test_fixed_dates_match_an_independent_reading_of_the_korean_clock() -> None:
 
 
 def test_old_seoul_mean_time_day_is_fixed() -> None:
-    # 1908-04-01 0시(서울 지방평균시)에서 1초 뒤 UTC+8:30 으로 바뀝니다. 표준시가 바뀔 뿐 서머타임이 아니어서 그날의
+    # IANA: 서울 지방평균시(UTC+8:27:52)가 1908-04-01 0시 정각에 UTC+8:30 으로 바뀌어 시계가 00:02:08 로 뜁니다. 그날
+    # 시계가 가리킨 순간은 처음부터 UTC+8:30 한 구간(23시간 57분 52초)이고, 표준시가 바뀔 뿐 서머타임이 아니어서 그날의
     # 기록은 모두 그 날짜입니다. 일진은 1987-03-08 병진에서 28,830일 앞(60 으로 나눈 나머지 30)입니다.
+    # given
+    first = from_unix(korea_day_spans(1908, 4, 1)[0].first, SEOUL)
+
     # when
     result = calculate_four_pillars(1908, 4, 1)
 
     # then
+    assert [span.standard_offset for span in korea_day_spans(1908, 4, 1)] == [30600]
+    assert (first.hour, first.minute, first.second, first.utcoffset()) == (0, 2, 8, timedelta(minutes=510))
     assert result.day.korean == _cycle_after("병진", -(date(1987, 3, 8) - date(1908, 4, 1)).days)
 
 
