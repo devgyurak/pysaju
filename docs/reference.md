@@ -634,10 +634,13 @@ equation_of_time_minutes(moment: datetime) -> float
 | `spirits` | `tuple[`[`Spirit`](#spirit)`, ...]` | 세 기둥에서 성립한 신살과 자리(기본 관법) |
 | `nayin` | [`ThreePillarNayinChart`](#threepillarnayinchart) | 세 기둥의 납음오행 |
 | `element_counts` | [`ElementCounts`](#elementcounts) | 여섯 글자의 오행 분포(합계 6) |
-| `strength` | [`DayMasterStrength`](#daymasterstrength) `\| None` | 일간의 강약. 지금은 늘 `None`(판정 보류) |
 | `gyeokguk` | [`Gyeokguk`](#gyeokguk) `\| None` | 일간·월지만으로 정해지는 건록격·양인격일 때만 있고, 그 밖은 `None`(투출을 볼 시간이 빠짐) |
 | `yongsin` | [`ThreePillarYongsin`](#threepillaryongsin) | 억부용신은 `None`, 조후용신은 일간·월지로 정한 후보 |
 | `luck_pillars` | [`LuckPillarOrder`](#luckpillarorder) `\| None` | 대운의 방향과 간지 순서. `gender` 를 줬을 때만 있습니다 |
+
+| 속성 | 반환 | 설명 |
+| --- | --- | --- |
+| `strength` | `None` | 일간의 강약 — 늘 `None`(판정 보류). 필드가 아니어서 `dataclasses.replace` 등으로 값을 넣을 수 없습니다 |
 
 ### `ThreePillars`
 
@@ -959,8 +962,11 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 
 | 필드 | 타입 | 설명 |
 | --- | --- | --- |
-| `balance` | [`BalanceYongsin`](#balanceyongsin) `\| None` | 억부용신. 강약을 세 기둥만으로 가르지 않아 지금은 늘 `None`(판정 보류) |
 | `climate` | [`ClimateYongsin`](#climateyongsin) | 조후용신. 일간·월지로 정해 네 기둥과 같은 후보이고, `revealed` 는 알려진 세 천간에서만 찾습니다 |
+
+| 속성 | 반환 | 설명 |
+| --- | --- | --- |
+| `balance` | `None` | 억부용신 — 강약을 세 기둥만으로 가르지 않아 늘 `None`(판정 보류). 필드가 아니어서 값을 넣을 수 없습니다 |
 
 ### `BalanceYongsin`
 

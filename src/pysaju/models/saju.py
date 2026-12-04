@@ -79,7 +79,7 @@ class ThreePillarsResult(ThreePillars):
     - ``void_branches`` — 일주 기준 공망 지지 두 개(네 기둥과 같음)
     - ``relations``·``spirits`` — 세 기둥 안에서 성립한 것과 그 위치. 세 기둥의 반합은 시지에 따라 삼합이 될 수 있습니다
     - ``element_counts`` — 여섯 글자를 센 오행 분포(합계 6)
-    - ``strength`` — 일간의 강약. 지금은 늘 ``None``(여섯 글자용 기준을 따로 두지 않음)
+    - ``strength`` — 일간의 강약. 필드가 아니라 늘 ``None`` 인 프로퍼티(판정 보류) — 시주가 든 강약을 넣을 수 없습니다
     - ``gyeokguk`` — 일간·월지만으로 정하는 건록격·양인격일 때만 :class:`Gyeokguk`, 그 밖은 ``None``(투출을 볼 시간이
       빠짐)
     - ``yongsin`` — 억부용신은 ``None``, 조후용신은 일간·월지로 정한 후보(드러난 것은 세 천간에서)
@@ -97,10 +97,14 @@ class ThreePillarsResult(ThreePillars):
     spirits: tuple[Spirit, ...]
     nayin: ThreePillarNayinChart
     element_counts: ElementCounts
-    strength: DayMasterStrength | None
     gyeokguk: Gyeokguk | None
     yongsin: ThreePillarYongsin
     luck_pillars: LuckPillarOrder | None = None
+
+    @property
+    def strength(self) -> None:
+        """일간의 강약 — 여섯 글자용 기준을 따로 두지 않아 늘 ``None``(판정 보류)."""
+        return None
 
 
 def require_saju_or_three_pillars(value: object, name: str = "saju") -> SajuResult | ThreePillarsResult:

@@ -197,9 +197,8 @@ def _three_pillars_result(pillars: ThreePillars, gender: Gender | None) -> Three
         spirits=find_spirits(pillars),
         nayin=three_pillar_nayin_chart(pillars),
         element_counts=get_element_counts(pillars),
-        strength=None,
         gyeokguk=three_pillar_gyeokguk(pillars),
-        yongsin=ThreePillarYongsin(balance=None, climate=get_climate_yongsin(pillars)),
+        yongsin=ThreePillarYongsin(climate=get_climate_yongsin(pillars)),
         luck_pillars=luck,
     )
 

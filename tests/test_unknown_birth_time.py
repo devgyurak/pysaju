@@ -501,6 +501,20 @@ def test_strength_and_balance_yongsin_are_withheld() -> None:
     assert result.yongsin.balance is None
 
 
+@pytest.mark.parametrize("field", ["strength", "balance"])
+def test_withheld_values_cannot_be_filled_with_an_hour_dependent_result(field: str) -> None:
+    # 강약과 억부용신은 필드가 아니라 늘 None 인 프로퍼티라, 시각을 넣은 결과의 값을 옮겨 넣을 수 없습니다.
+    # given
+    unknown = calculate_four_pillars(1987, 3, 8)
+    noon = calculate_four_pillars(1987, 3, 8, 12, 0)
+    targets = {"strength": (unknown, noon.strength), "balance": (unknown.yongsin, noon.yongsin.balance)}
+    target, value = targets[field]
+
+    # when & then
+    with pytest.raises(TypeError):
+        _loose(dataclasses.replace)(target, **{field: value})
+
+
 def test_four_pillar_only_functions_reject_three_pillars() -> None:
     # when & then
     with pytest.raises(TypeError, match="FourPillars"):
