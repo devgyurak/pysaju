@@ -57,8 +57,17 @@ def _loose(fn: Callable[..., object]) -> Callable[..., object]:
     return fn
 
 
-@pytest.mark.parametrize("position", range(5))
-@pytest.mark.parametrize("bad", NOT_INTS, ids=repr)
+#: 시·분 자리의 ``None`` 은 타입 오류가 아니라 "생시를 모름" 입니다 — 하나만 ``None`` 이면 ``InvalidInputError``
+#: (tests/test_unknown_birth_time.py).
+NON_INT_DATE_PARTS = [
+    pytest.param(position, bad, id=f"{bad!r}-{position}")
+    for position in range(5)
+    for bad in NOT_INTS
+    if not (bad is None and position >= 3)
+]
+
+
+@pytest.mark.parametrize(("position", "bad"), NON_INT_DATE_PARTS)
 def test_non_int_date_parts_raise_type_error(position: int, bad: object) -> None:
     # given
     args: list[object] = list(GOOD)

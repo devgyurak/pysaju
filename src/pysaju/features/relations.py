@@ -36,7 +36,7 @@ from pysaju.constants import (
     STEM_COMBINATIONS,
     THREE_COMBINATIONS,
 )
-from pysaju.models import FourPillars, Pillar, Relation, require_pillar
+from pysaju.models import FourPillars, Pillar, Relation, ThreePillars, labeled_pillars, require_pillar, require_pillars
 from pysaju.options import (
     HALF_ANY,
     HALF_CARDINAL,
@@ -197,7 +197,7 @@ def _relations(
 
 
 def find_relations(
-    pillars: FourPillars,
+    pillars: FourPillars | ThreePillars,
     *,
     extra: Mapping[str, Pillar] | None = None,
     half_combination: HalfCombinationRule = HALF_CARDINAL,
@@ -206,6 +206,8 @@ def find_relations(
     """네 기둥(과 ``extra`` 의 기둥들) 사이의 합·충·형·파·해.
 
     :class:`~pysaju.models.SajuResult` 도 :class:`~pysaju.models.FourPillars` 이므로 그대로 넘길 수 있습니다.
+    생시를 모르는 세 기둥(:class:`~pysaju.models.ThreePillars`·:class:`~pysaju.models.ThreePillarsResult`)도 받고,
+    그때는 연·월·일 사이에서만 찾습니다(``"hour"`` 는 그래도 ``extra`` 의 키로 쓸 수 없습니다).
 
     - ``extra`` — 함께 볼 기둥들. 키는 위치 이름(예: ``"luck"``·``"year_luck"``)이고 값은
       :class:`~pysaju.models.Pillar` 입니다. 원국과 한데 모아 조합하므로 ``extra`` 끼리의 관계도 나옵니다.
@@ -215,13 +217,11 @@ def find_relations(
     결과는 :data:`~pysaju.options.RELATION_KINDS` 순서이고, 같은 종류 안에서는 구성원 위치를 기둥 순서(연·월·일·시,
     이어서 ``extra`` 를 넣은 순서)로 놓고 사전식으로 비교한 순서입니다.
 
-    ``pillars`` 가 ``FourPillars`` 가 아니거나 ``extra`` 가 ``Mapping`` 이 아니거나 키가 ``str`` 이 아니거나 값이
-    ``Pillar`` 가 아니면 ``TypeError``, 키가 빈 문자열이거나 ``"year"``·``"month"``·``"day"``·``"hour"`` 와 겹치거나
-    모르는 옵션 값이면 :class:`~pysaju.exceptions.InvalidInputError`.
+    ``pillars`` 가 ``FourPillars``·``ThreePillars`` 가 아니거나 ``extra`` 가 ``Mapping`` 이 아니거나 키가 ``str`` 이
+    아니거나 값이 ``Pillar`` 가 아니면 ``TypeError``, 키가 빈 문자열이거나 ``"year"``·``"month"``·``"day"``·``"hour"``
+    와 겹치거나 모르는 옵션 값이면 :class:`~pysaju.exceptions.InvalidInputError`.
     """
-    if not isinstance(pillars, FourPillars):
-        msg = f"pillars: FourPillars 가 와야 하는데 {type(pillars).__name__} 이(가) 왔습니다"
-        raise TypeError(msg)
+    chart = require_pillars(pillars)
     half = require_half_combination(half_combination)
     rule = require_punishment_rule(punishment)
     added = (
@@ -232,5 +232,5 @@ def find_relations(
             for key, value in require_labeled_items(extra, PILLAR_POSITIONS, "extra")
         )
     )
-    slots = (*zip(PILLAR_POSITIONS, pillars.pillars, strict=True), *added)
+    slots = (*labeled_pillars(chart), *added)
     return _relations(slots, half, rule)

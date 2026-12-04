@@ -2,29 +2,34 @@
 
 from __future__ import annotations
 
-from typing import Final
+from typing import Final, overload
 
 from pysaju._validation import require_bool, require_day_boundary, require_gender, require_int, require_int_between
 from pysaju.astro.solar_terms import TABLE_FIRST_YEAR, TABLE_LAST_YEAR
 from pysaju.constants import HEAVENLY_STEMS
 from pysaju.exceptions import InvalidInputError
-from pysaju.features.gyeokguk import get_gyeokguk
-from pysaju.features.hidden_stems import hidden_stem_chart, hidden_stem_ten_god_chart
-from pysaju.features.luck_pillars import luck_pillars_from_instant
-from pysaju.features.nayin import get_nayin_chart
+from pysaju.features.gyeokguk import get_gyeokguk, three_pillar_gyeokguk
+from pysaju.features.hidden_stems import (
+    hidden_stem_chart,
+    hidden_stem_ten_god_chart,
+    three_pillar_hidden_stem_chart,
+    three_pillar_hidden_stem_ten_god_chart,
+)
+from pysaju.features.luck_pillars import luck_pillar_order, luck_pillars_from_instant
+from pysaju.features.nayin import get_nayin_chart, three_pillar_nayin_chart
 from pysaju.features.relations import find_relations
 from pysaju.features.spirits import find_spirits
 from pysaju.features.strength import get_day_master_strength, get_element_counts
-from pysaju.features.ten_gods import get_ten_god_chart
-from pysaju.features.twelve_spirits import get_twelve_spirit_chart
-from pysaju.features.twelve_stages import get_twelve_stage_chart
+from pysaju.features.ten_gods import get_ten_god_chart, three_pillar_ten_god_chart
+from pysaju.features.twelve_spirits import get_twelve_spirit_chart, three_pillar_twelve_spirit_chart
+from pysaju.features.twelve_stages import get_twelve_stage_chart, three_pillar_twelve_stage_chart
 from pysaju.features.void_branches import get_void_branches
-from pysaju.features.yongsin import get_yongsin
+from pysaju.features.yongsin import get_climate_yongsin, get_yongsin
 from pysaju.lunar.calendar_table import LUNAR_MAX_YEAR
 from pysaju.lunar.convert import is_valid_solar_date, lunar_to_solar
-from pysaju.models import FourPillars, SajuResult, TrueSolarTime
+from pysaju.models import FourPillars, SajuResult, ThreePillars, ThreePillarsResult, ThreePillarYongsin, TrueSolarTime
 from pysaju.options import MIDNIGHT, DayBoundary, Gender
-from pysaju.pillars import four_pillars
+from pysaju.pillars import four_pillars, three_pillars_on_date
 from pysaju.solar_time.true_solar_time import resolve_birth_moment
 
 #: 사주를 받는 양력 연도 — 절기 표가 분 단위로 정확한 범위
@@ -33,6 +38,7 @@ SOLAR_YEARS: Final = (TABLE_FIRST_YEAR, TABLE_LAST_YEAR)
 LUNAR_YEARS: Final = (TABLE_FIRST_YEAR, LUNAR_MAX_YEAR)
 
 
+@overload
 def calculate_four_pillars(
     year: int,
     month: int,
@@ -40,23 +46,59 @@ def calculate_four_pillars(
     hour: int,
     minute: int,
     *,
+    lunar: bool = ...,
+    leap_month: bool = ...,
+    true_solar_time: TrueSolarTime | None = ...,
+    day_boundary: DayBoundary = ...,
+    gender: Gender | None = ...,
+) -> SajuResult: ...
+
+
+@overload
+def calculate_four_pillars(
+    year: int,
+    month: int,
+    day: int,
+    hour: None = ...,
+    minute: None = ...,
+    *,
+    lunar: bool = ...,
+    leap_month: bool = ...,
+    true_solar_time: None = ...,
+    day_boundary: DayBoundary = ...,
+    gender: Gender | None = ...,
+) -> ThreePillarsResult: ...
+
+
+def calculate_four_pillars(
+    year: int,
+    month: int,
+    day: int,
+    hour: int | None = None,
+    minute: int | None = None,
+    *,
     lunar: bool = False,
     leap_month: bool = False,
     true_solar_time: TrueSolarTime | None = None,
     day_boundary: DayBoundary = MIDNIGHT,
     gender: Gender | None = None,
-) -> SajuResult:
+) -> SajuResult | ThreePillarsResult:
     """한국에서 기록된 생년월일시로 사주팔자를 계산합니다.
 
     - ``year``·``month``·``day``·``hour``·``minute`` — 양력은 1800~2300년, 음력(``lunar=True``)은
       1800~2100년.
+    - ``hour``·``minute`` 를 둘 다 생략(또는 ``None``)하면 생시를 모르는 것으로 보고 세 기둥만 계산해
+      :class:`~pysaju.models.ThreePillarsResult` 를 돌려줍니다. 시각을 하나 골라 대입하지 않습니다 — 그날 안에서
+      출생 시각에 따라 연·월·일주가 갈리면(절입이 든 날, 서머타임 시기) ``InvalidInputError`` 에 원인을 적습니다.
+      이때 ``true_solar_time`` 과 ``day_boundary="jasi"``·``"splitJasi"`` 는 쓸 수 없습니다. 하나만 주면
+      ``InvalidInputError`` 입니다.
     - ``lunar``·``leap_month`` — 음력 입력과 윤달 여부.
     - ``true_solar_time`` — 기본(``None``)은 기록 시각을 그때 한국 시계의 규칙(서머타임, UTC+8:30
       시절, 1908년 전 서울 지방평균시)으로 읽어 절입과 비교할 실제 순간을 구하고, 날짜와 시진은 그 시대의
       표준시(기록 시각에서 서머타임 한 시간만 뺀 시계)로 정합니다. :class:`TrueSolarTime` 을 넘기면 날짜와
       시진을 출생지 해시계로 정합니다.
     - ``day_boundary`` — 23시대 출생의 날짜 기준(``"midnight"``·``"jasi"``·``"splitJasi"``).
-    - ``gender`` — ``"male"``·``"female"`` 을 넘기면 대운도 계산합니다.
+    - ``gender`` — ``"male"``·``"female"`` 을 넘기면 대운도 계산합니다(생시를 모르면 방향과 간지 순서만).
 
     값이 범위를 벗어나면 :class:`~pysaju.exceptions.InvalidInputError`, 타입이 틀리면 ``TypeError``.
     """
@@ -71,19 +113,21 @@ def calculate_four_pillars(
         raise TypeError(msg)
     for value, name in ((year, "year"), (month, "month"), (day, "day")):
         require_int(value, name)
-    h = require_int_between(hour, 0, 23, "hour")
-    mi = require_int_between(minute, 0, 59, "minute")
+    h = None if hour is None else require_int_between(hour, 0, 23, "hour")
+    mi = None if minute is None else require_int_between(minute, 0, 59, "minute")
+    if (h is None) != (mi is None):
+        msg = "hour·minute: 둘 다 넘기거나(생시를 앎) 둘 다 생략해야(생시를 모름) 합니다"
+        raise InvalidInputError(msg)
+    if h is None and true_solar_time is not None:
+        msg = "true_solar_time: 생시를 모르면 진태양시 보정을 할 수 없습니다 — 보정할 시각이 없습니다"
+        raise InvalidInputError(msg)
+    if h is None and boundary != MIDNIGHT:
+        msg = f"day_boundary: 생시를 모르면 {boundary!r} 를 쓸 수 없습니다 — 23시대 출생인지 알 수 없습니다"
+        raise InvalidInputError(msg)
 
-    if is_lunar:
-        require_int_between(year, *LUNAR_YEARS, "year")
-        solar = lunar_to_solar(year, month, day, leap_month=is_leap)
-        y, m, d = solar.year, solar.month, solar.day
-    else:
-        y = require_int_between(year, *SOLAR_YEARS, "year")
-        if not is_valid_solar_date(year, month, day):
-            msg = f"달력에 없는 양력 날짜입니다: {year}-{month}-{day}"
-            raise InvalidInputError(msg)
-        m, d = month, day
+    y, m, d = _solar_date(year, month, day, lunar=is_lunar, leap_month=is_leap)
+    if h is None or mi is None:
+        return _three_pillars_result(three_pillars_on_date(y, m, d), sex)
 
     moment = resolve_birth_moment(y, m, d, h, mi, options=true_solar_time)
     pillars = four_pillars(moment, boundary)
@@ -115,6 +159,47 @@ def calculate_four_pillars(
         strength=get_day_master_strength(pillars),
         gyeokguk=get_gyeokguk(pillars),
         yongsin=get_yongsin(pillars),
+        luck_pillars=luck,
+    )
+
+
+def _solar_date(year: int, month: int, day: int, *, lunar: bool, leap_month: bool) -> tuple[int, int, int]:
+    """검증된 정수 날짜(양력 또는 음력) → 범위를 확인한 양력 날짜."""
+    if lunar:
+        require_int_between(year, *LUNAR_YEARS, "year")
+        solar = lunar_to_solar(year, month, day, leap_month=leap_month)
+        return solar.year, solar.month, solar.day
+    require_int_between(year, *SOLAR_YEARS, "year")
+    if not is_valid_solar_date(year, month, day):
+        msg = f"달력에 없는 양력 날짜입니다: {year}-{month}-{day}"
+        raise InvalidInputError(msg)
+    return year, month, day
+
+
+def _three_pillars_result(pillars: ThreePillars, gender: Gender | None) -> ThreePillarsResult:
+    """세 기둥 → 생시 없이 구할 수 있는 값만 채운 결과. 강약·억부용신은 보류(``None``)입니다."""
+    luck = (
+        None
+        if gender is None
+        else luck_pillar_order(pillars.month, year_stem_index=pillars.year.stem_index, gender=gender)
+    )
+    return ThreePillarsResult(
+        year=pillars.year,
+        month=pillars.month,
+        day=pillars.day,
+        ten_gods=three_pillar_ten_god_chart(pillars),
+        void_branches=get_void_branches(pillars.day.heavenly_stem, pillars.day.earthly_branch),
+        hidden_stems=three_pillar_hidden_stem_chart(pillars),
+        hidden_stem_ten_gods=three_pillar_hidden_stem_ten_god_chart(pillars),
+        twelve_stages=three_pillar_twelve_stage_chart(pillars),
+        relations=find_relations(pillars),
+        twelve_spirits=three_pillar_twelve_spirit_chart(pillars),
+        spirits=find_spirits(pillars),
+        nayin=three_pillar_nayin_chart(pillars),
+        element_counts=get_element_counts(pillars),
+        strength=None,
+        gyeokguk=three_pillar_gyeokguk(pillars),
+        yongsin=ThreePillarYongsin(balance=None, climate=get_climate_yongsin(pillars)),
         luck_pillars=luck,
     )
 
