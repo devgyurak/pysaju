@@ -395,6 +395,15 @@ def _state(zone: ZoneInfo, moment: datetime) -> tuple[int, bool]:
     return int(offset.total_seconds()), bool(dst)
 
 
+_UNIX_EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
+
+
+def _unix_seconds(moment: datetime) -> int:
+    """정각(초 단위)인 aware ``datetime`` → 유닉스 초. ``timestamp()`` 의 부동소수점을 거치지 않습니다."""
+    delta = moment - _UNIX_EPOCH
+    return delta.days * 86_400 + delta.seconds
+
+
 def kst_transitions() -> tuple[int, list[Transition]]:
     zone = ZoneInfo("Asia/Seoul")
     start, end = KST_SCAN
@@ -407,14 +416,16 @@ def kst_transitions() -> tuple[int, list[Transition]]:
         nxt = t + step
         state = _state(zone, nxt)
         if state != previous:
-            lo, hi = t, nxt  # 초 단위로 좁힙니다
-            while hi - lo > timedelta(seconds=1):
-                mid = lo + (hi - lo) / 2
-                if _state(zone, mid) == previous:
+            # 정수 초로 좁힙니다. datetime 의 중간값으로 좁히면 소수 초가 남고, 음수(1970년 전) timestamp 에 int() 를
+            # 쓰면 0 쪽(늦은 쪽)으로 잘려 전이가 1초 늦게 적힙니다(1908년 서울 지방평균시 → UTC+8:30).
+            lo, hi = _unix_seconds(t), _unix_seconds(nxt)  # lo 는 이전 상태, hi 는 새 상태
+            while hi - lo > 1:
+                mid = (lo + hi) // 2
+                if _state(zone, _UNIX_EPOCH + timedelta(seconds=mid)) == previous:
                     lo = mid
                 else:
                     hi = mid
-            transitions.append(Transition(int(hi.timestamp()), state[0], state[1]))
+            transitions.append(Transition(hi, state[0], state[1]))
             previous = state
         t = nxt
     return initial, transitions

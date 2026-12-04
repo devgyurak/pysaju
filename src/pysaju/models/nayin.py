@@ -27,3 +27,12 @@ class NayinChart:
     month: Nayin
     day: Nayin
     hour: Nayin
+
+
+@dataclass(frozen=True, slots=True)
+class ThreePillarNayinChart:
+    """생시를 모를 때 세 기둥(연·월·일)의 납음오행."""
+
+    year: Nayin
+    month: Nayin
+    day: Nayin

@@ -69,6 +69,26 @@ class LuckPillarInfo:
 
 
 @dataclass(frozen=True, slots=True)
+class LuckPillarOrder:
+    """생시를 모를 때의 대운 — 방향과 간지 순서만.
+
+    - ``forward`` — 순행이면 참, 역행이면 거짓(연간의 음양과 성별로 정함)
+    - ``pillars`` — 월주 다음(순행) 또는 앞(역행) 간지부터 차례로 :class:`Pillar` 의 튜플(아니면 ``TypeError``)
+
+    대운수(시작 나이)·시작 연월일수·교운 순간은 출생 순간부터 절입까지의 시간으로 정하므로 생시 없이는 정해지지
+    않아 담지 않습니다.
+    """
+
+    forward: bool
+    pillars: tuple[Pillar, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.pillars, tuple) or not all(isinstance(p, Pillar) for p in self.pillars):
+            msg = f"pillars: Pillar 의 tuple 이 와야 합니다 (받은 값 {self.pillars!r})"
+            raise TypeError(msg)
+
+
+@dataclass(frozen=True, slots=True)
 class YearlyLuck:
     """세운(歲運) — 사주 연도 하나의 운.
 

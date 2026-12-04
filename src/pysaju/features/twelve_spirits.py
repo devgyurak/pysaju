@@ -20,7 +20,7 @@ from typing import Final
 
 from pysaju._validation import require_earthly_branch, require_spirit_base
 from pysaju.constants import EARTHLY_BRANCHES, THREE_COMBINATIONS, TWELVE_SPIRITS
-from pysaju.models import FourPillars, TwelveSpiritChart
+from pysaju.models import FourPillars, ThreePillars, ThreePillarTwelveSpiritChart, TwelveSpiritChart
 from pysaju.options import SPIRIT_BASE_DAY, SPIRIT_BASE_YEAR, SpiritBase, TwelveSpirit
 
 #: 지지마다 그 지지가 속한 삼합의 생지 번호 — 삼합 표에서 유도해 출처를 하나로 둡니다.
@@ -59,3 +59,10 @@ def get_twelve_spirit_chart(pillars: FourPillars, *, base: SpiritBase = SPIRIT_B
     origin = (pillars.day if chosen == SPIRIT_BASE_DAY else pillars.year).branch_index
     year, month, day, hour = (_spirit(p.branch_index, origin) for p in pillars.pillars)
     return TwelveSpiritChart(year=year, month=month, day=day, hour=hour)
+
+
+def three_pillar_twelve_spirit_chart(pillars: ThreePillars) -> ThreePillarTwelveSpiritChart:
+    """세 기둥 지지의 12신살(연지 기준) — :class:`~pysaju.models.ThreePillarsResult` 를 채우는 데 씁니다."""
+    origin = pillars.year.branch_index
+    year, month, day = (_spirit(p.branch_index, origin) for p in pillars.pillars)
+    return ThreePillarTwelveSpiritChart(year=year, month=month, day=day)

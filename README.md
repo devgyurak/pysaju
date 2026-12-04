@@ -24,7 +24,7 @@
 
 | 기능 | 주요 API | 받는 범위 |
 | --- | --- | --- |
-| [사주 네 기둥](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md) | `calculate_four_pillars` | 양력 1800~2300년 · 음력 입력은 1800~2100년 |
+| [사주 네 기둥](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md) | `calculate_four_pillars` | 양력 1800~2300년 · 음력 입력은 1800~2100년 · [생시를 모르면 삼주](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#생시를-모를-때) |
 | [십신 · 공망 · 대운](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#십신과-공망) | `get_ten_god` · `get_void_branches` · `get_luck_pillars` | 사주와 함께 계산 |
 | [세운 · 월운](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#세운과-월운) | `get_yearly_luck` · `get_monthly_luck` | 1800~2299년, 그 순간 걸린 대운까지 |
 | [일진 · 일운](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#일진과-일운) | `get_day_pillar` · `get_daily_luck` | 양력 1~9999년, 그날의 간지와 십신 |
@@ -90,6 +90,25 @@ calculate_four_pillars(1987, 3, 8, 9, 15, true_solar_time=TrueSolarTime(longitud
 
 calculate_four_pillars(2000, 1, 1, 23, 30, day_boundary="jasi")
 # 기묘연주, 병자월주, 기미일주, 갑자시주   ← 밤 11시부터 다음 날로
+```
+
+**생시를 모를 때** — 시·분을 빼면 연·월·일주만 계산합니다. 시각을 하나 골라 대입하지 않으므로, 그날 안에 절입이
+들거나 서머타임 시기라 출생 시각에 따라 기둥이 갈리면 원인을 적은 `InvalidInputError` 를 냅니다.
+
+```python
+unknown = calculate_four_pillars(1987, 3, 8)
+print(unknown)  # 정묘연주, 계묘월주, 병진일주
+unknown.element_counts.total  # 6
+unknown.strength  # None   ← 시주 없이는 강약을 정하지 않음(판정 보류)
+
+from pysaju import InvalidInputError
+
+try:
+    calculate_four_pillars(2021, 2, 3)  # 그날 23:59 에 입춘이 들어 연주·월주가 갈림
+except InvalidInputError as error:
+    print(
+        error
+    )  # 생시를 모르면 2021-02-03 의 연주·월주가 정해지지 않습니다 — 그날 23:59(한국 시계)에 입춘이 듭니다. 시·분을 함께 넘겨 주세요
 ```
 
 **십신 · 공망 · 지장간 · 12운성 · 합충형파해 · 12신살 · 신살 · 납음오행 · 오행 분포 · 일간 강약 · 격국 · 용신 · 대운 · 세운 · 월운 · 일운 · 삼재** — 십신·공망·지장간·12운성·합충형파해·12신살·신살·납음오행은 늘 함께 나오고, 대운은 `gender` 를 줄 때

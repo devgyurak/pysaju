@@ -24,23 +24,24 @@ calculate_four_pillars(
     year: int,
     month: int,
     day: int,
-    hour: int,
-    minute: int,
+    hour: int | None = None,
+    minute: int | None = None,
     *,
     lunar: bool = False,
     leap_month: bool = False,
     true_solar_time: TrueSolarTime | None = None,
     day_boundary: DayBoundary = "midnight",
     gender: Gender | None = None,
-) -> SajuResult
+) -> SajuResult | ThreePillarsResult
 ```
 
-생년월일시로 사주팔자를 계산합니다. 안내: [사주 계산](four-pillars.md).
+생년월일시로 사주팔자를 계산합니다. 생시를 모르면 시·분을 빼고 날짜만 넘겨 연·월·일주를 받습니다. 안내:
+[사주 계산](four-pillars.md), [생시를 모를 때](four-pillars.md#생시를-모를-때).
 
 | 인자 | 설명 |
 | --- | --- |
 | `year` · `month` · `day` | 출생 날짜. 양력은 1800~2300년, 음력은 1800~2100년 |
-| `hour` · `minute` | 한국에서 기록된 출생 시각(0~23, 0~59) |
+| `hour` · `minute` | 한국에서 기록된 출생 시각(0~23, 0~59). 둘 다 생략하거나 `None` 이면 생시를 모르는 것으로 봅니다 |
 | `lunar` | `True` 면 날짜를 음력으로 읽습니다 |
 | `leap_month` | 음력 윤달이면 `True` |
 | `true_solar_time` | [`TrueSolarTime`](#truesolartime) 을 주면 일주·시주를 출생지 진태양시로 판정합니다. `None` 이면 입력 시각을 그때 한국 시계의 규칙(서머타임·옛 표준시)으로 읽어 절입과 비교하고, 일주·시주는 그 시대의 표준시(서머타임 한 시간만 뺀 시계)로 판정합니다 |
@@ -49,8 +50,17 @@ calculate_four_pillars(
 
 | | |
 | --- | --- |
-| 반환 | [`SajuResult`](#sajuresult) |
+| 반환 | 시·분을 모두 정수로 주면 [`SajuResult`](#sajuresult), 둘 다 생략(`None`)하면 [`ThreePillarsResult`](#threepillarsresult). 오버로드로 나뉘어 있어 타입 검사기도 두 반환형을 구분합니다 |
 | 예외 | 값이 범위를 벗어나거나 없는 날짜·윤달이면 [`InvalidInputError`](#invalidinputerror), 타입이 틀리면 `TypeError` |
+
+생시를 모를 때의 규칙입니다.
+
+| 호출 | 결과 |
+| --- | --- |
+| 시·분을 모두 생략(`None`) | 그날 있을 수 있던 모든 출생 순간에서 연·월·일주가 같으면 [`ThreePillarsResult`](#threepillarsresult). 시각을 하나 골라 대입하지 않습니다 |
+| 그날 안에서 기둥이 갈림 | `InvalidInputError` — 갈리는 기둥과 원인을 메시지에 적습니다. 입춘이 든 날은 연주·월주, 다른 절(節)이 든 날은 월주, 서머타임 시기(0시대 기록이 표준시로 전날)는 일주. 중기(춘분 등)는 달을 바꾸지 않아 괜찮고, 절입이 그날 0시 정각이면 그날 전부가 새 달입니다 |
+| 시·분 가운데 하나만 줌 | `InvalidInputError`(불완전한 시각). 준 쪽이 `bool`·`float` 처럼 타입이 틀리면 `TypeError` |
+| `true_solar_time` 또는 `day_boundary="jasi"`·`"splitJasi"` 와 함께 | `InvalidInputError` — 보정할 시각이 없고 23시대 출생인지 알 수 없습니다. `"midnight"`(기본)은 됩니다 |
 
 ### `four_pillars_to_string`
 
@@ -128,14 +138,15 @@ get_luck_pillars(
 
 ## 세운 · 월운
 
-사주 계산 결과(`SajuResult`)와 사주 연도를 받아 그해·그달의 운을 돌려줍니다. 규칙과 범위의 이유는
-[사주 계산의 세운과 월운 절](four-pillars.md#세운과-월운). `year` 는 1800~2299년이고, 범위 밖은 `InvalidInputError`,
-`int` 가 아니면(`bool`·`float` 포함) `TypeError`, `saju` 가 `SajuResult` 가 아니면 `TypeError` 입니다.
+사주 계산 결과(`SajuResult`, 생시를 모르면 `ThreePillarsResult`)와 사주 연도를 받아 그해·그달의 운을 돌려줍니다.
+규칙과 범위의 이유는 [사주 계산의 세운과 월운 절](four-pillars.md#세운과-월운). `year` 는 1800~2299년이고, 범위 밖은
+`InvalidInputError`, `int` 가 아니면(`bool`·`float` 포함) `TypeError`, `saju` 가 `SajuResult`·`ThreePillarsResult` 가
+아니면 `TypeError` 입니다. `ThreePillarsResult` 는 교운 순간을 알 수 없어 `luck_pillar` 가 늘 `None` 입니다.
 
 ### `get_yearly_luck`
 
 ```py
-get_yearly_luck(saju: SajuResult, year: int) -> YearlyLuck
+get_yearly_luck(saju: SajuResult | ThreePillarsResult, year: int) -> YearlyLuck
 ```
 
 `year` 년 세운 — 그해 입춘부터 다음 해 입춘 전까지. [`YearlyLuck`](#yearlyluck) 을 돌려줍니다.
@@ -143,7 +154,7 @@ get_yearly_luck(saju: SajuResult, year: int) -> YearlyLuck
 ### `get_monthly_luck`
 
 ```py
-get_monthly_luck(saju: SajuResult, year: int) -> tuple[MonthlyLuck, ...]
+get_monthly_luck(saju: SajuResult | ThreePillarsResult, year: int) -> tuple[MonthlyLuck, ...]
 ```
 
 `year` 년 세운 안의 열두 달(인월 ~ 축월, 시간순) 월운. 축월은 `year + 1` 년 소한에 시작합니다.
@@ -156,7 +167,7 @@ get_monthly_luck(saju: SajuResult, year: int) -> tuple[MonthlyLuck, ...]
 양력 날짜 하루의 간지(일진)와, 그날이 사주에 주는 운(일운)을 돌려줍니다. 규칙은
 [사주 계산의 일진과 일운 절](four-pillars.md#일진과-일운). 날짜는 1~9999년의 양력(그레고리력을 그 앞으로도 늘려 센
 달력)이고, 달력에 없는 날·범위 밖은 `InvalidInputError`, `int` 가 아니면(`bool`·`float` 포함) `TypeError`, `saju` 가
-`SajuResult` 가 아니면 `TypeError` 입니다.
+`SajuResult`·`ThreePillarsResult` 가 아니면 `TypeError` 입니다.
 
 ### `get_day_pillar`
 
@@ -171,7 +182,7 @@ get_day_pillar(year: int, month: int, day: int) -> Pillar
 ### `get_daily_luck`
 
 ```py
-get_daily_luck(saju: SajuResult, year: int, month: int, day: int) -> DailyLuck
+get_daily_luck(saju: SajuResult | ThreePillarsResult, year: int, month: int, day: int) -> DailyLuck
 ```
 
 그날의 일운. [`DailyLuck`](#dailyluck) 을 돌려줍니다.
@@ -308,13 +319,14 @@ get_twelve_spirit_chart(pillars: FourPillars, *, base: SpiritBase = "year") -> T
 ### `find_spirits`
 
 ```py
-find_spirits(pillars: FourPillars, *, noble_geng: NobleGeng = "ox_goat", blade: BladeRule = "yang", literary_xin: LiteraryXin = "dog") -> tuple[Spirit, ...]
+find_spirits(pillars: FourPillars | ThreePillars, *, noble_geng: NobleGeng = "ox_goat", blade: BladeRule = "yang", literary_xin: LiteraryXin = "dog") -> tuple[Spirit, ...]
 ```
 
 성립한 신살을 [`Spirit`](#spirit) 의 튜플로, `SPIRITS` 순서(괴강·천을귀인·양인·월덕·문창)로 돌려줍니다. 하나도
 없으면 빈 튜플입니다. `noble_geng` 은 경 일간의 천을귀인 자리, `blade` 는 양인을 낼 천간, `literary_xin` 은 신 일간의
 문창 자리입니다([`NobleGeng` · `BladeRule` · `LiteraryXin` 값](#noblegeng--bladerule--literaryxin-값)). `SajuResult` 를 그대로 넘길 수 있고, 기본값이면 결과의
-`spirits` 와 같습니다. `FourPillars` 가 아니면 `TypeError`, 옵션이 문자열이 아니면 `TypeError`, 모르는 문자열이면 `InvalidInputError`.
+`spirits` 와 같습니다. 생시를 모르는 세 기둥(`ThreePillars`·`ThreePillarsResult`)이면 연·월·일 기둥만 봅니다.
+`FourPillars`·`ThreePillars` 가 아니면 `TypeError`, 옵션이 문자열이 아니면 `TypeError`, 모르는 문자열이면 `InvalidInputError`.
 
 ---
 
@@ -346,22 +358,23 @@ get_nayin_chart(pillars: FourPillars) -> NayinChart
 
 오행 글자 수, 천간의 통근, 지장간의 투출, 일간의 강약을 돌려줍니다. 기준과 한계는
 [사주 계산의 오행 분포와 강약 절](four-pillars.md#오행-분포와-강약)에 있습니다. 기본 관법의 오행 분포와 강약은
-`calculate_four_pillars` 결과의 `element_counts`·`strength` 로도 받습니다. 네 함수 모두 `FourPillars`(`SajuResult` 포함)가
-아니면 `TypeError` 입니다.
+`calculate_four_pillars` 결과의 `element_counts`·`strength` 로도 받습니다. `get_element_counts`·`find_roots`·
+`find_revealed_stems` 는 생시를 모르는 세 기둥(`ThreePillars`·`ThreePillarsResult`)도 받아 연·월·일 안에서만 셉니다.
+`get_day_master_strength` 는 네 기둥만 받습니다. 받지 않는 값이면 `TypeError` 입니다.
 
 ### `get_element_counts`
 
 ```py
-get_element_counts(pillars: FourPillars, *, basis: ElementBasis = "characters") -> ElementCounts
+get_element_counts(pillars: FourPillars | ThreePillars, *, basis: ElementBasis = "characters") -> ElementCounts
 ```
 
 오행마다 글자 수를 [`ElementCounts`](#elementcounts) 로. `basis` 는 `"characters"`(여덟 글자, 기본)·`"hidden_stems"`(천간 넷과
-지장간 천간 전부)이고 문자열이 아니면 `TypeError`, 모르는 문자열이면 `InvalidInputError`.
+지장간 천간 전부)이고, 세 기둥이면 여섯 글자(합계 6)·세 천간과 세 지지의 지장간을 셉니다. 문자열이 아니면 `TypeError`, 모르는 문자열이면 `InvalidInputError`.
 
 ### `find_roots`
 
 ```py
-find_roots(pillars: FourPillars) -> tuple[Root, ...]
+find_roots(pillars: FourPillars | ThreePillars) -> tuple[Root, ...]
 ```
 
 천간 넷의 통근을 [`Root`](#root) 로. 천간 연→시, 지지 연→시, 정기·중기·여기 순서. 뿌리가 없으면 빈 튜플입니다.
@@ -369,7 +382,7 @@ find_roots(pillars: FourPillars) -> tuple[Root, ...]
 ### `find_revealed_stems`
 
 ```py
-find_revealed_stems(pillars: FourPillars) -> tuple[Reveal, ...]
+find_revealed_stems(pillars: FourPillars | ThreePillars) -> tuple[Reveal, ...]
 ```
 
 지장간의 투출을 [`Reveal`](#reveal) 로. 지지 연→시, 정기·중기·여기 순서. 투출이 없으면 빈 튜플입니다.
@@ -404,7 +417,8 @@ get_gyeokguk(pillars: FourPillars, *, source: GyeokgukSource = "revealed") -> Gy
 ## 용신
 
 억부용신과 조후용신 후보를 돌려줍니다. 규칙과 표, 한계는 [사주 계산의 용신 절](four-pillars.md#용신)에 있습니다. 기본 관법의
-후보는 `calculate_four_pillars` 결과의 `yongsin` 으로도 받습니다. 세 함수 모두 `FourPillars`(`SajuResult` 포함)가 아니면
+후보는 `calculate_four_pillars` 결과의 `yongsin` 으로도 받습니다. `get_climate_yongsin` 은 생시를 모르는 세
+기둥(`ThreePillars`·`ThreePillarsResult`)도 받고, 나머지 둘은 `FourPillars`(`SajuResult` 포함)만 받습니다. 받지 않는 값이면
 `TypeError` 입니다.
 
 ### `get_balance_yongsin`
@@ -419,10 +433,11 @@ get_balance_yongsin(pillars: FourPillars, *, method: StrengthMethod = "gains") -
 ### `get_climate_yongsin`
 
 ```py
-get_climate_yongsin(pillars: FourPillars) -> ClimateYongsin
+get_climate_yongsin(pillars: FourPillars | ThreePillars) -> ClimateYongsin
 ```
 
-「궁통보감」 의 일간·월지 칸에서 조후용신 후보를 [`ClimateYongsin`](#climateyongsin) 으로.
+「궁통보감」 의 일간·월지 칸에서 조후용신 후보를 [`ClimateYongsin`](#climateyongsin) 으로. 세 기둥이면 후보는 같고
+`revealed` 는 알려진 세 천간에서만 찾습니다.
 
 ### `get_yongsin`
 
@@ -444,7 +459,7 @@ get_yongsin(pillars: FourPillars, *, method: StrengthMethod = "gains") -> Yongsi
 
 ```py
 find_relations(
-    pillars: FourPillars,
+    pillars: FourPillars | ThreePillars,
     *,
     extra: Mapping[str, Pillar] | None = None,
     half_combination: HalfCombinationRule = "cardinal",
@@ -453,12 +468,13 @@ find_relations(
 ```
 
 네 기둥과 `extra` 의 기둥들을 한데 모아, 두 자리·세 자리 조합마다 관계를 [`Relation`](#relation) 으로 돌려줍니다.
-`SajuResult` 를 그대로 넘길 수 있습니다. `extra` 의 키는 위치 이름(예: `"luck"`·`"year_luck"`)이고 값은
+`SajuResult` 를 그대로 넘길 수 있고, 생시를 모르는 세 기둥(`ThreePillars`·`ThreePillarsResult`)이면 연·월·일 사이에서만
+찾습니다(`"hour"` 는 그래도 `extra` 의 키로 쓸 수 없습니다). `extra` 의 키는 위치 이름(예: `"luck"`·`"year_luck"`)이고 값은
 [`Pillar`](#pillar) 입니다 — `extra` 끼리의 관계도 나옵니다. 순서는 `RELATION_KINDS` 순서, 같은 종류 안에서는 구성원
 위치를 기둥 순서(연·월·일·시, 이어서 `extra` 를 넣은 순서)로 놓고 사전식으로 비교한 순서입니다. 관법 값은
 [`HalfCombinationRule` · `PunishmentRule` 값](#halfcombinationrule--punishmentrule-값).
 
-`pillars` 가 `FourPillars` 가 아니거나, `extra` 가 `Mapping` 이 아니거나, 키가 `str` 이 아니거나, 값이 `Pillar` 가
+`pillars` 가 `FourPillars`·`ThreePillars` 가 아니거나, `extra` 가 `Mapping` 이 아니거나, 키가 `str` 이 아니거나, 값이 `Pillar` 가
 아니면 `TypeError`. 키가 빈 문자열이거나 `"year"`·`"month"`·`"day"`·`"hour"` 와 겹치거나, 모르는 관법 문자열이면
 `InvalidInputError`. 관법 값이 문자열이 아니면 `TypeError`.
 
@@ -596,6 +612,52 @@ equation_of_time_minutes(moment: datetime) -> float
 | `to_hanja_dict()` | `dict[str, dict[str, str]]` | `{"year": {"korean": "정묘", "hanja": "丁卯"}, …}` |
 | `to_hanja_string()` | `str` | `"丁卯年柱, 癸卯月柱, 丙辰日柱, 壬辰時柱"` 형식 |
 
+### `ThreePillarsResult`
+
+생시를 모를 때 `calculate_four_pillars(year, month, day)` 의 결과. [`ThreePillars`](#threepillars) 를 상속하므로
+`hour` 는 `None`, `pillars` 는 연·월·일 세 기둥, `str()` 은 `"정묘연주, 계묘월주, 병진일주"` 입니다. 안내:
+[생시를 모를 때](four-pillars.md#생시를-모를-때).
+
+`None` 은 **판정 보류**(시주 없이는 정하지 않음), 빈 튜플은 **알려진 세 기둥에서 해당 없음**입니다. 시주가 있었다면
+생겼을 관계·신살은 빈 튜플에 담기지 않습니다.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `year` · `month` · `day` | [`Pillar`](#pillar) | 연주·월주·일주 |
+| `ten_gods` | [`ThreePillarTenGodChart`](#threepillartengodchart) | 세 기둥 여섯 글자의 십신 |
+| `void_branches` | `tuple[EarthlyBranch, EarthlyBranch]` | 일주 기준 공망 지지 두 개(네 기둥과 같음) |
+| `hidden_stems` | [`ThreePillarHiddenStemChart`](#threepillarhiddenstemchart) | 세 지지의 지장간 |
+| `hidden_stem_ten_gods` | [`ThreePillarHiddenStemTenGodChart`](#threepillarhiddenstemtengodchart) | 그 지장간 각각의 십신 |
+| `twelve_stages` | [`ThreePillarTwelveStageChart`](#threepillartwelvestagechart) | 세 지지의 12운성(기본 관법) |
+| `relations` | `tuple[`[`Relation`](#relation)`, ...]` | 세 기둥 사이의 합·충·형·파·해(기본 관법). 반합은 시지에 따라 삼합이 될 수 있습니다 |
+| `twelve_spirits` | [`ThreePillarTwelveSpiritChart`](#threepillartwelvespiritchart) | 세 지지의 12신살(연지 기준) |
+| `spirits` | `tuple[`[`Spirit`](#spirit)`, ...]` | 세 기둥에서 성립한 신살과 자리(기본 관법) |
+| `nayin` | [`ThreePillarNayinChart`](#threepillarnayinchart) | 세 기둥의 납음오행 |
+| `element_counts` | [`ElementCounts`](#elementcounts) | 여섯 글자의 오행 분포(합계 6) |
+| `gyeokguk` | [`Gyeokguk`](#gyeokguk) `\| None` | 일간·월지만으로 정해지는 건록격·양인격일 때만 있고, 그 밖은 `None`(투출을 볼 시간이 빠짐) |
+| `yongsin` | [`ThreePillarYongsin`](#threepillaryongsin) | 억부용신은 `None`, 조후용신은 일간·월지로 정한 후보 |
+| `luck_pillars` | [`LuckPillarOrder`](#luckpillarorder) `\| None` | 대운의 방향과 간지 순서. `gender` 를 줬을 때만 있습니다 |
+
+| 속성 | 반환 | 설명 |
+| --- | --- | --- |
+| `strength` | `None` | 일간의 강약 — 늘 `None`(판정 보류). 필드가 아니어서 `dataclasses.replace` 등으로 값을 넣을 수 없습니다 |
+
+### `ThreePillars`
+
+생시를 모를 때의 세 기둥(삼주). `str()` 은 `"정묘연주, 계묘월주, 병진일주"` 형식으로 실제 세 기둥만 적습니다.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `year` · `month` · `day` | [`Pillar`](#pillar) | 연주·월주·일주 |
+
+| 속성 · 메서드 | 반환 | 설명 |
+| --- | --- | --- |
+| `hour` | `None` | 시주 — 늘 `None` |
+| `pillars` | `tuple[Pillar, Pillar, Pillar]` | 연·월·일 순서의 튜플 |
+| `to_dict()` | `dict[str, str]` | `{"year": "정묘", "month": "계묘", "day": "병진"}` |
+| `to_hanja_dict()` | `dict[str, dict[str, str]]` | `{"year": {"korean": "정묘", "hanja": "丁卯"}, …}` |
+| `to_hanja_string()` | `str` | `"丁卯年柱, 癸卯月柱, 丙辰日柱"` 형식 |
+
 ### `Pillar`
 
 천간 하나와 지지 하나로 된 기둥. `str()` 은 한글 두 글자입니다.
@@ -648,6 +710,15 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 | `year` · `month` · `hour` | [`TenGodPair`](#tengodpair) | 연주·월주·시주의 십신 |
 | `day` | [`DayTenGodPair`](#daytengodpair) | 일주의 십신 |
 
+### `ThreePillarTenGodChart`
+
+생시를 모를 때 세 기둥 여섯 글자의 십신. 시주 자리는 없습니다.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `year` · `month` | [`TenGodPair`](#tengodpair) | 연주·월주의 십신 |
+| `day` | [`DayTenGodPair`](#daytengodpair) | 일주의 십신 |
+
 ### `TenGodPair`
 
 한 기둥의 십신.
@@ -674,6 +745,14 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 | --- | --- | --- |
 | `year` · `month` · `day` · `hour` | [`HiddenStems`](#hiddenstems) | 연지·월지·일지·시지의 지장간 |
 
+### `ThreePillarHiddenStemChart`
+
+생시를 모를 때 세 기둥 지지의 지장간.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `year` · `month` · `day` | [`HiddenStems`](#hiddenstems) | 연지·월지·일지의 지장간 |
+
 ### `HiddenStems`
 
 지지 하나의 지장간. 정기는 언제나 있고, 여기·중기는 없으면 `None` 입니다(자·묘·유는 중기가 없습니다).
@@ -696,6 +775,14 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 | --- | --- | --- |
 | `year` · `month` · `day` · `hour` | [`HiddenStemTenGods`](#hiddenstemtengods) | 연지·월지·일지·시지 지장간의 십신 |
 
+### `ThreePillarHiddenStemTenGodChart`
+
+생시를 모를 때 세 기둥 지장간의 십신(일간 기준).
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `year` · `month` · `day` | [`HiddenStemTenGods`](#hiddenstemtengods) | 연지·월지·일지 지장간의 십신 |
+
 ### `HiddenStemTenGods`
 
 지장간 각각의 십신. 자리는 [`HiddenStems`](#hiddenstems) 와 같고, 천간이 없는 자리는 `None` 입니다.
@@ -714,6 +801,14 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 | --- | --- | --- |
 | `year` · `month` · `day` · `hour` | `TwelveStage` | 연지·월지·일지·시지의 단계 |
 
+### `ThreePillarTwelveStageChart`
+
+생시를 모를 때 일간에서 본 세 기둥 지지의 12운성.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `year` · `month` · `day` | `TwelveStage` | 연지·월지·일지의 단계 |
+
 ### `TwelveSpiritChart`
 
 기준 지지(연지 또는 일지)의 삼합에서 본 네 기둥 지지의 12신살. 기준 기둥 자신의 칸도 비우지 않습니다 — 자기
@@ -723,6 +818,15 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 | --- | --- | --- |
 | `year` · `month` · `day` · `hour` | `TwelveSpirit` | 연지·월지·일지·시지의 신살 |
 | `positions(spirit)` | `tuple[str, ...]` | 그 신살이 놓인 기둥 이름(`"year"`·`"month"`·`"day"`·`"hour"`)을 연→시 순서로. 없으면 빈 튜플. 12신살 이름이 아닌 문자열이면 `InvalidInputError`, 문자열이 아니면 `TypeError` |
+
+### `ThreePillarTwelveSpiritChart`
+
+생시를 모를 때 기준 지지(연지)의 삼합에서 본 세 기둥 지지의 12신살.
+
+| 필드 · 메서드 | 타입 | 설명 |
+| --- | --- | --- |
+| `year` · `month` · `day` | `TwelveSpirit` | 연지·월지·일지의 신살 |
+| `positions(spirit)` | `tuple[str, ...]` | 그 신살이 놓인 기둥 이름(`"year"`·`"month"`·`"day"`)을 연→일 순서로. 규칙은 `TwelveSpiritChart.positions` 와 같습니다 |
 
 ### `Spirit`
 
@@ -759,6 +863,14 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 | 필드 | 타입 | 설명 |
 | --- | --- | --- |
 | `year` · `month` · `day` · `hour` | [`Nayin`](#nayin) | 연주·월주·일주·시주의 납음 |
+
+### `ThreePillarNayinChart`
+
+생시를 모를 때 세 기둥의 납음.
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `year` · `month` · `day` | [`Nayin`](#nayin) | 연주·월주·일주의 납음 |
 
 ### `ElementCounts`
 
@@ -844,6 +956,18 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 | `balance` | [`BalanceYongsin`](#balanceyongsin) | 억부용신 후보 |
 | `climate` | [`ClimateYongsin`](#climateyongsin) | 조후용신 후보 |
 
+### `ThreePillarYongsin`
+
+생시를 모를 때의 용신 후보. 안내: [생시를 모를 때](four-pillars.md#생시를-모를-때).
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `climate` | [`ClimateYongsin`](#climateyongsin) | 조후용신. 일간·월지로 정해 네 기둥과 같은 후보이고, `revealed` 는 알려진 세 천간에서만 찾습니다 |
+
+| 속성 | 반환 | 설명 |
+| --- | --- | --- |
+| `balance` | `None` | 억부용신 — 강약을 세 기둥만으로 가르지 않아 늘 `None`(판정 보류). 필드가 아니어서 값을 넣을 수 없습니다 |
+
 ### `BalanceYongsin`
 
 억부용신 후보.
@@ -897,6 +1021,17 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 | `pillar` | [`Pillar`](#pillar) | 간지 |
 | `start` | `datetime` | 교운 순간. UTC 기준이고 시간대가 붙어 있습니다(직접 만들 때 시간대가 없으면 `TypeError`). 출생~절입 시간 × 121.7475 를 출생 순간에 더하고(사흘 = 365.2425일), 다음 대운부터 10년(315,569,520초)씩 |
 | `korean` | `str` | 간지의 한글 표기(`"임인"`) |
+
+### `LuckPillarOrder`
+
+생시를 모를 때의 대운 — 방향과 간지 순서만. 안내: [생시를 모를 때](four-pillars.md#생시를-모를-때).
+
+| 필드 | 타입 | 설명 |
+| --- | --- | --- |
+| `forward` | `bool` | 순행이면 `True`, 역행이면 `False`(연간의 음양과 성별로 정함) |
+| `pillars` | `tuple[Pillar, ...]` | 월주 다음(순행)·앞(역행) 간지부터 차례로 열 개. `Pillar` 의 튜플이 아니면 `TypeError` |
+
+대운수(시작 나이)·시작 연월일수·교운 순간은 출생 순간부터 절입까지의 시간으로 정하므로 담지 않습니다.
 
 ### `YearlyLuck`
 

@@ -27,6 +27,26 @@ class TwelveSpiritChart:
         :class:`~pysaju.exceptions.InvalidInputError`(문자열이 아닌 값도) — 철자가 틀린 이름이 조용히 "없음" 으로
         읽히지 않게 합니다.
         """
-        wanted = require_twelve_spirit(spirit)
-        spirits = (self.year, self.month, self.day, self.hour)
-        return tuple(name for name, value in zip(PILLAR_POSITIONS, spirits, strict=True) if value == wanted)
+        return _positions(spirit, (self.year, self.month, self.day, self.hour))
+
+
+@dataclass(frozen=True, slots=True)
+class ThreePillarTwelveSpiritChart:
+    """생시를 모를 때 세 기둥 지지의 12신살 — 기준 지지의 삼합에서 연지·월지·일지를 본 이름."""
+
+    year: TwelveSpirit
+    month: TwelveSpirit
+    day: TwelveSpirit
+
+    def positions(self, spirit: TwelveSpirit) -> tuple[str, ...]:
+        """``spirit`` 이 놓인 기둥의 이름(``"year"``·``"month"``·``"day"``)을 연→일 순서로.
+
+        없으면 빈 튜플이고, 12신살 이름이 아니면 :class:`~pysaju.exceptions.InvalidInputError` 입니다
+        (:meth:`TwelveSpiritChart.positions` 와 같은 규칙).
+        """
+        return _positions(spirit, (self.year, self.month, self.day))
+
+
+def _positions(spirit: object, spirits: tuple[TwelveSpirit, ...]) -> tuple[str, ...]:
+    wanted = require_twelve_spirit(spirit)
+    return tuple(name for name, value in zip(PILLAR_POSITIONS[: len(spirits)], spirits, strict=True) if value == wanted)

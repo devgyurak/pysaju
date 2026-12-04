@@ -10,7 +10,16 @@ from __future__ import annotations
 from pysaju._validation import require_earthly_branch, require_heavenly_stem
 from pysaju.constants import BRANCH_HIDDEN_STEM_INDEX, EARTHLY_BRANCHES, HEAVENLY_STEMS
 from pysaju.features.ten_gods import get_ten_god
-from pysaju.models import FourPillars, HiddenStemChart, HiddenStems, HiddenStemTenGodChart, HiddenStemTenGods
+from pysaju.models import (
+    FourPillars,
+    HiddenStemChart,
+    HiddenStems,
+    HiddenStemTenGodChart,
+    HiddenStemTenGods,
+    ThreePillarHiddenStemChart,
+    ThreePillarHiddenStemTenGodChart,
+    ThreePillars,
+)
 from pysaju.options import HeavenlyStem, HiddenSlot, TenGod
 
 #: 지장간의 자리 이름을 정기부터 부르는 순서 — 지장간 표는 여기·중기·정기 순이지만 통근·투출·격국은 정기부터 봅니다.
@@ -69,3 +78,14 @@ def hidden_stem_ten_god_chart(pillars: FourPillars) -> HiddenStemTenGodChart:
     four = _require_four_pillars(pillars)
     day = four.day.heavenly_stem
     return HiddenStemTenGodChart(*(get_hidden_stem_ten_gods(day, p.earthly_branch) for p in four.pillars))
+
+
+def three_pillar_hidden_stem_chart(pillars: ThreePillars) -> ThreePillarHiddenStemChart:
+    """세 기둥 지지의 지장간 — :class:`~pysaju.models.ThreePillarsResult` 를 채우는 데 씁니다."""
+    return ThreePillarHiddenStemChart(*(get_hidden_stems(p.earthly_branch) for p in pillars.pillars))
+
+
+def three_pillar_hidden_stem_ten_god_chart(pillars: ThreePillars) -> ThreePillarHiddenStemTenGodChart:
+    """세 기둥 지장간의 십신(일간 기준) — :class:`~pysaju.models.ThreePillarsResult` 를 채우는 데 씁니다."""
+    day = pillars.day.heavenly_stem
+    return ThreePillarHiddenStemTenGodChart(*(get_hidden_stem_ten_gods(day, p.earthly_branch) for p in pillars.pillars))

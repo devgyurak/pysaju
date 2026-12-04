@@ -17,7 +17,7 @@ from pysaju._validation import require_int
 from pysaju.exceptions import InvalidInputError
 from pysaju.features.ten_gods import ten_god_pair
 from pysaju.lunar.convert import is_valid_solar_date, jdn_of
-from pysaju.models import DailyLuck, Pillar, SajuResult, SolarDate, require_saju
+from pysaju.models import DailyLuck, Pillar, SajuResult, SolarDate, ThreePillarsResult, require_saju_or_three_pillars
 from pysaju.pillars import day_pillar
 
 
@@ -39,9 +39,9 @@ def get_day_pillar(year: int, month: int, day: int) -> Pillar:
     return day_pillar(jdn_of(_require_solar_date(year, month, day)))
 
 
-def get_daily_luck(saju: SajuResult, year: int, month: int, day: int) -> DailyLuck:
-    """사주 ``saju`` 의 양력 ``year``-``month``-``day`` 일운(1~9999년)."""
-    s = require_saju(saju)
+def get_daily_luck(saju: SajuResult | ThreePillarsResult, year: int, month: int, day: int) -> DailyLuck:
+    """사주 ``saju`` 의 양력 ``year``-``month``-``day`` 일운(1~9999년). 생시를 모르는 사주도 받습니다."""
+    s = require_saju_or_three_pillars(saju)
     when = _require_solar_date(year, month, day)
     pillar = day_pillar(jdn_of(when))
     return DailyLuck(

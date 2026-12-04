@@ -13,7 +13,7 @@ from __future__ import annotations
 from pysaju._validation import require_earthly_branch, require_heavenly_stem
 from pysaju.constants import EARTHLY_BRANCHES, FIVE_ELEMENTS, HEAVENLY_STEMS, NAYIN, NAYIN_HANJA
 from pysaju.ganji import sexagenary_index
-from pysaju.models import FourPillars, Nayin, NayinChart, Pillar
+from pysaju.models import FourPillars, Nayin, NayinChart, Pillar, ThreePillarNayinChart, ThreePillars
 
 #: 납음 서른 쌍을 한 번 만들어 나눠 씁니다 — 모델은 불변이라 공유해도 안전합니다.
 _NAYINS = tuple(
@@ -47,3 +47,8 @@ def get_nayin_chart(pillars: FourPillars) -> NayinChart:
         msg = f"pillars: FourPillars 가 와야 하는데 {type(pillars).__name__} 이(가) 왔습니다"
         raise TypeError(msg)
     return NayinChart(*(pillar_nayin(p) for p in pillars.pillars))
+
+
+def three_pillar_nayin_chart(pillars: ThreePillars) -> ThreePillarNayinChart:
+    """세 기둥의 납음오행 — :class:`~pysaju.models.ThreePillarsResult` 를 채우는 데 씁니다."""
+    return ThreePillarNayinChart(*(pillar_nayin(p) for p in pillars.pillars))

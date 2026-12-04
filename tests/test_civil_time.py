@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import pytest
 
+from pysaju.solar_time import _kst_table
 from pysaju.solar_time.civil import KST_SECONDS, korea_wall_to_utc, offset_at, wall_seconds
 
 
@@ -51,6 +52,34 @@ def test_wall_clock_matches_zoneinfo_fold_zero_everywhere() -> None:
 
     # then
     assert (len(times) > 100_000, mismatches) == (True, [])
+
+
+def _zoneinfo_offsets_around(utc_seconds: int) -> tuple[int, int]:
+    """전이 순간 바로 앞 초와 그 순간에 ``zoneinfo`` 가 주는 UTC 오프셋(초)."""
+    assert SEOUL is not None
+    epoch = datetime(1970, 1, 1, tzinfo=UTC)
+    before, at = ((epoch + timedelta(seconds=utc_seconds + shift)).astimezone(SEOUL).utcoffset() for shift in (-1, 0))
+    assert before is not None
+    assert at is not None
+    return int(before.total_seconds()), int(at.total_seconds())
+
+
+@requires_tzdata
+def test_every_transition_falls_on_the_exact_second_zoneinfo_switches() -> None:
+    # IANA: 전이 순간의 바로 앞 초는 이전 오프셋, 그 순간부터 새 오프셋입니다. 1908년(지방평균시 → UTC+8:30)은 소수 초를
+    # 버리는 방향 탓에 1초 늦게 적힌 적이 있습니다.
+    # given
+    previous = (_kst_table.INITIAL_OFFSET_SECONDS, *(offset for _, offset, _ in _kst_table.TRANSITIONS))
+
+    # when
+    mismatches = [
+        (start, before, offset)
+        for (start, offset, _), before in zip(_kst_table.TRANSITIONS, previous, strict=False)
+        if _zoneinfo_offsets_around(start) != (before, offset)
+    ]
+
+    # then
+    assert (len(_kst_table.TRANSITIONS), mismatches) == (28, [])
 
 
 @pytest.mark.parametrize(
