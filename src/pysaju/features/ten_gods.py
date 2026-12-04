@@ -19,7 +19,15 @@ from pysaju.constants import (
     STEM_ELEMENT_INDEX,
     TEN_GODS,
 )
-from pysaju.models import DayTenGodPair, FourPillars, Pillar, TenGodChart, TenGodPair
+from pysaju.models import (
+    DayTenGodPair,
+    FourPillars,
+    Pillar,
+    TenGodChart,
+    TenGodPair,
+    ThreePillars,
+    ThreePillarTenGodChart,
+)
 from pysaju.options import DAY_MASTER_LABEL, TenGod
 
 
@@ -59,6 +67,18 @@ def get_ten_god_chart(pillars: FourPillars) -> TenGodChart:
     return TenGodChart(
         year=ten_god_pair(day, pillars.year),
         month=ten_god_pair(day, pillars.month),
-        day=DayTenGodPair(DAY_MASTER_LABEL, _ten_god(day, BRANCH_MAIN_STEM_INDEX[pillars.day.branch_index])),
+        day=_day_pair(pillars.day),
         hour=ten_god_pair(day, pillars.hour),
+    )
+
+
+def _day_pair(pillar: Pillar) -> DayTenGodPair:
+    return DayTenGodPair(DAY_MASTER_LABEL, _ten_god(pillar.stem_index, BRANCH_MAIN_STEM_INDEX[pillar.branch_index]))
+
+
+def three_pillar_ten_god_chart(pillars: ThreePillars) -> ThreePillarTenGodChart:
+    """세 기둥 여섯 글자의 십신 — :class:`~pysaju.models.ThreePillarsResult` 를 채우는 데 씁니다."""
+    day = pillars.day.stem_index
+    return ThreePillarTenGodChart(
+        year=ten_god_pair(day, pillars.year), month=ten_god_pair(day, pillars.month), day=_day_pair(pillars.day)
     )

@@ -5,17 +5,22 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from pysaju.models.gyeokguk import Gyeokguk
-from pysaju.models.hidden_stems import HiddenStemChart, HiddenStemTenGodChart
-from pysaju.models.luck import LuckPillarInfo
-from pysaju.models.nayin import NayinChart
-from pysaju.models.pillar import FourPillars
+from pysaju.models.hidden_stems import (
+    HiddenStemChart,
+    HiddenStemTenGodChart,
+    ThreePillarHiddenStemChart,
+    ThreePillarHiddenStemTenGodChart,
+)
+from pysaju.models.luck import LuckPillarInfo, LuckPillarOrder
+from pysaju.models.nayin import NayinChart, ThreePillarNayinChart
+from pysaju.models.pillar import FourPillars, ThreePillars
 from pysaju.models.relations import Relation
 from pysaju.models.spirits import Spirit
 from pysaju.models.strength import DayMasterStrength, ElementCounts
-from pysaju.models.ten_gods import TenGodChart
-from pysaju.models.twelve_spirits import TwelveSpiritChart
-from pysaju.models.twelve_stages import TwelveStageChart
-from pysaju.models.yongsin import Yongsin
+from pysaju.models.ten_gods import TenGodChart, ThreePillarTenGodChart
+from pysaju.models.twelve_spirits import ThreePillarTwelveSpiritChart, TwelveSpiritChart
+from pysaju.models.twelve_stages import ThreePillarTwelveStageChart, TwelveStageChart
+from pysaju.models.yongsin import ThreePillarYongsin, Yongsin
 from pysaju.options import EarthlyBranch
 
 
@@ -59,9 +64,52 @@ class SajuResult(FourPillars):
     luck_pillars: LuckPillarInfo | None = None
 
 
-def require_saju(value: object, name: str = "saju") -> SajuResult:
-    """``SajuResult`` 인스턴스인지 확인합니다."""
-    if not isinstance(value, SajuResult):
-        msg = f"{name}: SajuResult 가 와야 하는데 {type(value).__name__} 이(가) 왔습니다"
+@dataclass(frozen=True, slots=True)
+class ThreePillarsResult(ThreePillars):
+    """생시를 모를 때의 사주 — 연주·월주·일주와, 세 기둥만으로 구할 수 있는 부가 정보.
+
+    ``hour`` 는 ``None``, ``pillars`` 는 연·월·일 세 기둥, ``str(result)`` 는 ``"정묘연주, 계묘월주, 병진일주"``
+    형식입니다. 시주를 임의의 시각으로 채우지 않습니다.
+
+    ``None`` 과 빈 튜플은 뜻이 다릅니다. ``None`` 은 **판정 보류**(시주 없이는 정하지 않음)이고, 빈 튜플은 **알려진 세
+    기둥에서 해당하는 것이 없음**입니다 — 시주가 있었다면 생겼을 관계·신살은 빈 튜플에 담기지 않습니다.
+
+    - ``ten_gods``·``hidden_stems``·``hidden_stem_ten_gods``·``twelve_stages``·``twelve_spirits``·``nayin`` —
+      연·월·일 세 자리의 값(:class:`SajuResult` 와 같은 기본 관법)
+    - ``void_branches`` — 일주 기준 공망 지지 두 개(네 기둥과 같음)
+    - ``relations``·``spirits`` — 세 기둥 안에서 성립한 것과 그 위치. 세 기둥의 반합은 시지에 따라 삼합이 될 수 있습니다
+    - ``element_counts`` — 여섯 글자를 센 오행 분포(합계 6)
+    - ``strength`` — 일간의 강약. 필드가 아니라 늘 ``None`` 인 프로퍼티(판정 보류) — 시주가 든 강약을 넣을 수 없습니다
+    - ``gyeokguk`` — 일간·월지만으로 정하는 건록격·양인격일 때만 :class:`Gyeokguk`, 그 밖은 ``None``(투출을 볼 시간이
+      빠짐)
+    - ``yongsin`` — 억부용신은 ``None``, 조후용신은 일간·월지로 정한 후보(드러난 것은 세 천간에서)
+    - ``luck_pillars`` — 대운의 방향과 간지 순서(:class:`LuckPillarOrder`). 성별을 넘겼을 때만 있고, 시작 나이와 교운
+      순간은 담지 않습니다
+    """
+
+    ten_gods: ThreePillarTenGodChart
+    void_branches: tuple[EarthlyBranch, EarthlyBranch]
+    hidden_stems: ThreePillarHiddenStemChart
+    hidden_stem_ten_gods: ThreePillarHiddenStemTenGodChart
+    twelve_stages: ThreePillarTwelveStageChart
+    relations: tuple[Relation, ...]
+    twelve_spirits: ThreePillarTwelveSpiritChart
+    spirits: tuple[Spirit, ...]
+    nayin: ThreePillarNayinChart
+    element_counts: ElementCounts
+    gyeokguk: Gyeokguk | None
+    yongsin: ThreePillarYongsin
+    luck_pillars: LuckPillarOrder | None = None
+
+    @property
+    def strength(self) -> None:
+        """일간의 강약 — 여섯 글자용 기준을 따로 두지 않아 늘 ``None``(판정 보류)."""
+        return None
+
+
+def require_saju_or_three_pillars(value: object, name: str = "saju") -> SajuResult | ThreePillarsResult:
+    """``SajuResult`` 또는 ``ThreePillarsResult`` 인스턴스인지 확인합니다."""
+    if not isinstance(value, SajuResult | ThreePillarsResult):
+        msg = f"{name}: SajuResult 또는 ThreePillarsResult 가 와야 하는데 {type(value).__name__} 이(가) 왔습니다"
         raise TypeError(msg)
     return value

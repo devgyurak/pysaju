@@ -51,3 +51,21 @@ class HiddenStemTenGodChart:
     month: HiddenStemTenGods
     day: HiddenStemTenGods
     hour: HiddenStemTenGods
+
+
+@dataclass(frozen=True, slots=True)
+class ThreePillarHiddenStemChart:
+    """생시를 모를 때 세 기둥(연·월·일) 지지의 지장간."""
+
+    year: HiddenStems
+    month: HiddenStems
+    day: HiddenStems
+
+
+@dataclass(frozen=True, slots=True)
+class ThreePillarHiddenStemTenGodChart:
+    """생시를 모를 때 세 기둥(연·월·일) 지장간의 십신(일간 기준)."""
+
+    year: HiddenStemTenGods
+    month: HiddenStemTenGods
+    day: HiddenStemTenGods

@@ -20,7 +20,7 @@ from pysaju._validation import require_aware_datetime, require_gender, require_i
 from pysaju.astro.solar_terms import jeol_after, jeol_at_or_before
 from pysaju.exceptions import InvalidInputError
 from pysaju.ganji import pillar_at, sexagenary_index
-from pysaju.models import LuckPillar, LuckPillarInfo, Pillar, require_pillar
+from pysaju.models import LuckPillar, LuckPillarInfo, LuckPillarOrder, Pillar, require_pillar
 from pysaju.options import MALE
 
 #: 대운 한 칸의 길이(초) — 10년 × 365.2425일 × 86,400초
@@ -37,6 +37,28 @@ def _round_half_up(numerator: int, denominator: int) -> int:
     return (2 * numerator + denominator) // (2 * denominator)
 
 
+def _is_forward(year_stem_index: int, gender: str) -> bool:
+    """양간 남성·음간 여성은 순행."""
+    return (year_stem_index % 2 == 0) == (gender == MALE)
+
+
+def _sequence(month_pillar: Pillar, *, forward: bool, count: int) -> tuple[Pillar, ...]:
+    """월주 다음(순행) 또는 앞(역행) 간지부터 ``count`` 개."""
+    base = sexagenary_index(month_pillar.stem_index, month_pillar.branch_index)
+    step = 1 if forward else -1
+    return tuple(pillar_at(base + step * (i + 1)) for i in range(count))
+
+
+def luck_pillar_order(month_pillar: Pillar, *, year_stem_index: int, gender: str, count: int = 10) -> LuckPillarOrder:
+    """생시를 모를 때의 대운 — 출생 순간이 필요 없는 방향과 간지 순서만."""
+    pillar = require_pillar(month_pillar, "month_pillar")
+    stem = require_int_between(year_stem_index, 0, 9, "year_stem_index")
+    sex = require_gender(gender)
+    n = require_int_between(count, 1, 120, "count")
+    forward = _is_forward(stem, sex)
+    return LuckPillarOrder(forward=forward, pillars=_sequence(pillar, forward=forward, count=n))
+
+
 def luck_pillars_from_instant(
     instant: int,
     *,
@@ -51,7 +73,7 @@ def luck_pillars_from_instant(
     sex = require_gender(gender)
     n = require_int_between(count, 1, 120, "count")
 
-    forward = (stem % 2 == 0) == (sex == MALE)
+    forward = _is_forward(stem, sex)
     target, _, _ = jeol_after(instant) if forward else jeol_at_or_before(instant)
     elapsed = abs(target - instant)  # 초, 정수
 
@@ -69,15 +91,9 @@ def luck_pillars_from_instant(
         msg = f"moment·count: {n}번째 대운의 교운 순간이 9999년을 넘어 datetime 으로 나타낼 수 없습니다"
         raise InvalidInputError(msg)
 
-    base = sexagenary_index(pillar.stem_index, pillar.branch_index)
-    step = 1 if forward else -1
     pillars = tuple(
-        LuckPillar(
-            age=start_age + 10 * i,
-            pillar=pillar_at(base + step * (i + 1)),
-            start=_EPOCH + timedelta(seconds=first + i * DECADE_SECONDS),
-        )
-        for i in range(n)
+        LuckPillar(age=start_age + 10 * i, pillar=ganji, start=_EPOCH + timedelta(seconds=first + i * DECADE_SECONDS))
+        for i, ganji in enumerate(_sequence(pillar, forward=forward, count=n))
     )
     return LuckPillarInfo(
         forward=forward,

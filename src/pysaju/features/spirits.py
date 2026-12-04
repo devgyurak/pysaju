@@ -31,14 +31,13 @@ from pysaju.constants import (
     THREE_COMBINATIONS,
     XIN_LITERARY_RAT_BRANCH_INDEX,
 )
-from pysaju.models import FourPillars, Pillar, Spirit
+from pysaju.models import FourPillars, Pillar, Spirit, ThreePillars, labeled_pillars, require_pillars
 from pysaju.options import (
     BLADE_YANG,
     LITERARY_XIN_DOG,
     LITERARY_XIN_RAT,
     NOBLE_GENG_HORSE_TIGER,
     NOBLE_GENG_OX_GOAT,
-    PILLAR_POSITIONS,
     BladeRule,
     LiteraryXin,
     NobleGeng,
@@ -55,11 +54,14 @@ _TRIAD_ELEMENT_OF: Final = tuple(
 )
 
 
-def _positions(pillars: FourPillars, hit: Callable[[Pillar], bool]) -> tuple[str, ...]:
-    return tuple(name for name, pillar in zip(PILLAR_POSITIONS, pillars.pillars, strict=True) if hit(pillar))
+_Pillars = FourPillars | ThreePillars
 
 
-def _kuigang(pillars: FourPillars) -> tuple[str, ...]:
+def _positions(pillars: _Pillars, hit: Callable[[Pillar], bool]) -> tuple[str, ...]:
+    return tuple(name for name, pillar in labeled_pillars(pillars) if hit(pillar))
+
+
+def _kuigang(pillars: _Pillars) -> tuple[str, ...]:
     def is_kuigang(p: Pillar) -> bool:
         return (p.stem_index, p.branch_index) in KUIGANG_DAY_PILLARS
 
@@ -67,7 +69,7 @@ def _kuigang(pillars: FourPillars) -> tuple[str, ...]:
     return _positions(pillars, is_kuigang) if is_kuigang(pillars.day) else ()
 
 
-def _noble(pillars: FourPillars, noble_geng: NobleGeng) -> tuple[str, ...]:
+def _noble(pillars: _Pillars, noble_geng: NobleGeng) -> tuple[str, ...]:
     stem = pillars.day.stem_index
     branches = (
         GENG_NOBLE_HORSE_TIGER_BRANCH_INDEX
@@ -77,7 +79,7 @@ def _noble(pillars: FourPillars, noble_geng: NobleGeng) -> tuple[str, ...]:
     return _positions(pillars, lambda p: p.branch_index in branches)
 
 
-def _blade(pillars: FourPillars, blade: BladeRule) -> tuple[str, ...]:
+def _blade(pillars: _Pillars, blade: BladeRule) -> tuple[str, ...]:
     stem = pillars.day.stem_index
     if blade == BLADE_YANG and stem % 2:
         return ()
@@ -85,13 +87,13 @@ def _blade(pillars: FourPillars, blade: BladeRule) -> tuple[str, ...]:
     return _positions(pillars, lambda p: p.branch_index == branch)
 
 
-def _month_virtue(pillars: FourPillars) -> tuple[str, ...]:
+def _month_virtue(pillars: _Pillars) -> tuple[str, ...]:
     # 오행 번호 × 2 가 그 오행의 양간 번호입니다(목 0 → 갑 0, 화 1 → 병 2, 금 3 → 경 6, 수 4 → 임 8).
     stem = _TRIAD_ELEMENT_OF[pillars.month.branch_index] * 2
     return _positions(pillars, lambda p: p.stem_index == stem)
 
 
-def _literary(pillars: FourPillars, literary_xin: LiteraryXin) -> tuple[str, ...]:
+def _literary(pillars: _Pillars, literary_xin: LiteraryXin) -> tuple[str, ...]:
     stem = pillars.day.stem_index
     branch = (
         XIN_LITERARY_RAT_BRANCH_INDEX
@@ -102,7 +104,7 @@ def _literary(pillars: FourPillars, literary_xin: LiteraryXin) -> tuple[str, ...
 
 
 def find_spirits(
-    pillars: FourPillars,
+    pillars: FourPillars | ThreePillars,
     *,
     noble_geng: NobleGeng = NOBLE_GENG_OX_GOAT,
     blade: BladeRule = BLADE_YANG,
@@ -111,23 +113,22 @@ def find_spirits(
     """네 기둥에서 성립한 신살을 :data:`pysaju.SPIRITS` 순서(괴강·천을귀인·양인·월덕·문창)로.
 
     성립하지 않은 신살은 넣지 않습니다. :class:`~pysaju.models.SajuResult` 도 :class:`~pysaju.models.FourPillars`
-    이므로 그대로 넘길 수 있습니다.
+    이므로 그대로 넘길 수 있습니다. 생시를 모르는 세 기둥(:class:`~pysaju.models.ThreePillars`)이면 연·월·일 기둥만
+    봅니다 — 시주에 놓였을 신살은 나오지 않습니다.
 
     - ``noble_geng`` — 경 일간의 천을귀인 자리. ``"ox_goat"``(축·미, 기본)·``"horse_tiger"``(인·오).
     - ``blade`` — 양인을 낼 천간. ``"yang"``(양간만, 기본)·``"all"``(음간도 건록 앞 한 칸).
     - ``literary_xin`` — 신 일간의 문창 자리. ``"dog"``(술, 기본)·``"rat"``(자, 문헌 근거를 찾지 못한 통설).
     """
-    if not isinstance(pillars, FourPillars):
-        msg = f"pillars: FourPillars 가 와야 하는데 {type(pillars).__name__} 이(가) 왔습니다"
-        raise TypeError(msg)
+    chart = require_pillars(pillars)
     geng = require_noble_geng(noble_geng)
     blade_rule = require_blade_rule(blade)
     xin = require_literary_xin(literary_xin)
     found: dict[SpiritName, tuple[str, ...]] = {
-        "괴강": _kuigang(pillars),
-        "천을귀인": _noble(pillars, geng),
-        "양인": _blade(pillars, blade_rule),
-        "월덕": _month_virtue(pillars),
-        "문창": _literary(pillars, xin),
+        "괴강": _kuigang(chart),
+        "천을귀인": _noble(chart, geng),
+        "양인": _blade(chart, blade_rule),
+        "월덕": _month_virtue(chart),
+        "문창": _literary(chart, xin),
     }
     return tuple(Spirit(name, found[name]) for name in SPIRITS if found[name])

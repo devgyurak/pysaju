@@ -31,3 +31,12 @@ class TenGodChart:
     month: TenGodPair
     day: DayTenGodPair
     hour: TenGodPair
+
+
+@dataclass(frozen=True, slots=True)
+class ThreePillarTenGodChart:
+    """생시를 모를 때 세 기둥(연·월·일) 여섯 글자의 십신. 시주 자리는 없습니다."""
+
+    year: TenGodPair
+    month: TenGodPair
+    day: DayTenGodPair

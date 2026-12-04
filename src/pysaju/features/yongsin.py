@@ -27,7 +27,7 @@ from pysaju.constants import (
 )
 from pysaju.elements import get_heavenly_stem_element
 from pysaju.features.strength import get_day_master_strength
-from pysaju.models import BalanceYongsin, ClimateYongsin, FourPillars, Yongsin
+from pysaju.models import BalanceYongsin, ClimateYongsin, FourPillars, ThreePillars, Yongsin, require_pillars
 from pysaju.options import FiveElement, StrengthMethod, YongsinGroup
 
 #: 일간 오행에서 오행 번호를 더하는 거리 — 상생 순서로 식상은 한 칸 뒤, 재성은 두 칸, 관성은 세 칸, 인성은 네 칸
@@ -61,9 +61,13 @@ def get_balance_yongsin(pillars: FourPillars, *, method: StrengthMethod = "gains
     )
 
 
-def get_climate_yongsin(pillars: FourPillars) -> ClimateYongsin:
-    """조후용신 후보 — 「궁통보감」 의 일간·월지 칸이 용신으로 든 천간(보조·조건부 제외)과 오행, 원국에 드러난 것."""
-    four = _require(pillars)
+def get_climate_yongsin(pillars: FourPillars | ThreePillars) -> ClimateYongsin:
+    """조후용신 후보 — 「궁통보감」 의 일간·월지 칸이 용신으로 든 천간(보조·조건부 제외)과 오행, 원국에 드러난 것.
+
+    생시를 모르는 세 기둥(:class:`~pysaju.models.ThreePillars`)도 받습니다. 후보는 일간·월지로 정하므로 같고,
+    ``revealed`` 는 알려진 세 천간에서만 찾습니다.
+    """
+    four = require_pillars(pillars)
     row = CLIMATE_YONGSIN[four.day.stem_index]
     stems = tuple(HEAVENLY_STEMS[HEAVENLY_STEMS_HANJA.index(ch)] for ch in row[(four.month.branch_index - 2) % 12])
     surface = {p.heavenly_stem for p in four.pillars}

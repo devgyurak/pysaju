@@ -21,7 +21,16 @@ from typing import Final
 from pysaju._validation import require_element_basis, require_strength_method
 from pysaju.constants import BRANCH_ELEMENT_INDEX, HEAVENLY_STEMS, STEM_ELEMENT_INDEX
 from pysaju.features.hidden_stems import hidden_stem_slots
-from pysaju.models import DayMasterStrength, ElementCounts, FourPillars, Reveal, Root
+from pysaju.models import (
+    DayMasterStrength,
+    ElementCounts,
+    FourPillars,
+    Reveal,
+    Root,
+    ThreePillars,
+    labeled_pillars,
+    require_pillars,
+)
 from pysaju.options import (
     ELEMENT_BASIS_HIDDEN_STEMS,
     PILLAR_POSITIONS,
@@ -46,13 +55,16 @@ def _require(pillars: object) -> FourPillars:
     return pillars
 
 
-def get_element_counts(pillars: FourPillars, *, basis: ElementBasis = "characters") -> ElementCounts:
+def get_element_counts(pillars: FourPillars | ThreePillars, *, basis: ElementBasis = "characters") -> ElementCounts:
     """네 기둥에서 오행마다 글자 수를 셉니다.
 
     ``basis`` 가 ``"characters"``(기본)이면 천간 넷과 지지 넷, 모두 여덟 글자를 한 글자씩 세고, ``"hidden_stems"`` 이면
     천간 넷과 네 지지의 지장간 천간 전부(지지마다 둘 또는 셋)를 한 글자씩 셉니다. 일간도 센 글자에 듭니다.
+
+    생시를 모르는 세 기둥(:class:`~pysaju.models.ThreePillars`)이면 알려진 세 천간과 세 지지만 셉니다 — 기본 방식의
+    합계는 6 입니다.
     """
-    four = _require(pillars)
+    four = require_pillars(pillars)
     use_hidden = require_element_basis(basis) == ELEMENT_BASIS_HIDDEN_STEMS
     elements = [STEM_ELEMENT_INDEX[p.stem_index] for p in four.pillars]
     if use_hidden:
@@ -62,39 +74,39 @@ def get_element_counts(pillars: FourPillars, *, basis: ElementBasis = "character
     return ElementCounts(*(elements.count(i) for i in range(5)))
 
 
-def find_roots(pillars: FourPillars) -> tuple[Root, ...]:
+def find_roots(pillars: FourPillars | ThreePillars) -> tuple[Root, ...]:
     """천간 넷의 통근(通根) — 같은 오행의 천간이 지장간에 있는 지지를 전부 찾습니다.
 
     천간 연→시 순서, 그 안에서 지지 연→시 순서, 그 안에서 정기·중기·여기 순서입니다. 음양은 보지 않고 오행만
     맞춥니다(목 천간은 갑이든 을이든 갑·을이 숨은 인·묘·진·미·해 어디에나 뿌리를 둡니다). 뿌리가 없는 천간은 결과에
-    나오지 않습니다. 자기 기둥의 지지도 셉니다.
+    나오지 않습니다. 자기 기둥의 지지도 셉니다. 생시를 모르는 세 기둥이면 연·월·일 안에서만 찾습니다.
     """
-    four = _require(pillars)
+    slots = labeled_pillars(require_pillars(pillars))
     return tuple(
         Root(stem_position, branch_position, slot, HEAVENLY_STEMS[hidden])
-        for stem_position, stem_pillar in zip(PILLAR_POSITIONS, four.pillars, strict=True)
-        for branch_position, branch_pillar in zip(PILLAR_POSITIONS, four.pillars, strict=True)
+        for stem_position, stem_pillar in slots
+        for branch_position, branch_pillar in slots
         for slot, hidden in hidden_stem_slots(branch_pillar.branch_index)
         if STEM_ELEMENT_INDEX[hidden] == STEM_ELEMENT_INDEX[stem_pillar.stem_index]
     )
 
 
-def find_revealed_stems(pillars: FourPillars) -> tuple[Reveal, ...]:
+def find_revealed_stems(pillars: FourPillars | ThreePillars) -> tuple[Reveal, ...]:
     """지장간의 투출(透出) — 지지에 숨은 천간과 같은 천간이 네 천간에 드러난 곳.
 
     지지 연→시 순서, 그 안에서 정기·중기·여기 순서입니다. 같은 천간이 천간에 없으면 나오지 않고, 일간 자리도 천간으로
-    셉니다(구조적 탐색). 격국의 투출(:func:`pysaju.get_gyeokguk`)은 격이 될 수 없는 일간 자신을 뺍니다.
+    셉니다(구조적 탐색). 격국의 투출(:func:`pysaju.get_gyeokguk`)은 격이 될 수 없는 일간 자신을 뺍니다. 생시를 모르는
+    세 기둥이면 연·월·일 안에서만 찾습니다.
     """
-    four = _require(pillars)
-    stem_indices = [p.stem_index for p in four.pillars]
+    slots = labeled_pillars(require_pillars(pillars))
     reveals = (
         Reveal(
             branch_position,
             slot,
             HEAVENLY_STEMS[hidden],
-            tuple(pos for pos, stem in zip(PILLAR_POSITIONS, stem_indices, strict=True) if stem == hidden),
+            tuple(pos for pos, p in slots if p.stem_index == hidden),
         )
-        for branch_position, branch_pillar in zip(PILLAR_POSITIONS, four.pillars, strict=True)
+        for branch_position, branch_pillar in slots
         for slot, hidden in hidden_stem_slots(branch_pillar.branch_index)
     )
     return tuple(reveal for reveal in reveals if reveal.stem_positions)

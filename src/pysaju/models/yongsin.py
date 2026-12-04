@@ -47,3 +47,20 @@ class Yongsin:
 
     balance: BalanceYongsin
     climate: ClimateYongsin
+
+
+@dataclass(frozen=True, slots=True)
+class ThreePillarYongsin:
+    """생시를 모를 때의 용신 후보.
+
+    - ``balance`` — 억부용신. 강약을 세 기둥만으로 가르지 않으므로 늘 ``None`` 인 프로퍼티(판정 보류) — 시주로 가른
+      후보를 넣을 수 없습니다
+    - ``climate`` — 조후용신. 일간·월지로 정하므로 네 기둥과 같은 후보이고, ``revealed`` 만 알려진 세 천간에서 찾습니다
+    """
+
+    climate: ClimateYongsin
+
+    @property
+    def balance(self) -> None:
+        """억부용신 — 강약을 세 기둥만으로 가르지 않아 늘 ``None``(판정 보류)."""
+        return None

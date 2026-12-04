@@ -24,7 +24,7 @@ from pysaju._validation import require_gyeokguk_source
 from pysaju.constants import HEAVENLY_STEMS, STEM_PROSPERITY_BRANCH_INDEX
 from pysaju.features.hidden_stems import hidden_stem_names
 from pysaju.features.ten_gods import get_ten_god
-from pysaju.models import FourPillars, Gyeokguk, GyeokgukCandidate
+from pysaju.models import FourPillars, Gyeokguk, GyeokgukCandidate, ThreePillars
 from pysaju.options import GYEOKGUK_MAIN, PILLAR_POSITIONS, GyeokgukName, GyeokgukSource, HeavenlyStem, TenGod
 
 #: 진(4)·미(7)·술(10)·축(1)월 — 「자평진전」 이 잡기(雜氣)라 하여 지장간 가운데 투출한 것을 취한다고 한 달
@@ -66,6 +66,24 @@ def _revealed_candidates(
     return tuple(found)
 
 
+def _position_gyeokguk(day: int, month_branch: int) -> Gyeokguk | None:
+    """월지가 일간의 건록·양인 자리면 그 격, 아니면 ``None`` — 일간과 월지만 보는 단계(1·2)."""
+    prosperity = STEM_PROSPERITY_BRANCH_INDEX[day]
+    if month_branch == prosperity:
+        return Gyeokguk("건록격", "prosperity", None, None, None, ())
+    if day % 2 == 0 and month_branch == (prosperity + 1) % 12:
+        return Gyeokguk("양인격", "blade", None, None, None, ())
+    return None
+
+
+def three_pillar_gyeokguk(pillars: ThreePillars) -> Gyeokguk | None:
+    """생시를 모를 때의 격국 — 일간·월지만으로 정해지는 건록격·양인격, 그 밖은 ``None``(판정 보류).
+
+    투출을 보는 단계(3)는 시간(時干)이 드러났는지에 따라 격이 바뀔 수 있어 세 기둥만으로는 정하지 않습니다.
+    """
+    return _position_gyeokguk(pillars.day.stem_index, pillars.month.branch_index)
+
+
 def get_gyeokguk(pillars: FourPillars, *, source: GyeokgukSource = "revealed") -> Gyeokguk:
     """월령으로 격국을 정합니다.
 
@@ -78,11 +96,9 @@ def get_gyeokguk(pillars: FourPillars, *, source: GyeokgukSource = "revealed") -
     chosen = require_gyeokguk_source(source)
     day = pillars.day.stem_index
     month_branch = pillars.month.branch_index
-    prosperity = STEM_PROSPERITY_BRANCH_INDEX[day]
-    if month_branch == prosperity:
-        return Gyeokguk("건록격", "prosperity", None, None, None, ())
-    if day % 2 == 0 and month_branch == (prosperity + 1) % 12:
-        return Gyeokguk("양인격", "blade", None, None, None, ())
+    by_position = _position_gyeokguk(day, month_branch)
+    if by_position is not None:
+        return by_position
 
     day_stem = HEAVENLY_STEMS[day]
     candidates = _revealed_candidates(pillars, day_stem, month_branch)

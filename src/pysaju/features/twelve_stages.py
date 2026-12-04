@@ -19,7 +19,7 @@ from pysaju._validation import (
     require_yin_direction,
 )
 from pysaju.constants import EARTHLY_BRANCHES, HEAVENLY_STEMS, STEM_LONG_LIFE_BRANCH_INDEX, TWELVE_STAGES
-from pysaju.models import FourPillars, TwelveStageChart
+from pysaju.models import FourPillars, ThreePillars, ThreePillarTwelveStageChart, TwelveStageChart
 from pysaju.options import (
     EARTH_FOLLOWS_FIRE,
     EARTH_FOLLOWS_WATER,
@@ -80,3 +80,10 @@ def get_twelve_stage_chart(
     day = pillars.day.stem_index
     year, month, day_stage, hour = (_stage(day, p.branch_index, direction, earth) for p in pillars.pillars)
     return TwelveStageChart(year=year, month=month, day=day_stage, hour=hour)
+
+
+def three_pillar_twelve_stage_chart(pillars: ThreePillars) -> ThreePillarTwelveStageChart:
+    """세 기둥 지지의 12운성(기본 관법) — :class:`~pysaju.models.ThreePillarsResult` 를 채우는 데 씁니다."""
+    day = pillars.day.stem_index
+    year, month, day_stage = (_stage(day, p.branch_index, YIN_REVERSE, EARTH_FOLLOWS_FIRE) for p in pillars.pillars)
+    return ThreePillarTwelveStageChart(year=year, month=month, day=day_stage)

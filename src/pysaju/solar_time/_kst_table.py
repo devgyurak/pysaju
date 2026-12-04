@@ -8,7 +8,7 @@
 
 ``TRANSITIONS`` 는 ``(전이 순간의 UTC 초, 그 뒤의 오프셋 초, 서머타임 여부)`` 입니다.
 
-검증: 전이 28개, sha256 b352138ba466b6a8879498fa0da2683e116139f103b9b7455e0bd7342fa479c7
+검증: 전이 28개, sha256 cc09f6e8e33817a751da303c6c47b6a15c73cb3d604ed363e3f32672599bc6b4
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from typing import Final
 INITIAL_OFFSET_SECONDS: Final = 30472
 
 TRANSITIONS: Final = (
-    (-1948782471, 30600, False),  # 1908-03-31T15:32Z → UTC+8:30
+    (-1948782472, 30600, False),  # 1908-03-31T15:32Z → UTC+8:30
     (-1830414600, 32400, False),  # 1911-12-31T15:30Z → UTC+9:00
     (-681210000, 36000, True),  # 1948-05-31T15:00Z → UTC+10:00 서머타임
     (-672228000, 32400, False),  # 1948-09-12T14:00Z → UTC+9:00

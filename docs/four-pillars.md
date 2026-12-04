@@ -9,6 +9,7 @@
 - [기둥이 바뀌는 때](#기둥이-바뀌는-때)
 - [음력 생일](#음력-생일)
 - [밤 11시 생](#밤-11시-생)
+- [생시를 모를 때](#생시를-모를-때)
 - [십신과 공망](#십신과-공망)
 - [지장간](#지장간)
 - [12운성](#12운성)
@@ -27,7 +28,8 @@
 
 ## 기본 사용
 
-연·월·일·시·분을 차례로 넘깁니다. 시각은 **한국에서 기록된 시각**(시계에 적힌 그대로)입니다.
+연·월·일·시·분을 차례로 넘깁니다. 시각은 **한국에서 기록된 시각**(시계에 적힌 그대로)입니다. 생시를 모르면 시·분을
+빼고 날짜만 넘깁니다([생시를 모를 때](#생시를-모를-때)).
 
 ```python
 from pysaju import calculate_four_pillars
@@ -136,6 +138,110 @@ for boundary in ("midnight", "jasi", "splitJasi"):
 # midnight 무오 임자
 # jasi 기미 갑자
 # splitJasi 무오 갑자
+```
+
+## 생시를 모를 때
+
+시·분을 빼고 날짜만 넘기면 연주·월주·일주 세 기둥(삼주)만 계산한 `ThreePillarsResult` 를 돌려받습니다. 정오처럼
+시각을 하나 골라 대입하지 않습니다 — 시주는 `None` 이고, 시주가 있어야 정해지는 값은 보류합니다.
+
+```python
+unknown = calculate_four_pillars(1987, 3, 8)
+
+print(unknown)  # 정묘연주, 계묘월주, 병진일주
+unknown.hour  # None
+unknown.to_dict()  # {'year': '정묘', 'month': '계묘', 'day': '병진'}
+unknown.element_counts  # ElementCounts(wood=2, fire=2, earth=1, metal=0, water=1)
+unknown.strength  # None
+```
+
+같은 날이라도 시각을 넣으면 시주 두 글자가 더해져 결과가 갈립니다. 0시(무자시)면 신약, 12시(갑오시)면 신강입니다.
+삼주 결과는 어느 쪽으로도 정하지 않습니다.
+
+```python
+calculate_four_pillars(1987, 3, 8, 0, 0).strength.level  # '신약'
+calculate_four_pillars(1987, 3, 8, 12, 0).strength.level  # '신강'
+```
+
+시·분을 둘 다 넘기면 지금처럼 `SajuResult`, 둘 다 빼거나 `None` 이면 `ThreePillarsResult` 입니다. 타입 검사기도 두
+호출의 반환형을 구분합니다.
+
+### 날짜만으로 기둥이 정해지지 않는 날
+
+그날 한국 시계가 그 날짜를 가리킨 **모든 순간**에서 세 기둥이 같을 때만 결과를 냅니다. 서머타임으로 건너뛴 시각은
+빼고, 두 번 나온 시각은 두 순간을 다 봅니다. 하나라도 갈리면 `InvalidInputError` 에 갈리는 기둥과 원인을 적습니다.
+
+| 그날 | 갈리는 기둥 | 예 |
+| --- | --- | --- |
+| 입춘이 듦 | 연주·월주 | 2021-02-03 — 23:59 에 입춘 |
+| 다른 절(節)이 듦 | 월주 | 2025-03-05 — 17:07 에 경칩 |
+| 서머타임 시기 | 일주 | 1987-05-20 — 0시대 기록은 서머타임을 뺀 표준시로 전날 |
+
+중기(우수·춘분·곡우 …)는 달을 바꾸지 않으므로 춘분 날도 결과가 나옵니다. 절입이 그날 0시 정각이면 그날의 모든
+출생이 절입 뒤라 그날도 결과가 나옵니다. 서머타임이 시작하는 날(1987-05-10)은 0~1시가 아직 표준시라 괜찮고,
+끝나는 날(1987-10-11)은 0시대가 아직 서머타임이라 일주가 갈립니다.
+
+```python
+from pysaju import InvalidInputError
+
+try:
+    calculate_four_pillars(2021, 2, 3)
+except InvalidInputError as error:
+    message = str(error)
+
+message.split(" — ")[0]  # '생시를 모르면 2021-02-03 의 연주·월주가 정해지지 않습니다'
+message.split(" — ")[1]  # '그날 23:59(한국 시계)에 입춘이 듭니다. 시·분을 함께 넘겨 주세요'
+
+print(calculate_four_pillars(2021, 2, 4))  # 신축연주, 경인월주, 계미일주
+print(calculate_four_pillars(2025, 3, 20))  # 을사연주, 기묘월주, 무자일주
+```
+
+이런 날은 시·분을 함께 넘겨야 합니다. 생시를 모르면 `true_solar_time` 과 `day_boundary="jasi"`·`"splitJasi"` 는 쓸 수
+없고(보정할 시각이 없고 23시대 출생인지 알 수 없음), 시·분 가운데 하나만 주면 불완전한 시각이라 `InvalidInputError`
+입니다. 음력(`lunar=True`)·윤달은 그대로 됩니다.
+
+### 무엇을 돌려주나
+
+| 항목 | 생시를 모를 때 |
+| --- | --- |
+| 십신·지장간·지장간 십신·12운성·12신살·납음 | 연·월·일 세 자리(`ThreePillar…Chart`, `hour` 칸 없음) |
+| 공망 | 일주에서 구한 그대로 |
+| 오행 분포 | 여섯 글자(합계 6). `get_element_counts(unknown, basis="hidden_stems")` 는 세 지지의 지장간을 풀어 셉니다 |
+| 통근·투출·신살·합충형파해 | 세 기둥 안에서 성립한 것과 자리. 시주가 있었다면 생겼을 것은 없습니다 |
+| 강약·억부용신 | `None`(판정 보류) — 여섯 글자용 기준을 따로 두지 않습니다. 필드가 아니라 늘 `None` 인 프로퍼티라 다른 값을 넣을 수 없습니다 |
+| 격국 | 일간·월지만으로 정해지는 건록격·양인격일 때만, 그 밖은 `None` — 투출은 시간(時干)에 따라 바뀝니다 |
+| 조후용신 | 일간·월지로 정한 후보(`stems`·`elements`·`from_season_lead`). `revealed` 는 세 천간에서 확인한 것만 |
+| 대운 | `gender` 를 주면 방향과 간지 순서(`LuckPillarOrder`). 대운수·교운 순간은 출생 순간이 필요해 없습니다 |
+| 세운·월운·일운 | `get_yearly_luck`·`get_monthly_luck`·`get_daily_luck` 에 그대로 넘깁니다. 간지·십신은 같고, 대운을 잇는 세운·월운의 `luck_pillar` 는 `None` 입니다(일운에는 이 필드가 없습니다) |
+
+**`None` 과 빈 튜플은 다릅니다.** `None` 은 시주 없이는 정하지 않는다는 **판정 보류**이고, 빈 튜플은 **알려진 세
+기둥에서 해당하는 것이 없다**는 뜻입니다. 시주가 있었다면 성립했을 관계·신살은 빈 튜플에 담기지 않으니 "없다" 로
+읽지 마세요. 특히 삼주에서 보이는 반합은 시지에 따라 삼합으로 바뀔 수 있습니다 — 아래 1987-03-15(묘·묘·해)는 해묘
+반합 둘이 보이지만, 미시에 태어났다면 해묘미 삼합이 됩니다.
+
+```python
+march15 = calculate_four_pillars(1987, 3, 15)
+[(r.kind, r.members) for r in march15.relations if r.kind == "반합"]
+# [('반합', (('year', '묘'), ('day', '해'))), ('반합', (('month', '묘'), ('day', '해')))]
+
+[(r.kind, r.members[-1]) for r in calculate_four_pillars(1987, 3, 15, 13, 30).relations if r.kind == "삼합"]
+# [('삼합', ('hour', '미')), ('삼합', ('hour', '미'))]
+```
+
+격국·용신·대운과 운세는 이렇게 읽습니다.
+
+```python
+unknown.gyeokguk  # None   ← 병 일간·묘월은 건록·양인 자리가 아님
+calculate_four_pillars(1987, 3, 17).gyeokguk.name  # '건록격'   ← 을 일간·묘월
+unknown.yongsin.balance  # None
+unknown.yongsin.climate.stems, unknown.yongsin.climate.revealed  # (('임',), ())
+
+from pysaju import get_yearly_luck
+
+male = calculate_four_pillars(1987, 3, 8, gender="male")
+male.luck_pillars.forward  # False
+[p.korean for p in male.luck_pillars.pillars[:3]]  # ['임인', '신축', '경자']
+get_yearly_luck(male, 2026).luck_pillar  # None
 ```
 
 ## 십신과 공망
@@ -1240,7 +1346,7 @@ get_yongsin(saju) == saju.yongsin  # True
 ## 대운
 
 대운은 남녀에 따라 방향이 다르므로 `gender` 를 줄 때만 계산합니다. 주지 않으면 `luck_pillars` 는
-`None` 입니다.
+`None` 입니다. 생시를 모르면 방향과 간지 순서만 나옵니다([생시를 모를 때](#생시를-모를-때)).
 
 ```python
 saju = calculate_four_pillars(1987, 3, 8, 7, 40, gender="male")
@@ -1307,7 +1413,8 @@ direct.pillars == luck.pillars[:3]  # True
 
 ## 세운과 월운
 
-세운(歲運)은 한 해, 월운(月運)은 그 해 안의 한 달이 사주에 주는 운입니다. 사주 계산 결과와 연도를 넘깁니다.
+세운(歲運)은 한 해, 월운(月運)은 그 해 안의 한 달이 사주에 주는 운입니다. 사주 계산 결과와 연도를 넘깁니다. 생시를
+모르는 결과(`ThreePillarsResult`)도 넘길 수 있고, 그때 `luck_pillar` 는 교운 순간을 몰라 늘 `None` 입니다.
 
 ```python
 from pysaju import get_monthly_luck, get_yearly_luck
@@ -1339,19 +1446,19 @@ months[-1].year, months[-1].end == year.end  # (2026, True)
 - **`luck_pillar` 는 그 순간 걸려 있는 대운**입니다. 세운은 입춘 순간, 월운은 그 달 절입 순간에 교운 순간
   (`LuckPillar.start`)이 같거나 앞선 마지막 대운을 고릅니다. 한 해 안에서 대운이 바뀌면 월운마다 다를 수 있습니다.
   다음 세 경우는 `None` 입니다.
-  - `gender` 없이 만든 사주(대운이 없음)
+  - `gender` 없이 만든 사주(대운이 없음), 생시를 모르는 사주(교운 순간이 없음)
   - 첫 대운이 들기 전 — 위 예의 1987년 세운, 1987년 월운 중 인월부터 술월(한로에 시작)까지
   - 마지막 대운이 끝난 뒤(마지막 교운 + 10년). 기본은 대운 열 개라 출생 후 100년 남짓까지입니다.
 
 받는 연도는 **1800~2299년**입니다. 사주를 받는 범위(1800~2300년)보다 한 해 짧은 것은, 2300년 세운의 끝(2301년
 입춘)과 축월(2301년 소한)이 미리 계산해 둔 절기 표 밖이라 즉석 계산이 되고, 즉석 계산은 플랫폼에 따라 마지막
 비트가 다를 수 있기 때문입니다([정확도](accuracy.md)). 범위 밖은 `InvalidInputError`, 정수가 아니면(`bool`·`float`
-포함) `TypeError`, 사주 자리에 `SajuResult` 가 아닌 값이 오면 `TypeError` 입니다.
+포함) `TypeError`, 사주 자리에 `SajuResult`·`ThreePillarsResult` 가 아닌 값이 오면 `TypeError` 입니다.
 
 ## 일진과 일운
 
 일진(日辰)은 양력 날짜 하루의 간지이고, 일운(日運)은 그날이 사주에 주는 운입니다. 일진은 날짜만, 일운은 사주
-계산 결과와 날짜를 넘깁니다.
+계산 결과(생시를 모르는 `ThreePillarsResult` 도)와 날짜를 넘깁니다.
 
 ```python
 from pysaju import get_daily_luck, get_day_pillar, lunar_to_solar
@@ -1385,7 +1492,7 @@ get_day_pillar(sejong.year, sejong.month, sejong.day).korean  # '갑오'
 - **날짜는 1~9999년의 양력**입니다. 1582년 10월 15일보다 앞선 날도 그레고리력을 그대로 앞으로 늘려 센 날짜로
   받습니다(율리우스력 날짜를 넣으려면 먼저 바꿔야 합니다). 한국이 양력을 쓰기 전의 기록 날짜는 음력이므로
   `lunar_to_solar` 로 바꿔 넘기세요(위 예). 달력에 없는 날·범위 밖은 `InvalidInputError`, 정수가 아니면(`bool`·`float`
-  포함) `TypeError`, 사주 자리에 `SajuResult` 가 아닌 값이 오면 `TypeError` 입니다.
+  포함) `TypeError`, 사주 자리에 `SajuResult`·`ThreePillarsResult` 가 아닌 값이 오면 `TypeError` 입니다.
 
 ```python
 get_day_pillar(2026, 12, 3).korean  # '신해'
@@ -1470,13 +1577,14 @@ EARTHLY_BRANCHES[(solar_to_lunar(1987, 2, 1).year - 4) % 12]  # '묘'  ← 설�
 | --- | --- |
 | 양력 날짜 | 1800~2300년 |
 | 음력 날짜(`lunar=True`) | 1800~2100년 |
-| 시 · 분 | 0~23 · 0~59 |
+| 시 · 분 | 0~23 · 0~59, 또는 둘 다 생략(생시를 모름) |
 
 잘못된 입력은 조용히 넘어가지 않고 예외로 알립니다.
 
 | 상황 | 예외 |
 | --- | --- |
 | 범위 밖, 달력에 없는 날(2023-02-29), 없는 윤달, 모르는 `day_boundary`·`gender` 문자열(`"zi"`·`"m"`) | `pysaju.InvalidInputError` |
+| 시·분 가운데 하나만 줌, 생시 없이 `true_solar_time`·`day_boundary="jasi"`·`"splitJasi"`, 생시 없이 넘긴 날짜 안에서 기둥이 갈림([생시를 모를 때](#생시를-모를-때)) | `pysaju.InvalidInputError` |
 | 정수 자리에 `float`(`2024.0` 포함)·`bool`·문자열, 천간·지지·`day_boundary`·`gender` 같은 문자열 자리에 문자열이 아닌 값(`None`·정수; `gender=None` 은 생략이라 예외) | `TypeError` |
 | `true_solar_time` 에 `TrueSolarTime` 이 아닌 값 | `TypeError` |
 
