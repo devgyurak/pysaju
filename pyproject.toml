@@ -58,6 +58,7 @@ dev = [
   # Windows 에는 IANA 시간대 DB 가 없어 README 예제의 ZoneInfo("Asia/Seoul") 가 실패합니다.
   "tzdata>=2024.1; sys_platform == 'win32'",
   "pypdf>=7.2.0",
+  "hypothesis>=6.100",
 ]
 # actionlint-py 는 wheel 없이 sdist 만 있어, 설치할 때마다 GitHub Releases 에서 바이너리를 받아 빌드합니다.
 # 그 다운로드가 가끔 실패하므로 워크플로 검사가 필요 없는 CI 잡(테스트·릴리스 게이트)은 이 그룹을 빼고 설치합니다.

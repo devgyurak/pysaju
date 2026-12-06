@@ -34,7 +34,7 @@
 | [12운성](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#12운성) | `get_twelve_stage` · `get_twelve_stage_chart` | 장생~양, 양생음사·음양동생과 화토·수토동법 선택 |
 | [합·충·형·파·해](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#합충형파해) | `find_relations` | 천간합·천간충·육합·삼합·반합·방합·충·형·파·해, 대운·세운 기둥까지 함께 |
 | [12신살](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#12신살) | `get_twelve_spirit` · `get_twelve_spirit_chart` | 겁살~화개(역마·도화·화개·장성 포함), 연지·일지 기준 선택 |
-| [신살](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#신살) | `find_spirits` | 괴강·천을귀인·양인·월덕·문창의 성립과 자리, 대운·세운 기둥까지 함께, 경 천을귀인·음간 양인·신 문창 이문 선택 |
+| [신살](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#신살) | `find_spirits` | 괴강·천을귀인·양인·월덕·문창·천덕·월덕합·천덕합·금여의 성립과 자리, 대운·세운 기둥까지 함께, 일간·연간 기준과 경 천을귀인·음간 양인·신 문창 이문 선택 |
 | [납음오행](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#납음오행) | `get_nayin` · `get_nayin_chart` | 60갑자 서른 쌍의 이름(해중금·노중화 …)과 오행, 사주와 함께 계산 |
 | [태원 · 명궁](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#태원과-명궁) | `get_taiwon` · `get_myeonggung` | 월주로 정하는 태원, 월지·시지로 정하는 명궁(「삼명통회」 論坐命宫), 사주와 함께 계산 |
 | [오행 분포 · 일간 강약](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#오행-분포와-강약) | `get_element_counts` · `get_day_master_strength` · `find_roots` · `find_revealed_stems` | 오행별 글자 수, 득령·득지·득세로 가른 신강·신약, 통근·투출 |
@@ -138,7 +138,7 @@ saju.hidden_stems.month  # HiddenStems(initial='갑', middle=None, main='을')
 saju.twelve_stages.day  # '관대'
 saju.relations[0]  # Relation(kind='천간합', members=(('year', '정'), ('hour', '임')), result='목')
 saju.twelve_spirits  # TwelveSpiritChart(year='장성', month='장성', day='반안', hour='반안')
-saju.spirits  # ()   ← 괴강·천을귀인·양인·월덕·문창 가운데 성립한 것이 없음
+saju.spirits  # ()   ← 괴강·천을귀인·양인·월덕·문창·천덕·월덕합·천덕합·금여 가운데 성립한 것이 없음
 saju.nayin.day  # Nayin(name='사중토', hanja='沙中土', element='토')
 saju.element_counts  # ElementCounts(wood=2, fire=2, earth=2, metal=0, water=2)
 saju.strength.level  # '신약'
