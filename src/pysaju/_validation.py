@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping
-from datetime import datetime
+from datetime import date, datetime, tzinfo
 
 from pysaju.constants import EARTHLY_BRANCHES, HEAVENLY_STEMS, TWELVE_SPIRITS
 from pysaju.exceptions import InvalidInputError
@@ -259,6 +259,25 @@ def require_labeled_items(value: object, reserved: tuple[str, ...], name: str) -
             msg = f"{name}: 키 {key!r} 는 {reserved!r} 와 겹칩니다 — 다른 이름을 쓰세요"
             raise InvalidInputError(msg)
     return items
+
+
+def require_plain_date(value: object, name: str, *, hint: str = "") -> date:
+    """시각이 없는 ``date`` 인지 확인합니다. ``datetime``(``date`` 의 하위형)은 시각을 담고 있어 ``TypeError``.
+
+    ``hint`` 를 주면 메시지 끝에 ``" — {hint}"`` 로 붙입니다(어느 함수를 대신 쓸지 등).
+    """
+    if isinstance(value, datetime) or not isinstance(value, date):
+        msg = f"{name}: 시각 없는 date 가 와야 하는데 {_show(value)} 이(가) 왔습니다" + (f" — {hint}" if hint else "")
+        raise TypeError(msg)
+    return value
+
+
+def require_tzinfo(value: object, name: str) -> tzinfo:
+    """``tzinfo`` 인스턴스인지 확인합니다(시간대 이름 문자열은 ``TypeError`` — 런타임이 시간대를 찾지 않습니다)."""
+    if not isinstance(value, tzinfo):
+        msg = f"{name}: tzinfo 가 와야 하는데 {_show(value)} 이(가) 왔습니다"
+        raise TypeError(msg)
+    return value
 
 
 def require_aware_datetime(value: object, name: str) -> datetime:
