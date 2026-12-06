@@ -28,9 +28,10 @@ _EPOCH_UTC: Final = datetime(1970, 1, 1, tzinfo=UTC)
 #: 벽시계를 "UTC 로 읽은" 초를 셀 기준 — 벽시계와 빼야 하므로 시간대가 없습니다.
 _NAIVE_EPOCH: Final = datetime(1970, 1, 1)
 _DAY: Final = 86400
-#: 시간대의 (오프셋, 서머타임) 조합이 바뀌는 자리를 찾을 때 표본을 뜨는 간격(초). IANA tz database(tzdata 2026f)의 507개
-#: 시간대에서 1800~2300년 사이 (UTC 오프셋, 서머타임 여부)가 바뀌는 연속한 두 전이는 가장 가까운 것도 166시간
-#: (America/Cambridge_Bay, 2000-10) 떨어져 있어, 한 시간 안에 두 번 바뀌어 원래대로 돌아오는 일은 없습니다.
+#: 시간대의 (오프셋, 서머타임) 조합이 바뀌는 자리를 찾을 때 표본을 뜨는 간격(초). IANA tz database(tzdata 2026f)에서
+#: 전이가 둘 이상인 시간대들의 1800~2300년 사이 (UTC 오프셋, 서머타임 여부)가 바뀌는 연속한 두 전이는 가장 가까운 것도
+#: 166시간(America/Cambridge_Bay, 2000-10-29 → 11-05) 떨어져 있어, 한 시간 안에 두 번 바뀌어 원래대로 돌아오는 일은
+#: 없습니다. 한 간격 안에서 두 번 바뀌어도 원래 값으로 돌아오지 않으면 :func:`_change_points` 가 둘 다 찾습니다.
 _SCAN_STEP: Final = 3600
 
 
@@ -97,17 +98,25 @@ def _change_points(key: Callable[[int], Hashable], start: int, end: int) -> list
     """``[start, end)`` 의 정수 초에서 ``key`` 가 바뀌는 초(바뀐 뒤 첫 초)들을 시간순으로.
 
     :data:`_SCAN_STEP` 간격으로 표본을 뜨고, 이웃한 두 표본의 값이 다르면 그 사이를 이분 탐색해 바뀌는 초를 정확히
-    찾습니다. 한 간격 안에서 두 번 바뀌어 원래 값으로 돌아오면 놓치므로, 간격은 실제 전이 간격보다 충분히 짧아야
-    합니다(위 상수의 근거).
+    찾습니다. 찾은 자리부터 그 간격의 끝까지 값이 또 다르면 다시 찾으므로, 한 간격 안에서 여러 번 바뀌어도(예: 30분
+    사이에 두 번) 원래 값으로 돌아오지만 않으면 모두 찾습니다. 원래 값으로 돌아오면 놓치므로, 간격은 실제 전이 간격보다
+    충분히 짧아야 합니다(위 상수의 근거).
     """
     samples = [*range(start, end, _SCAN_STEP), end - 1]
-    return [_first_change(key, low, high) for low, high in pairwise(samples) if key(low) != key(high)]
+    points: list[int] = []
+    for low, high in pairwise(samples):
+        cursor = low
+        while key(cursor) != key(high):
+            cursor = _first_change(key, cursor, high)
+            points.append(cursor)
+    return points
 
 
 def _first_change(key: Callable[[int], Hashable], low: int, high: int) -> int:
     """``key(low) != key(high)`` 인 두 초 사이에서 값이 처음 바뀌는 초(이분 탐색)."""
     before = key(low)
-    # 불변식: key(low) == before, key(high) != before. 한 간격 안의 바뀜은 하나뿐이라 그 자리가 high 로 좁혀집니다.
+    # 불변식: key(low) == before, key(high) != before. 값이 before 로 돌아오지 않는 한 before 인 초는 처음 바뀐 자리
+    # 앞에만 있으므로, 좁혀진 high 가 처음 바뀐 초입니다.
     while high - low > 1:
         middle = (low + high) // 2
         if key(middle) == before:
@@ -164,12 +173,21 @@ def aware_day_spans(year: int, month: int, day: int, zone: tzinfo) -> tuple[Wall
 
 
 def aware_wall_text(instant: int, zone: tzinfo) -> str:
-    """UTC 초 → 그때 출생지 시계가 가리킨 ``HH:MM``(초가 남으면 ``HH:MM:SS``)."""
+    """UTC 초 → 그때 출생지 시계가 가리킨 ``HH:MM``(초가 남으면 ``HH:MM:SS``)과 그 시계의 이름(``tzname()``).
+
+    이름을 붙이는 것은 서머타임이 끝나며 두 번 나오는 시각(시카고 2038-11-07 의 01:51 CDT·CST)을 가르기 위해서입니다.
+    """
     utc = _EPOCH_UTC + timedelta(seconds=instant)
     try:
-        wall = utc.astimezone(zone).replace(tzinfo=None)
+        local = utc.astimezone(zone)
     except ValueError:
-        # dst() 가 None 인 사용자 시간대는 기본 fromutc 를 쓸 수 없습니다 — 그 순간의 벽시계 오프셋을 바로 더합니다.
+        # dst() 가 None 인 사용자 시간대는 기본 fromutc 를 쓸 수 없습니다. 오프셋은 벽시계로 정해지므로, UTC 시각을
+        # 벽시계로 읽은 오프셋을 더해 보고, 그 벽시계에서 오프셋이 달라지면 한 번 더 고쳐 읽습니다(그 순간 오프셋이 바뀐
+        # 시계: 23:30 에 UTC+9 → +10 이면 14:59Z 는 23:59 가 아니라 00:59).
         naive = utc.replace(tzinfo=None)
         wall = naive + (naive.replace(tzinfo=zone).utcoffset() or timedelta(0))
-    return wall.strftime("%H:%M:%S" if wall.second else "%H:%M")
+        wall = naive + (wall.replace(tzinfo=zone).utcoffset() or timedelta(0))
+        local = wall.replace(tzinfo=zone)
+    text = local.strftime("%H:%M:%S" if local.second else "%H:%M")
+    name = local.tzname()
+    return f"{text} {name}" if name else text
