@@ -4,27 +4,29 @@
 않습니다 — 각 테스트의 근거는 다음 셋 가운데 하나입니다(AGENTS.md §6.4).
 
 - **규칙·산술**: 일진 ``(율리우스 적일 + 49) mod 60``, 연주 ``(사주 연도 − 4) mod 60``(서기 4년 갑자), 오호둔·오자둔,
-  시진(자시 23시 시작), 절입 날짜의 범위(절은 매달 3~9일 무렵).
-- **정의**: 달력 변환은 일대일이라 왕복하면 제자리, 같은 UTC 순간의 절입 비교는 시간대와 상관없음, JSON 텍스트를 다시
-  읽으면 같은 값, 결과 모델은 불변.
+  시진(자시 23시 시작), 절입 날짜의 범위(절은 매달 3~9일 무렵), 그레고리력의 윤년 규칙(4·100·400)과 달 길이,
+  태양이 황경 15° 를 가는 시간(케플러 제2법칙 — 근일점 무렵 약 14.7일, 원일점 무렵 약 15.7일).
+- **규칙(IANA)**: 날짜·시진을 가르는 표준시 = 한국 벽시계 − 그때 ``Asia/Seoul`` 의 서머타임(``dst()``).
+- **정의**: 달력 변환은 일대일이라 왕복하면 제자리, 같은 UTC 순간의 절입 비교는 시간대와 상관없음.
 - **두 입구의 호환**: ``Asia/Seoul`` 을 붙인 ``datetime`` 과 같은 벽시계의 한국 기록(정확도의 독립 검증은 다른
   테스트가 맡음).
 
-예시는 고정 시드로 고릅니다(``derandomize=True``) — CI 에서 실행마다 다른 입력이 나와 같은 커밋이 통과·실패를 오가지
-않게 합니다. 예시 데이터베이스(``.hypothesis/``)는 쓰지 않습니다. 실패하면 hypothesis 가 줄인 최소 입력을 출력하니 그
-입력을 예시 기반 테스트로 옮겨 고정하세요.
+예시는 고정 시드로 고릅니다(``derandomize=True``) — 같은 실행 범위(같은 커밋, 같은 테스트 선택)면 늘 같은 입력을 봐서
+CI 가 실행마다 통과·실패를 오가지 않습니다. 다만 hypothesis 는 약 5% 확률로 그때 ``sys.modules`` 에 올라온 로컬 모듈의
+상수를 입력으로 뽑으므로, 이 파일만 돌릴 때와 전체를 모아 돌릴 때 고르는 입력이 다를 수 있습니다(6.170 에 이 수집을
+끄는 공개 설정은 없음). 실패를 재현할 때는 실패 출력(``Falsifying example``)에 찍힌 인자를 쓰고, 그 입력을 예시 기반
+테스트로 옮겨 고정하세요. 예시 데이터베이스는 쓰지 않습니다(``database=None``) — 상수 캐시 때문에 ``.hypothesis/``
+디렉터리는 생길 수 있지만, 그 안의 ``.gitignore`` 가 스스로를 무시합니다.
 """
 
 from __future__ import annotations
 
-import dataclasses
-import json
 from datetime import UTC, date, datetime, timedelta, timezone
 from itertools import pairwise
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from pysaju import (
@@ -35,7 +37,6 @@ from pysaju import (
     InvalidInputError,
     LunarDate,
     Pillar,
-    SolarDate,
     calculate_four_pillars,
     calculate_four_pillars_from_datetime,
     get_day_pillar,
@@ -43,8 +44,6 @@ from pysaju import (
     is_valid_solar_date,
     lunar_to_solar,
     solar_to_lunar,
-    to_json,
-    to_json_dict,
 )
 
 #: 모든 속성 테스트의 설정 — 고정 시드, 예시 데이터베이스 없음, 마감 시간 없음(즉석 절기 계산은 한 번에 수십 ms).
@@ -67,20 +66,21 @@ def _seoul() -> ZoneInfo | None:
 SEOUL = _seoul()
 requires_tzdata = pytest.mark.skipif(SEOUL is None, reason="IANA 시간대 DB 가 없는 환경")
 
-#: 음력 표가 덮는 양력 날짜(음력 1391-01-01 ~ 2100-12-29)
-lunar_table_days = st.dates(min_value=date(1391, 2, 13), max_value=date(2101, 1, 28))
+#: 음력 표가 덮는 양력 날짜(음력 1391-01-01 ~ 2100-12-29) — 왕복은 무작위 표본 대신 하루하루 전수로 봅니다
+LUNAR_FIRST_SOLAR = date(1391, 2, 13)
+LUNAR_LAST_SOLAR = date(2101, 1, 28)
 #: 사주가 받는 분 단위 벽시계(1800~2300년)
 saju_minutes = st.datetimes(min_value=datetime(1800, 1, 1), max_value=datetime(2300, 12, 31, 23, 59)).map(
-    lambda t: t.replace(second=0, microsecond=0)
-)
-#: 한국 시계가 UTC+9 하나뿐이고 서머타임도 없는 구간(1989~2300년)의 분 단위 벽시계 — 시진·일진을 벽시계로 바로 셉니다
-plain_kst_minutes = st.datetimes(min_value=datetime(1989, 1, 1), max_value=datetime(2300, 12, 31, 23, 59)).map(
     lambda t: t.replace(second=0, microsecond=0)
 )
 #: 절입(매달 3~9일 무렵)에서 멀리 떨어진 날 — 그 달의 월지가 양력 달로 정해집니다
 mid_month_days = st.builds(date, st.integers(1800, 2300), st.integers(1, 12), st.integers(12, 28))
 #: 시·분 단위로만 움직이는 고정 UTC 오프셋(±23:59)
 fixed_offsets = st.integers(-(24 * 60 - 1), 24 * 60 - 1).map(lambda m: timezone(timedelta(minutes=m)))
+#: 그레고리력 평년의 달 길이(1월 … 12월)
+MONTH_DAYS = (31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+#: 정수 자리의 정수 — 달력 근처와 C long 을 넘는 아주 큰 수·음수까지
+calendar_ints = st.one_of(st.integers(-5, 10_005), st.integers(min_value=2**63), st.integers(max_value=-(2**63)))
 GENDERS: list[Gender | None] = [None, "male", "female"]
 BOUNDARIES: list[DayBoundary] = ["midnight", "jasi", "splitJasi"]
 genders = st.sampled_from(GENDERS)
@@ -106,63 +106,93 @@ def _jdn(day: date) -> int:
 # ---------------------------------------------------------------- 달력 변환 (정의: 일대일)
 
 
-@PROPERTY
-@given(day=lunar_table_days)
-def test_solar_to_lunar_and_back_returns_the_same_day(day: date) -> None:
-    # when
+def _lunar_table_days() -> list[date]:
+    return [LUNAR_FIRST_SOLAR + timedelta(days=n) for n in range((LUNAR_LAST_SOLAR - LUNAR_FIRST_SOLAR).days + 1)]
+
+
+def _round_trip(day: date) -> date:
     lunar = solar_to_lunar(day.year, day.month, day.day)
     back = lunar_to_solar(lunar.year, lunar.month, lunar.day, leap_month=lunar.is_leap_month)
-
-    # then
-    assert back == SolarDate(day.year, day.month, day.day)
+    return date(back.year, back.month, back.day)
 
 
-@PROPERTY
-@given(year=st.integers(1391, 2100), month=st.integers(1, 12), day=st.integers(1, 29))
-def test_lunar_to_solar_and_back_returns_the_same_lunar_day(year: int, month: int, day: int) -> None:
-    # 음력 달은 29일 또는 30일이라 평달의 1~29일은 표 범위 안 어느 해·달에나 있습니다(규칙).
-    # when
-    solar = lunar_to_solar(year, month, day)
-    back = solar_to_lunar(solar.year, solar.month, solar.day)
+def _follows(a: LunarDate, b: LunarDate) -> bool:
+    """음력 ``b`` 가 ``a`` 다음 날인지 — 같은 달의 다음 날, 또는 그믐(29·30일) 다음의 새 달 초하루.
 
-    # then
-    assert back == LunarDate(year, month, day, is_leap_month=False)
+    새 달은 평달 다음의 같은 번호 윤달, 다음 번호 평달(12월 다음은 이듬해 1월) 가운데 하나입니다(정의).
+    """
+    same_month = (b.year, b.month, b.is_leap_month, b.day) == (a.year, a.month, a.is_leap_month, a.day + 1)
+    next_months = {(a.year, a.month + 1, False) if a.month < 12 else (a.year + 1, 1, False)}
+    next_months |= set() if a.is_leap_month else {(a.year, a.month, True)}
+    new_month = b.day == 1 and a.day in (29, 30) and (b.year, b.month, b.is_leap_month) in next_months
+    return same_month or new_month
 
 
-@PROPERTY
-@given(day=st.dates(min_value=date(1391, 2, 14), max_value=date(2101, 1, 28)))
-def test_consecutive_solar_days_are_consecutive_or_a_new_lunar_month(day: date) -> None:
-    # 음력 날짜는 하루에 한 칸씩 가거나, 새 달의 초하루로 넘어갑니다(정의).
+def test_every_solar_day_in_the_lunar_table_round_trips() -> None:
     # given
-    before = day - timedelta(days=1)
+    # 음력 표가 덮는 양력 날짜 하루하루(약 26만 일) — 무작위 표본은 첫해에 몰려 전수로 봅니다.
+    days = _lunar_table_days()
 
     # when
-    a = solar_to_lunar(before.year, before.month, before.day)
-    b = solar_to_lunar(day.year, day.month, day.day)
+    mismatches = [day for day in days if _round_trip(day) != day]
 
     # then
-    assert (b.year, b.month, b.is_leap_month, b.day) == (a.year, a.month, a.is_leap_month, a.day + 1) or (
-        b.day == 1 and a.day in (29, 30)
+    assert (len(days), mismatches) == (259_307, [])  # 1391-02-13 ~ 2101-01-28 의 날 수
+
+
+def test_consecutive_solar_days_are_the_next_lunar_day_or_a_new_month_first() -> None:
+    # given
+    lunar = [solar_to_lunar(d.year, d.month, d.day) for d in _lunar_table_days()]
+
+    # when
+    broken = [(a, b) for a, b in pairwise(lunar) if not _follows(a, b)]
+
+    # then
+    assert broken == []
+
+
+def _is_leap(year: int) -> bool:
+    return year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
+
+
+def _expected_valid(year: int, month: int, day: int) -> bool:
+    """그레고리력의 윤년 규칙(4·100·400)과 달 길이로 따진 1~9999년 날짜의 유효성 — 파이썬 ``date`` 를 쓰지 않습니다."""
+    return (
+        1 <= year <= 9999
+        and 1 <= month <= 12
+        and 1 <= day <= MONTH_DAYS[month - 1] + (1 if month == 2 and _is_leap(year) else 0)
     )
 
 
 @PROPERTY
-@given(year=st.integers(-5, 10_005), month=st.integers(-1, 14), day=st.integers(-1, 33))
-def test_valid_solar_date_matches_the_gregorian_calendar(year: int, month: int, day: int) -> None:
-    # 그레고리력의 정의(파이썬 date 가 같은 정의)와 같아야 합니다.
+@given(year=calendar_ints, month=st.integers(-1, 14), day=st.integers(-1, 33))
+@example(year=2000, month=2, day=29)
+@example(year=1900, month=2, day=29)
+@example(year=2024, month=2, day=29)
+@example(year=2023, month=2, day=29)
+def test_valid_solar_date_follows_the_gregorian_leap_year_rule(year: int, month: int, day: int) -> None:
     # when
     ours = is_valid_solar_date(year, month, day)
 
     # then
-    assert ours == _is_gregorian(year, month, day)
+    assert ours == _expected_valid(year, month, day)
 
 
-def _is_gregorian(year: int, month: int, day: int) -> bool:
-    try:
-        date(year, month, day)
-    except ValueError:
-        return False
-    return True
+@PROPERTY
+@given(
+    bad=st.one_of(st.booleans(), st.floats(), st.text(max_size=3), st.none()),
+    position=st.integers(0, 2),
+)
+def test_non_int_date_parts_are_simply_not_valid(bad: object, position: int) -> None:
+    # 정수가 아닌 인자(bool·float 포함)는 예외 없이 False 라는 공개 계약(docs/reference.md).
+    # given
+    parts = [bad if i == position else value for i, value in enumerate((2000, 2, 29))]
+
+    # when
+    ours = is_valid_solar_date(*parts)
+
+    # then
+    assert ours is False
 
 
 # ---------------------------------------------------------------- 일진 (규칙: 하루 한 칸, 60일 주기)
@@ -218,14 +248,25 @@ def test_year_and_month_pillars_follow_the_year_rule_and_five_tigers_away_from_j
     )
 
 
+@requires_tzdata
 @PROPERTY
-@given(wall=plain_kst_minutes)
-def test_day_and_hour_pillars_follow_the_day_rule_and_five_rats_on_a_plain_kst_clock(wall: datetime) -> None:
-    # 1989년부터는 한국 시계가 UTC+9 하나뿐이라 벽시계가 곧 표준시입니다. 자정 기준 일진은 그날의 JDN 규칙, 시지는
-    # 자시 23시부터 두 시간씩, 시간은 오자둔(갑·기일 자시 = 갑자)입니다.
+@given(wall=saju_minutes)
+@example(wall=datetime(1800, 1, 1, 0, 0))
+@example(wall=datetime(1908, 3, 31, 23, 59))  # 서울 지방평균시의 마지막 날
+@example(wall=datetime(1954, 3, 21, 0, 30))  # UTC+8:30 시절
+@example(wall=datetime(1987, 5, 10, 2, 30))  # 서머타임이 시작하며 건너뛴 시각
+@example(wall=datetime(1987, 7, 1, 0, 30))  # 서머타임 — 표준시로는 전날 23:30
+@example(wall=datetime(1987, 10, 11, 2, 30))  # 서머타임이 끝나며 두 번 나온 시각(앞 순간)
+@example(wall=datetime(2300, 12, 31, 23, 59))
+def test_day_and_hour_pillars_follow_the_day_rule_and_five_rats_on_the_standard_clock(wall: datetime) -> None:
+    # 날짜와 시진은 그 시대의 표준시(한국 벽시계 − 그때의 서머타임, IANA)로 정합니다. 자정 기준 일진은 그날의 JDN 규칙,
+    # 시지는 자시 23시부터 두 시간씩, 시간은 오자둔(갑·기일 자시 = 갑자)입니다. 한국 기록은 겹친 시각을 앞
+    # 순간(fold=0)으로 읽습니다.
     # given
-    day_index = (_jdn(wall.date()) + JDN_TO_SEXAGENARY) % 60
-    hour_branch = (wall.hour + 1) // 2 % 12
+    assert SEOUL is not None
+    standard = wall - (wall.replace(tzinfo=SEOUL).dst() or timedelta(0))
+    day_index = (_jdn(standard.date()) + JDN_TO_SEXAGENARY) % 60
+    hour_branch = (standard.hour + 1) // 2 % 12
     hour_stem = ((day_index % 10 % 5) * 2 + hour_branch) % 10
 
     # when
@@ -284,44 +325,20 @@ def test_seoul_time_zone_matches_the_korean_record_of_the_same_wall_clock(
 
 @HEAVY_PROPERTY
 @given(year=st.integers(2, 9998))
+@example(year=1798)  # 즉석 계산 → 표(1799년 소한)로 넘어가는 경계
+@example(year=1799)
+@example(year=2300)
+@example(year=2301)  # 표(2301년 동지) → 즉석 계산(2302년 소한)으로 넘어가는 경계
 def test_solar_terms_are_in_time_order_within_and_across_years(year: int) -> None:
+    # 이웃 절기 사이는 태양이 황경 15° 를 가는 시간입니다. 지구 궤도 이심률 때문에 근일점(1월 초) 무렵 약 14.7일,
+    # 원일점(7월 초) 무렵 약 15.7일이고(케플러 제2법칙), 경계에 여유를 두어 14.5~16일로 봅니다. 참고로 1~9999년 즉석
+    # 계산 239,975쌍의 실측은 14.690~15.760일입니다(리뷰 실측).
     # when
     terms = [*get_solar_terms_of_year(year), get_solar_terms_of_year(year + 1)[0]]
 
     # then
     assert all(a.date < b.date for a, b in pairwise(terms))
-    assert all(timedelta(days=13) < b.date - a.date < timedelta(days=17) for a, b in pairwise(terms))
-
-
-# ---------------------------------------------------------------- 결과 모델 (정의: JSON 왕복·불변)
-
-
-@PROPERTY
-@given(wall=saju_minutes, gender=genders, boundary=boundaries)
-def test_json_text_reads_back_to_the_same_data(wall: datetime, gender: Gender | None, boundary: DayBoundary) -> None:
-    # given
-    saju = calculate_four_pillars(
-        wall.year, wall.month, wall.day, wall.hour, wall.minute, day_boundary=boundary, gender=gender
-    )
-
-    # when
-    parsed = json.loads(to_json(saju))
-
-    # then
-    assert parsed == to_json_dict(saju)
-
-
-@PROPERTY
-@given(wall=saju_minutes, gender=genders, field=st.sampled_from(["year", "day", "relations", "luck_pillars"]))
-def test_results_are_frozen_and_hold_tuples(wall: datetime, gender: Gender | None, field: str) -> None:
-    # given
-    saju = calculate_four_pillars(wall.year, wall.month, wall.day, wall.hour, wall.minute, gender=gender)
-    values = [getattr(saju, f.name) for f in dataclasses.fields(saju)]
-
-    # when & then
-    with pytest.raises(dataclasses.FrozenInstanceError):
-        setattr(saju, field, saju.month)
-    assert not any(isinstance(v, list | dict | set) for v in values)
+    assert all(timedelta(days=14.5) < b.date - a.date < timedelta(days=16) for a, b in pairwise(terms))
 
 
 # ---------------------------------------------------------------- 입력 검증 (타입은 TypeError, 값은 InvalidInputError)

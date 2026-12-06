@@ -40,7 +40,8 @@ uv run ruff format \
   하거나 컴프리헨션으로 위반 목록을 만들어 `== []`.
 - `test_every_test_follows_given_when_then[...]` — `# when`/`# then` 주석 누락.
 - `test_properties` 실패 — hypothesis 가 `Falsifying example` 로 줄인 최소 입력이 규칙과 어긋난 사례입니다. 고정 시드라
-  같은 커밋에서 그대로 재현됩니다. 속성을 약하게 만들거나 입력 범위를 줄여 넘기지 말고, 그 입력을 예시 기반 테스트로
+  같은 실행 범위면 같은 입력을 보지만, 로컬 모듈 상수를 뽑는 몫 때문에 파일만 돌리면 다른 입력이 나올 수 있습니다 —
+  재현은 출력에 찍힌 인자로 하세요. 속성을 약하게 만들거나 입력 범위를 줄여 넘기지 말고, 그 입력을 예시 기반 테스트로
   고정한 뒤 원인을 찾으세요(AGENTS.md §6.2.1).
 - `test_no_fromtimestamp_which_rejects_pre_1970_on_windows[...]` — `datetime.fromtimestamp` 사용. 윈도우 CI 에서만
   터지는 버그(1970년 이전 `OSError`)라 로컬에서 미리 막습니다. 기준 시각 + `timedelta`(테스트는 `tests/clock.from_unix`).
