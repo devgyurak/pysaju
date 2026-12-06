@@ -7,7 +7,8 @@
   합니다), 그 뒤는 천문 계산
   (:mod:`pysaju.lunar._rules`, 표준시 UTC+9). 두 자료가 겹치는 1912~2050년에서 계산이 KASI 와
   한 달도 다르지 않은지 확인한 뒤에만 이어 붙입니다.
-- ``src/pysaju/astro/_terms_table.py`` — 1800~2300년 24절기 절입 시각(분 단위, UTC).
+- ``src/pysaju/astro/_terms_table.py`` — 1799~2301년 24절기 절입 시각(분 단위, UTC). 사주 입력은 1800~2300년이고
+  양 끝 한 해씩은 범위 끝 출생의 대운(출생 앞뒤 절입)과 시간대 차이를 표 안에서 다루기 위한 여유입니다.
   :mod:`pysaju.astro.ephemeris` 로 계산합니다.
 - ``src/pysaju/solar_time/_kst_table.py`` — 한국 시계의 UTC 오프셋 이력. 파이썬 ``zoneinfo`` 의
   IANA tz database(Asia/Seoul)에서 읽습니다.
@@ -55,8 +56,10 @@ COMMAND = "uv run python scripts/generate_tables.py"
 LUNAR_FIRST_YEAR = 1391
 LUNAR_LAST_YEAR = 2100
 KASI_CHECK_FROM = 1912  # 이 해부터 KASI 도 UTC+9 기준이라 계산과 그대로 비교할 수 있습니다
-TERMS_FIRST_YEAR = 1800
-TERMS_LAST_YEAR = 2300
+# 사주 입력(1800~2300년)보다 한 해씩 넓힙니다 — 1800년 초 출생의 역행 대운은 1799년 대설을, 2300년 말 출생의
+# 순행 대운은 2301년 소한을 쓰고, 출생지 시간대에 따라 순간이 표 끝 밖에 놓일 수도 있습니다.
+TERMS_FIRST_YEAR = 1799
+TERMS_LAST_YEAR = 2301
 KST_SCAN = (datetime(1880, 1, 1, tzinfo=UTC), datetime(2030, 1, 1, tzinfo=UTC))
 
 

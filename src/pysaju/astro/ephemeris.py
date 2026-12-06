@@ -178,7 +178,7 @@ class EarthSeries:
 
 
 #: 런타임 기본값 — Meeus 부록 III 의 축약판(전체판 대비 황경 최대 약 0.7″, 1800~2300년 절입으로 최대 17초 남짓).
-#: 1800~2300년 절입은 생성기가 전체 급수(``data/vsop87/VSOP87D.ear``)로 계산해 표로 고정합니다.
+#: 1799~2301년 절입은 생성기가 전체 급수(``data/vsop87/VSOP87D.ear``)로 계산해 표로 고정합니다.
 TRUNCATED: Final = EarthSeries(LONGITUDE_SERIES, RADIUS_SERIES, 1e-8)
 
 

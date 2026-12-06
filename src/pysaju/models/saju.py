@@ -13,7 +13,8 @@ from pysaju.models.hidden_stems import (
 )
 from pysaju.models.luck import LuckPillarInfo, LuckPillarOrder
 from pysaju.models.nayin import NayinChart, ThreePillarNayinChart
-from pysaju.models.pillar import FourPillars, ThreePillars
+from pysaju.models.palaces import myeonggung_of, taiwon_of
+from pysaju.models.pillar import FourPillars, Pillar, ThreePillars
 from pysaju.models.relations import Relation
 from pysaju.models.spirits import Spirit
 from pysaju.models.strength import DayMasterStrength, ElementCounts
@@ -46,6 +47,9 @@ class SajuResult(FourPillars):
     - ``gyeokguk`` — 월령으로 정한 격국(투출을 우선하는 기본 관법)
     - ``yongsin`` — 용신 후보(억부용신·조후용신, 기본 관법)
     - ``luck_pillars`` — 대운. 성별을 넘겼을 때만 있고, 아니면 ``None``
+
+    태원(``taiwon``)과 명궁(``myeonggung``)은 필드가 아니라 네 기둥에서 바로 계산하는 프로퍼티입니다 — 생성자 인자가
+    늘지 않아, 앞선 버전처럼 위치 인자로 만든 결과도 그대로 맞습니다.
     """
 
     ten_gods: TenGodChart
@@ -62,6 +66,16 @@ class SajuResult(FourPillars):
     gyeokguk: Gyeokguk
     yongsin: Yongsin
     luck_pillars: LuckPillarInfo | None = None
+
+    @property
+    def taiwon(self) -> Pillar:
+        """태원 — 월간의 다음 천간, 월지에서 세 칸 뒤 지지(:func:`~pysaju.get_taiwon`)."""
+        return taiwon_of(self.month)
+
+    @property
+    def myeonggung(self) -> Pillar:
+        """명궁 — 월지·시지로 지지, 연간의 오호둔으로 천간(「삼명통회」 論坐命宫, :func:`~pysaju.get_myeonggung`)."""
+        return myeonggung_of(self.year.stem_index, self.month.branch_index, self.hour.branch_index)
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,6 +97,8 @@ class ThreePillarsResult(ThreePillars):
     - ``gyeokguk`` — 일간·월지만으로 정하는 건록격·양인격일 때만 :class:`Gyeokguk`, 그 밖은 ``None``(투출을 볼 시간이
       빠짐)
     - ``yongsin`` — 억부용신은 ``None``, 조후용신은 일간·월지로 정한 후보(드러난 것은 세 천간에서)
+    - ``taiwon`` — 태원. 월주만으로 정하므로 네 기둥과 같습니다(프로퍼티)
+    - ``myeonggung`` — 명궁. 늘 ``None`` 인 프로퍼티(판정 보류) — 시지가 있어야 정해집니다
     - ``luck_pillars`` — 대운의 방향과 간지 순서(:class:`LuckPillarOrder`). 성별을 넘겼을 때만 있고, 시작 나이와 교운
       순간은 담지 않습니다
     """
@@ -102,8 +118,18 @@ class ThreePillarsResult(ThreePillars):
     luck_pillars: LuckPillarOrder | None = None
 
     @property
+    def taiwon(self) -> Pillar:
+        """태원 — 월주만으로 정하므로 네 기둥과 같습니다(:func:`~pysaju.get_taiwon`)."""
+        return taiwon_of(self.month)
+
+    @property
     def strength(self) -> None:
         """일간의 강약 — 여섯 글자용 기준을 따로 두지 않아 늘 ``None``(판정 보류)."""
+        return None
+
+    @property
+    def myeonggung(self) -> None:
+        """명궁 — 난 시진으로 정하므로 생시를 모르면 늘 ``None``(판정 보류)."""
         return None
 
 

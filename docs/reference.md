@@ -9,7 +9,7 @@ pysaju 가 공개하는 이름 전부입니다. 처음이라면 [README](../READ
 이 문서는 `tests/test_docs.py` 가 코드와 대조합니다. 공개 이름·함수 시그니처·모델의 필드가
 어긋나면 테스트가 실패하므로, 코드를 바꿨다면 여기도 함께 고쳐야 합니다.
 
-- [사주](#사주) · [십신 · 공망 · 대운](#십신--공망--대운) · [세운 · 월운](#세운--월운) · [일진 · 일운](#일진--일운) · [삼재](#삼재) · [지장간](#지장간) · [12운성](#12운성) · [12신살](#12신살) · [신살](#신살) · [납음오행](#납음오행) · [오행 분포 · 강약](#오행-분포--강약) · [격국](#격국) · [용신](#용신) · [합·충·형·파·해](#합충형파해) · [오행 · 음양](#오행--음양)
+- [사주](#사주) · [JSON 직렬화](#json-직렬화) · [십신 · 공망 · 대운](#십신--공망--대운) · [세운 · 월운](#세운--월운) · [일진 · 일운](#일진--일운) · [삼재](#삼재) · [지장간](#지장간) · [12운성](#12운성) · [12신살](#12신살) · [신살](#신살) · [납음오행](#납음오행) · [태원 · 명궁](#태원--명궁) · [오행 분포 · 강약](#오행-분포--강약) · [격국](#격국) · [용신](#용신) · [합·충·형·파·해](#합충형파해) · [오행 · 음양](#오행--음양)
 - [양력 · 음력](#양력--음력) · [24절기 · 태양](#24절기--태양)
 - [모델](#모델) · [옵션과 타입 별칭](#옵션과-타입-별칭) · [상수](#상수) · [예외](#예외)
 
@@ -62,6 +62,34 @@ calculate_four_pillars(
 | 시·분 가운데 하나만 줌 | `InvalidInputError`(불완전한 시각). 준 쪽이 `bool`·`float` 처럼 타입이 틀리면 `TypeError` |
 | `true_solar_time` 또는 `day_boundary="jasi"`·`"splitJasi"` 와 함께 | `InvalidInputError` — 보정할 시각이 없고 23시대 출생인지 알 수 없습니다. `"midnight"`(기본)은 됩니다 |
 
+### `calculate_four_pillars_from_datetime`
+
+```py
+calculate_four_pillars_from_datetime(
+    birth: datetime,
+    *,
+    longitude: float | None = None,
+    equation_of_time: bool = True,
+    day_boundary: DayBoundary = "midnight",
+    gender: Gender | None = None,
+) -> SajuResult
+```
+
+시간대가 붙은 `datetime` 으로 사주팔자를 계산합니다 — 한국 밖에서 태어났거나 다른 시간대의 시계로 기록된 출생. 안내:
+[해외에서 태어났을 때](four-pillars.md#해외에서-태어났을-때).
+
+| 인자 | 설명 |
+| --- | --- |
+| `birth` | 출생지 벽시계의 양력 날짜·시각과 그 시간대(`tzinfo`). 연도는 1800~2300년(벽시계 날짜 기준), 초 아래는 버립니다 |
+| `longitude` | `None`(기본)이면 일주·시주를 그 순간 출생지 시계에서 서머타임(`dst()` 가 양수일 때 그만큼)만 걷어 낸 표준시로 판정합니다. `dst()` 가 `None` 인 고정 오프셋은 벽시계 그대로입니다. 출생지 경도(동경 +, 서경 −, −180~180)를 주면 그 해시계(진태양시)로 판정합니다. 기본 경도는 없으니 한국 경도도 `127.5` 처럼 직접 줍니다 |
+| `equation_of_time` | 진태양시에 균시차를 넣을지(기본 `True`). `longitude` 를 줄 때만 쓰이고, 경도 없이 `False` 를 주면 `InvalidInputError` 입니다 |
+| `day_boundary` · `gender` | [`calculate_four_pillars`](#calculate_four_pillars) 와 같습니다 |
+
+| | |
+| --- | --- |
+| 반환 | [`SajuResult`](#sajuresult). 연주·월주는 `birth` 가 가리키는 순간으로 정하므로 같은 순간이면 시간대와 상관없이 같습니다. `Asia/Seoul` 을 붙이면 같은 연·월·일·시·분을 `calculate_four_pillars` 에 넣은 결과와 같습니다 — 단 서머타임이 끝나며 두 번 나온 시각은 `fold=0`(앞 순간)일 때만이고, `fold=1`(뒤 순간)은 한국 기록 입력으로는 나타낼 수 없는 이 함수만의 입력입니다. 현지에 없던 시각(시계가 앞으로 뛴 구간)은 같은 순간의 실제 벽시계로 날짜·시진을 정합니다. 같은 순간이라도 출생지 시간대가 다르면 일주·시주는 달라질 수 있습니다 |
+| 예외 | 시간대가 없는(naive) `datetime`·`datetime` 이 아닌 값, 수가 아닌 `longitude`, `bool` 이 아닌 `equation_of_time` 은 `TypeError`. 연도가 범위 밖, `longitude` 가 −180~180 밖, 경도 없이 `equation_of_time=False` 면 [`InvalidInputError`](#invalidinputerror) |
+
 ### `four_pillars_to_string`
 
 ```py
@@ -70,6 +98,48 @@ four_pillars_to_string(pillars: FourPillars) -> str
 
 네 기둥을 `"정묘연주, 계묘월주, 병진일주, 임진시주"` 형식의 문자열로 만듭니다. `str(pillars)` 와
 같습니다.
+
+---
+
+## JSON 직렬화
+
+결과 모델을 JSON 으로 옮깁니다. 안내: [JSON 으로 내보내기](four-pillars.md#json-으로-내보내기).
+
+### `to_json_dict`
+
+```py
+to_json_dict(value: object) -> dict[str, JsonValue]
+```
+
+pysaju 가 공개한 결과 모델 하나(`SajuResult`·`ThreePillarsResult`·`LuckPillar`·`YearlyLuck`·`SolarTerm`·`LunarDate`
+… [모델](#모델)의 어느 것이든)를 JSON 이 표현하는 값만으로 된 새 `dict` 로 풉니다. 부를 때마다 새로 만들므로 고쳐도
+결과 모델은 그대로입니다. 공개 모델을 상속한 클래스는 가장 가까운 공개 부모의 모양으로 옮기고, 하위 클래스가 더한
+필드는 싣지 않습니다.
+
+| 모델의 값 | JSON 쪽 값 |
+| --- | --- |
+| 모델(데이터클래스) | 객체. 키는 필드 이름을 선언 순서대로, 그 뒤에 `SajuResult` 의 파생 기둥 프로퍼티 `taiwon`·`myeonggung`, 표기 프로퍼티 `korean`·`hanja` 가 있으면 함께(기둥·격국·신살·대운 칸 …). `gains`·`total` 처럼 필드에서 바로 셀 수 있는 프로퍼티는 싣지 않습니다 |
+| `ThreePillarsResult`·`ThreePillars`·`ThreePillarYongsin` | 이 세 모델의 **직접 키**만 네 기둥 쪽 짝(`SajuResult`·`FourPillars`·`Yongsin`)과 같은 순서로. 판정 보류 자리(`hour`·`strength`·`balance`·`myeonggung`)는 `null`. 안에 든 차트(세 자리)와 대운(`LuckPillarOrder`)은 세 기둥 쪽 모양 그대로입니다 |
+| `tuple` | 배열 |
+| `datetime` | ISO 8601 문자열, UTC 오프셋 포함(`"2025-03-20T09:01:00+00:00"`). 시간대가 없는(naive) 값은 오프셋을 적을 수 없어 `TypeError` |
+| `str`·`int`·`bool`·`None` | 그대로 |
+
+| | |
+| --- | --- |
+| 반환 | `dict[str, JsonValue]` — `JsonValue` 는 `dict[str, JsonValue] \| list[JsonValue] \| str \| int \| float \| bool \| None` 인 타입 별칭입니다 |
+| 예외 | 공개 모델이 아니면 `TypeError` — 내부 계산 객체, 모델의 튜플(`get_solar_terms_of_year` 의 결과 등)도 마찬가지이니 `[to_json_dict(t) for t in terms]` 처럼 하나씩 옮기세요. 모델 안에 naive `datetime` 이 있어도 `TypeError` |
+
+JSON 에서 모델을 다시 만드는 역방향은 없습니다.
+
+### `to_json`
+
+```py
+to_json(value: object, *, indent: int | None = None) -> str
+```
+
+[`to_json_dict`](#to_json_dict) 의 결과를 JSON 문자열로 적습니다. 한글·한자는 `\uXXXX` 로 바꾸지 않고 그대로 둡니다.
+`indent` 는 `None`(한 줄) 또는 0~16 의 정수이고, 범위 밖이면 `InvalidInputError`, `int` 가 아니면(`bool`·`float`
+포함) `TypeError` 입니다.
 
 ---
 
@@ -139,7 +209,7 @@ get_luck_pillars(
 ## 세운 · 월운
 
 사주 계산 결과(`SajuResult`, 생시를 모르면 `ThreePillarsResult`)와 사주 연도를 받아 그해·그달의 운을 돌려줍니다.
-규칙과 범위의 이유는 [사주 계산의 세운과 월운 절](four-pillars.md#세운과-월운). `year` 는 1800~2299년이고, 범위 밖은
+규칙과 범위의 이유는 [사주 계산의 세운과 월운 절](four-pillars.md#세운과-월운). `year` 는 1800~2300년이고, 범위 밖은
 `InvalidInputError`, `int` 가 아니면(`bool`·`float` 포함) `TypeError`, `saju` 가 `SajuResult`·`ThreePillarsResult` 가
 아니면 `TypeError` 입니다. `ThreePillarsResult` 는 교운 순간을 알 수 없어 `luck_pillar` 가 늘 `None` 입니다.
 
@@ -319,14 +389,21 @@ get_twelve_spirit_chart(pillars: FourPillars, *, base: SpiritBase = "year") -> T
 ### `find_spirits`
 
 ```py
-find_spirits(pillars: FourPillars | ThreePillars, *, noble_geng: NobleGeng = "ox_goat", blade: BladeRule = "yang", literary_xin: LiteraryXin = "dog") -> tuple[Spirit, ...]
+find_spirits(pillars: FourPillars | ThreePillars, *, extra: Mapping[str, Pillar] | None = None, noble_geng: NobleGeng = "ox_goat", blade: BladeRule = "yang", literary_xin: LiteraryXin = "dog") -> tuple[Spirit, ...]
 ```
 
 성립한 신살을 [`Spirit`](#spirit) 의 튜플로, `SPIRITS` 순서(괴강·천을귀인·양인·월덕·문창)로 돌려줍니다. 하나도
 없으면 빈 튜플입니다. `noble_geng` 은 경 일간의 천을귀인 자리, `blade` 는 양인을 낼 천간, `literary_xin` 은 신 일간의
 문창 자리입니다([`NobleGeng` · `BladeRule` · `LiteraryXin` 값](#noblegeng--bladerule--literaryxin-값)). `SajuResult` 를 그대로 넘길 수 있고, 기본값이면 결과의
 `spirits` 와 같습니다. 생시를 모르는 세 기둥(`ThreePillars`·`ThreePillarsResult`)이면 연·월·일 기둥만 봅니다.
+
+`extra` 는 함께 볼 운의 기둥들입니다([`find_relations`](#find_relations) 의 `extra` 와 같은 모양 — 키는 위치 이름, 값은
+`Pillar`). 기준(일주·일간·월지)은 원국에서만 정하고, `extra` 의 기둥은 신살이 놓이는 자리로만 더해져 `positions` 에 원국
+기둥 다음, 넣은 순서대로 들어갑니다. 안내: [운의 기둥과 함께 보기](four-pillars.md#운의-기둥과-함께-보기).
+
 `FourPillars`·`ThreePillars` 가 아니면 `TypeError`, 옵션이 문자열이 아니면 `TypeError`, 모르는 문자열이면 `InvalidInputError`.
+`extra` 가 `Mapping` 이 아니거나 키가 `str` 이 아니거나 값이 `Pillar` 가 아니면 `TypeError`, 키가 빈 문자열이거나
+`"year"`·`"month"`·`"day"`·`"hour"` 와 겹치면 `InvalidInputError`.
 
 ---
 
@@ -351,6 +428,32 @@ get_nayin_chart(pillars: FourPillars) -> NayinChart
 
 네 기둥 각각의 납음을 [`NayinChart`](#nayinchart) 로 돌려줍니다. `SajuResult` 를 그대로 넘길 수 있고 결과의 `nayin` 과
 같습니다. `FourPillars` 가 아니면 `TypeError`.
+
+---
+
+## 태원 · 명궁
+
+네 기둥에서 산술로 얻는 보조 기둥입니다. 규칙과 근거는 [사주 계산의 태원과 명궁 절](four-pillars.md#태원과-명궁)에 있고,
+사주 결과의 `taiwon`·`myeonggung` 으로도 받습니다.
+
+### `get_taiwon`
+
+```py
+get_taiwon(stem: str, branch: str) -> Pillar
+```
+
+월주 `stem`·`branch` 의 태원 — 월간의 다음 천간과 월지에서 세 칸 뒤 지지(갑인 → 을사). 한글 천간·지지가 아니거나
+60갑자에 없는 짝이면 `InvalidInputError`, 문자열이 아니면 `TypeError`.
+
+### `get_myeonggung`
+
+```py
+get_myeonggung(year_stem: str, month_branch: str, hour_branch: str) -> Pillar
+```
+
+연간·월지·시지의 명궁(「삼명통회」 論坐命宫). 정월(인월)을 자에 두고 달마다 한 칸씩 거꾸로 놓은 달 자리에 시지를 얹어
+순행해 묘가 닿는 지지를 고르고, 연간의 오호둔으로 천간을 붙입니다(갑년 진월 술시 → 정묘). 한글 천간·지지가 아니면
+`InvalidInputError`, 문자열이 아니면 `TypeError`.
 
 ---
 
@@ -540,7 +643,7 @@ is_valid_solar_date(year: object, month: object, day: object) -> bool
 get_solar_term(year: int, index: int) -> SolarTerm
 ```
 
-`year` 년의 `index` 번 절기(0 = 소한 … 23 = 동지). `year` 는 1~9999, `index` 는 0~23. 1800~2300년은
+`year` 년의 `index` 번 절기(0 = 소한 … 23 = 동지). `year` 는 1~9999, `index` 는 0~23. 1799~2301년은
 미리 계산한 표를 읽고, 그 밖은 그 자리에서 계산합니다([정확도](accuracy.md#절입-시각)).
 
 ### `get_solar_terms_of_year`
@@ -597,6 +700,14 @@ equation_of_time_minutes(moment: datetime) -> float
 | `yongsin` | [`Yongsin`](#yongsin) | 용신 후보(억부용신·조후용신, 기본 관법) |
 | `luck_pillars` | [`LuckPillarInfo`](#luckpillarinfo) `\| None` | 대운. `gender` 를 줬을 때만 있습니다 |
 
+| 속성 | 반환 | 설명 |
+| --- | --- | --- |
+| `taiwon` | [`Pillar`](#pillar) | 태원(월간 다음 천간, 월지에서 세 칸 뒤 지지) |
+| `myeonggung` | [`Pillar`](#pillar) | 명궁(월지·시지로 지지, 연간의 오호둔으로 천간) |
+
+태원·명궁은 필드가 아니라 네 기둥에서 계산하는 속성입니다. 생성자 인자가 늘지 않아 위치 인자로 만든 결과도 앞선
+버전과 같은 필드에 들어갑니다. JSON 에는 필드 뒤에 실립니다([`to_json_dict`](#to_json_dict)).
+
 ### `FourPillars`
 
 네 기둥. `str()` 은 `"정묘연주, 계묘월주, 병진일주, 임진시주"` 형식입니다.
@@ -641,6 +752,8 @@ equation_of_time_minutes(moment: datetime) -> float
 | 속성 | 반환 | 설명 |
 | --- | --- | --- |
 | `strength` | `None` | 일간의 강약 — 늘 `None`(판정 보류). 필드가 아니어서 `dataclasses.replace` 등으로 값을 넣을 수 없습니다 |
+| `taiwon` | [`Pillar`](#pillar) | 태원 — 월주만으로 정하므로 네 기둥과 같습니다 |
+| `myeonggung` | `None` | 명궁 — 시지가 있어야 정해지므로 늘 `None`(판정 보류) |
 
 ### `ThreePillars`
 
@@ -835,7 +948,7 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 | 필드 · 프로퍼티 | 타입 | 설명 |
 | --- | --- | --- |
 | `name` | `SpiritName` | 신살 이름(`"괴강"`·`"천을귀인"`·`"양인"`·`"월덕"`·`"문창"`) |
-| `positions` | `tuple[str, ...]` | 신살이 놓인 기둥 이름(`"year"`·`"month"`·`"day"`·`"hour"`)을 연→시 순서로. 비어 있지 않습니다 |
+| `positions` | `tuple[str, ...]` | 신살이 놓인 기둥 이름(`"year"`·`"month"`·`"day"`·`"hour"`)을 연→시 순서로, 이어서 `find_spirits` 의 `extra` 키를 넣은 순서로. 비어 있지 않습니다 |
 | `hanja` | `str` | 이름의 한자(`"魁罡"`·`"天乙貴人"`·`"羊刃"`·`"月德"`·`"文昌"`) |
 
 ### `Nayin`
@@ -1219,7 +1332,7 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 
 ### 타입 별칭
 
-타입 힌트에 쓰는 `Literal` 별칭입니다.
+타입 힌트에 쓰는 별칭입니다. 선택지는 `Literal` 별칭입니다.
 
 | 별칭 | 값 |
 | --- | --- |
@@ -1244,6 +1357,12 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 | `RelationKind` | `"천간합"` · `"천간충"` · `"육합"` · `"삼합"` · `"반합"` · `"방합"` · `"충"` · `"형"` · `"파"` · `"해"` |
 | `HalfCombinationRule` | `"cardinal"` · `"any"` · `"off"` |
 | `PunishmentRule` | `"pair"` · `"triple"` |
+
+`Literal` 이 아닌 별칭은 하나입니다.
+
+| 별칭 | 뜻 |
+| --- | --- |
+| `JsonValue` | `dict[str, JsonValue] \| list[JsonValue] \| str \| int \| float \| bool \| None` — [`to_json_dict`](#to_json_dict) 가 돌려주는 중첩 값. 런타임 객체라 `JsonValue \| bytes` 처럼 다른 타입과 합칠 수 있습니다 |
 
 ---
 

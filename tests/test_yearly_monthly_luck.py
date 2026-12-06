@@ -90,7 +90,7 @@ def test_monthly_pillars_follow_the_five_tigers_rule(year: int, months: str) -> 
     assert ([m.month for m in luck], [m.korean for m in luck]) == (list(range(1, 13)), months.split())
 
 
-@pytest.mark.parametrize("year", [1800, 2026, 2299])
+@pytest.mark.parametrize("year", [1800, 2026, 2300])
 def test_each_month_opens_at_its_jeol(year: int) -> None:
     # given
     expected = [get_solar_term(year, 2 * m) for m in range(1, 12)] + [get_solar_term(year + 1, 0)]
@@ -102,7 +102,7 @@ def test_each_month_opens_at_its_jeol(year: int) -> None:
     assert ([t.name for t in terms], terms) == (JEOL_NAMES, expected)
 
 
-@pytest.mark.parametrize("year", [1800, 2026, 2299])
+@pytest.mark.parametrize("year", [1800, 2026, 2300])
 def test_yearly_luck_runs_from_lichun_to_the_next_lichun(year: int) -> None:
     # when
     luck = get_yearly_luck(_saju(), year)
@@ -111,7 +111,7 @@ def test_yearly_luck_runs_from_lichun_to_the_next_lichun(year: int) -> None:
     assert (luck.start, luck.end) == (get_solar_term(year, 2).date, get_solar_term(year + 1, 2).date)
 
 
-@pytest.mark.parametrize("year", [1800, 2026, 2299])
+@pytest.mark.parametrize("year", [1800, 2026, 2300])
 def test_each_month_ends_when_the_next_one_starts(year: int) -> None:
     # given
     saju = _saju()

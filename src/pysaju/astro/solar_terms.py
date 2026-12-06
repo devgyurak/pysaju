@@ -4,7 +4,7 @@
 ``285° + 15°·i`` 가 되는 순간입니다. 짝수 번호가 사주의 달을 여는 절(節)이고 그중 입춘(2)이
 사주의 해를 엽니다.
 
-1800~2300년은 미리 계산해 둔 표(:mod:`pysaju.astro._terms_table`)를 읽고, 그 밖의 해(1~9999년)는
+1799~2301년은 미리 계산해 둔 표(:mod:`pysaju.astro._terms_table`)를 읽고, 그 밖의 해(1~9999년)는
 같은 천문 계산을 그 자리에서 합니다. 어느 쪽이든 결과는 가장 가까운 분(UTC)입니다.
 """
 
@@ -33,6 +33,10 @@ SOLAR_TERM_NAMES_HANJA: Final = (
 #: 정밀 표가 있는 범위
 TABLE_FIRST_YEAR: Final = _terms_table.FIRST_YEAR
 TABLE_LAST_YEAR: Final = _terms_table.LAST_YEAR
+#: 사주 입력으로 받는 양력 연도. 표의 양 끝 한 해씩은 여유입니다 — 범위 끝 출생의 대운이 쓰는 앞뒤 절입(1799년 대설,
+#: 2301년 소한)과 출생지 시간대 때문에 표 끝 밖에 놓이는 순간도 즉석 계산이 아니라 표에서 읽습니다.
+SAJU_FIRST_YEAR: Final = TABLE_FIRST_YEAR + 1
+SAJU_LAST_YEAR: Final = TABLE_LAST_YEAR - 1
 #: 절기를 구할 수 있는 범위(``datetime`` 이 표현하는 해)
 MIN_YEAR: Final = 1
 MAX_YEAR: Final = 9999
@@ -40,9 +44,9 @@ LICHUN: Final = 2
 
 _EPOCH: Final = datetime(1970, 1, 1, tzinfo=UTC)
 _TABLE_MINUTES: Final = tuple(accumulate(_terms_table.DELTAS, initial=_terms_table.FIRST_MINUTE))
-#: 표에서 바로 찾는 순간의 범위 — 1800년 소한부터 2300년 동지 전까지. 표는 해와 번호 순서가 곧 시간 순서라
+#: 표에서 바로 찾는 순간의 범위 — 1799년 소한부터 2301년 동지 전까지. 표는 해와 번호 순서가 곧 시간 순서라
 #: 위치 ``p`` 의 절기가 ``(첫 해 + p // 24)`` 년 ``p % 24`` 번이고, 그래서 이분 탐색 한 번으로 찾습니다.
-#: 2300년 동지부터는 다음 절기(2301년 소한)가 표에 없어 순간이 그것을 지났는지 알 수 없으므로 뺍니다.
+#: 2301년 동지부터는 다음 절기(2302년 소한)가 표에 없어 순간이 그것을 지났는지 알 수 없으므로 뺍니다.
 _TABLE_START_SECONDS: Final = _TABLE_MINUTES[0] * 60
 _TABLE_END_SECONDS: Final = _TABLE_MINUTES[-1] * 60
 
@@ -70,7 +74,7 @@ def term_seconds(year: int, index: int) -> int:
 def get_solar_term(year: int, index: int) -> SolarTerm:
     """``year`` 년의 ``index`` 번 절기(0 소한 … 23 동지).
 
-    ``date`` 는 UTC 기준의 절입 순간입니다. 1800~2300년은 미리 계산한 표, 그 밖(1~9999년)은 즉석
+    ``date`` 는 UTC 기준의 절입 순간입니다. 1799~2301년은 미리 계산한 표, 그 밖(1~9999년)은 즉석
     계산입니다. 먼 과거·미래일수록 지구 자전 감속(ΔT)의 불확실성 때문에 실제와 차이가 커집니다.
     """
     y = require_int_between(year, MIN_YEAR, MAX_YEAR, "year")

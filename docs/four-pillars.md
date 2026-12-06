@@ -9,6 +9,7 @@
 - [기둥이 바뀌는 때](#기둥이-바뀌는-때)
 - [음력 생일](#음력-생일)
 - [밤 11시 생](#밤-11시-생)
+- [해외에서 태어났을 때](#해외에서-태어났을-때)
 - [생시를 모를 때](#생시를-모를-때)
 - [십신과 공망](#십신과-공망)
 - [지장간](#지장간)
@@ -17,6 +18,7 @@
 - [12신살](#12신살)
 - [신살](#신살)
 - [납음오행](#납음오행)
+- [태원과 명궁](#태원과-명궁)
 - [오행 분포와 강약](#오행-분포와-강약)
 - [격국](#격국)
 - [용신](#용신)
@@ -29,7 +31,8 @@
 ## 기본 사용
 
 연·월·일·시·분을 차례로 넘깁니다. 시각은 **한국에서 기록된 시각**(시계에 적힌 그대로)입니다. 생시를 모르면 시·분을
-빼고 날짜만 넘깁니다([생시를 모를 때](#생시를-모를-때)).
+빼고 날짜만 넘깁니다([생시를 모를 때](#생시를-모를-때)). 한국 밖에서 태어났다면
+[해외에서 태어났을 때](#해외에서-태어났을-때)를 보세요.
 
 ```python
 from pysaju import calculate_four_pillars
@@ -73,6 +76,35 @@ saju.to_hanja_dict()["day"]  # {'korean': '병진', 'hanja': '丙辰'}
 ```
 
 결과는 전부 바꿀 수 없는(frozen) 데이터클래스입니다. 필드에 값을 다시 넣으면 예외가 납니다.
+
+### JSON 으로 내보내기
+
+웹 API 응답이나 DB 에 넣을 때는 `to_json_dict` 로 결과 전체를 `dict`·`list`·문자열·숫자·`None` 으로 풀거나,
+`to_json` 으로 바로 JSON 문자열을 받습니다. 기둥에는 한글·한자 표기가 함께 실리고, 튜플은 배열, 교운 순간 같은
+`datetime` 은 UTC 오프셋이 붙은 ISO 8601 문자열이 됩니다.
+
+```python
+from pysaju import to_json, to_json_dict
+
+data = to_json_dict(saju)
+data["day"]  # {'heavenly_stem': '병', 'earthly_branch': '진', 'korean': '병진', 'hanja': '丙辰'}
+data["relations"][0]  # {'kind': '천간합', 'members': [['year', '정'], ['hour', '임']], 'result': '목'}
+to_json(saju.day)  # '{"heavenly_stem": "병", "earthly_branch": "진", "korean": "병진", "hanja": "丙辰"}'
+```
+
+생시를 모를 때의 결과도 **최상위 키**(`year` … `luck_pillars`)와 `yongsin` 의 키는 네 기둥 결과와 같은 순서로
+냅니다. 판정을 보류한 자리(`hour`·`strength`·`yongsin.balance`·`myeonggung`)는 `null` 입니다. 같은 것은 거기까지이고, 안에 든
+차트와 대운은 세 기둥 쪽 모양 그대로입니다 — 차트는 `year`·`month`·`day` 세 자리, 대운은 시작 나이 없이 방향과 간지
+순서만 있습니다.
+
+```python
+unknown_data = to_json_dict(calculate_four_pillars(1987, 3, 8, gender="male"))
+unknown_data["hour"], unknown_data["strength"]  # (None, None)
+list(unknown_data["ten_gods"])  # ['year', 'month', 'day']
+list(unknown_data["luck_pillars"])  # ['forward', 'pillars']
+```
+
+JSON 에서 모델을 다시 만드는 기능은 없습니다. 규칙 전부는 [API 레퍼런스](reference.md#to_json_dict)에 있습니다.
 
 ## 기둥이 바뀌는 때
 
@@ -139,6 +171,79 @@ for boundary in ("midnight", "jasi", "splitJasi"):
 # jasi 기미 갑자
 # splitJasi 무오 갑자
 ```
+
+## 해외에서 태어났을 때
+
+`calculate_four_pillars` 는 시각을 한국 시계로 읽습니다. 다른 나라의 시계로 기록된 출생은
+`calculate_four_pillars_from_datetime` 에 **시간대가 붙은 `datetime`** 을 넘깁니다. `zoneinfo` 의 IANA 시간대를 붙이면
+그때 그곳의 서머타임까지 반영됩니다.
+
+```python
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from pysaju import calculate_four_pillars_from_datetime
+
+new_york = ZoneInfo("America/New_York")
+calculate_four_pillars_from_datetime(datetime(2000, 1, 1, 10, 0, tzinfo=new_york))
+# 기묘연주, 병자월주, 무오일주, 정사시주   ← 뉴욕 날짜 1월 1일, 사시
+
+calculate_four_pillars(2000, 1, 2, 0, 0)
+# 기묘연주, 병자월주, 기미일주, 갑자시주   ← 같은 순간을 한국 시계로 기록하면 1월 2일 자시
+```
+
+한국 기록과 같은 원칙을 따릅니다.
+
+| 무엇 | 어떻게 정하나 |
+| --- | --- |
+| 연주·월주 | `datetime` 이 가리키는 실제 순간을 절입과 비교합니다. 출생지가 어디든 같은 순간이면 같은 연주·월주입니다 |
+| 일주·시주 | 출생지 벽시계에서 서머타임(`dst()`)만 걷어 낸 표준시로 정합니다. 뉴욕의 여름 13:30 은 표준시 12:30 이라 오시입니다(아래 첫 줄) |
+| 진태양시 | `longitude=` 에 출생지 경도(서경은 음수)를 주면 그 해시계로 일주·시주를 정합니다(경도 1° 마다 4분, 균시차 포함 — 빼려면 `equation_of_time=False`). 워싱턴 D.C. 의 11:10 은 해시계로 10:59 무렵이라 사시입니다(아래 마지막 줄). **기본 경도는 없습니다** — 경도를 주지 않으면 진태양시를 쓰지 않으므로, 한국 경도 127.5° 가 모르는 사이 끼어들지 않습니다. 한국 경도를 원하면 `longitude=127.5` 처럼 직접 주세요 |
+| `day_boundary`·`gender` | `calculate_four_pillars` 와 같습니다 |
+
+```python
+from datetime import timedelta, timezone
+
+calculate_four_pillars_from_datetime(
+    datetime(2021, 7, 1, 13, 30, tzinfo=new_york)
+).hour  # Pillar(heavenly_stem='임', earthly_branch='오')
+calculate_four_pillars_from_datetime(
+    datetime(2021, 7, 1, 13, 30, tzinfo=timezone(timedelta(hours=-4)))
+).hour  # Pillar(heavenly_stem='계', earthly_branch='미')
+
+birth = datetime(2000, 1, 1, 11, 10, tzinfo=new_york)  # 워싱턴 D.C.(서경 77°, 시간대는 뉴욕과 같음)
+calculate_four_pillars_from_datetime(birth).hour  # Pillar(heavenly_stem='무', earthly_branch='오')
+calculate_four_pillars_from_datetime(birth, longitude=-77.0).hour  # Pillar(heavenly_stem='정', earthly_branch='사')
+```
+
+`datetime.timezone` 같은 고정 오프셋은 서머타임 여부를 알려 주지 않아(`dst()` 가 `None`) 벽시계를 그대로 씁니다. 서머타임
+시기의 기록이라면 IANA 시간대를 붙이세요. `Asia/Seoul` 을 붙이면 같은 연·월·일·시·분을 `calculate_four_pillars` 에 넣은
+결과와 같습니다(서머타임이 끝나며 두 번 나온 시각은 `fold=0` 일 때. `fold=1` 은 뒤 순간을 가리키는 이 함수만의 입력입니다).
+
+**서머타임을 무엇으로 아나** — 걷어 낼 한 시간은 `tzinfo` 의 `dst()` 가 정합니다. 대부분의 지역은 시간대 자료가 같은
+값을 주지만, 아일랜드처럼 여름 시각을 법정 표준시로 두는 곳은 자료의 빌드(운영체제의 자료와 `tzdata` 패키지)에 따라
+여름을 "서머타임 1시간" 으로도, "표준시" 로도 적어 시주가 갈릴 수 있습니다. 어느 환경에서나 같은 결과가 필요하면,
+표준으로 볼 오프셋을 정해 **같은 순간을** `astimezone` 으로 그 고정 오프셋에 옮겨 넘기세요. 고정 오프셋은 벽시계를 그대로
+씁니다.
+
+```python
+dublin = ZoneInfo("Europe/Dublin")
+birth = datetime(2021, 7, 20, 13, 30, tzinfo=dublin)  # 13:30 IST(UTC+1)
+calculate_four_pillars_from_datetime(birth.astimezone(timezone.utc)).hour.earthly_branch  # '오'   ← 12:30 GMT 로 고정
+```
+
+`replace(tzinfo=…)` 는 쓰지 마세요. 벽시계 숫자(13:30)는 그대로 두고 시간대만 바꾸므로 출생 순간 자체가 한 시간
+옮겨집니다. `astimezone` 은 순간을 지키고 벽시계 숫자를 바꿉니다.
+
+시계가 앞으로 뛰어 그 지역에 없던 시각(서머타임이 시작하는 밤, 날짜변경선을 옮긴 사모아의 2011-12-30)이 들어오면,
+파이썬이 그 벽시계에 붙이는 순간을 쓰고 날짜·시진은 그 순간의 실제 벽시계로 정합니다. 그래서 같은 출생지 시간대에서,
+건너뛴 벽시계 입력과 이를 UTC 왕복으로 정규화한 입력(`birth.astimezone(timezone.utc).astimezone(birth.tzinfo)`)은 같은
+사주입니다. 서로 다른 출생지 시간대로 표시하면 같은 순간이라도 일주·시주는 달라질 수 있습니다.
+
+- 연도는 출생지 벽시계의 날짜로 1800~2300년입니다. 초 아래는 버립니다.
+- 시간대가 없는(naive) `datetime` 은 `TypeError` 입니다.
+- 생시를 모르는 해외 출생은 받지 않습니다. 날짜만으로 기둥을 정하는 [생시를 모를 때](#생시를-모를-때)는 한국 기록만
+  다룹니다.
 
 ## 생시를 모를 때
 
@@ -867,7 +972,33 @@ saju.spirits  # ()
   양인인 날(「日刃有戊午、丙午、壬子」)을 따로 이름 붙여 다룹니다. 월덕도 월간을 빼는 대목을 찾지 못해 넷 다 봅니다.
 - **천을귀인은 낮·밤 귀인을 나누지 않습니다.** 두 지지 어느 쪽이 있어도 성립이고, 둘 다 있으면 둘 다 자리입니다.
 - **기준은 일간·월지입니다.** 고전은 「甲戊庚人」 처럼 태어난 해의 천간으로 적는 대목이 많지만, 일간 기준은 「연해자평」
-  의 일귀·일인과 현대 통용을 따른 것입니다. 연간 기준과 대운·세운을 함께 보는 인자는 아직 없습니다.
+  의 일귀·일인과 현대 통용을 따른 것입니다. 연간 기준으로 보는 인자는 없습니다. 대운·세운 같은 운의 기둥은
+  [아래](#운의-기둥과-함께-보기)처럼 `extra` 로 더합니다.
+
+### 운의 기둥과 함께 보기
+
+`find_spirits` 에 사주와 `extra` 를 넘기면 대운·세운·월운·일운의 기둥에 놓인 신살도 함께 봅니다. `extra` 는
+[`find_relations`](#대운세운과-함께-보기) 와 같은 모양입니다 — 키는 마음대로 정하는 위치 이름(빈 문자열과 `"year"`·`"month"`·
+`"day"`·`"hour"` 는 안 됨), 값은 `Pillar` 입니다.
+
+```python
+from pysaju import find_spirits
+
+find_spirits(male, extra={"luck": year.luck_pillar.pillar, "year_luck": year.pillar})
+# (Spirit(name='천을귀인', positions=('luck',)), Spirit(name='양인', positions=('year_luck',)))
+```
+
+원국만으로는 신살이 없던 사주에서, 일간 병의 귀인 해가 대운 기해에, 병의 양인 오가 세운 병오에 놓였습니다.
+
+- **기준은 늘 원국입니다.** 일주(괴강)·일간(천을귀인·양인·문창)·월지(월덕)는 원국에서 정하고, 운의 기둥은 신살이 놓이는
+  자리로만 더해집니다. 운의 지지가 월지를 대신하거나 운의 천간이 일간을 대신하지 않습니다.
+- **괴강은 일주가 괴강일 때만입니다.** 대운이 경진이어도 일주가 괴강이 아니면 괴강이 없습니다. 원국 일주가 괴강일 때,
+  이 라이브러리는 운에서 만난 괴강 간지도 겹침 자리로 `positions` 에 기록합니다. 「삼명통회」 권6 은 괴강 네 날을 들고
+  괴강이 겹치는 것과 세운·대운에서 만나는 것을 논하지만, 운의 간지를 원국의 다른 기둥과 똑같이 한 자리로 적으라고까지
+  밝히지는 않습니다 — 자리로 적는 방식은 이 라이브러리의 정책입니다.
+- `positions` 는 원국 기둥(연→시) 다음에 `extra` 를 넣은 순서로 놓입니다. 생시를 모르는 세 기둥에도 `extra` 를 줄 수
+  있습니다.
+- 운끼리의 관계는 없습니다 — 합충과 달리 신살은 원국의 기준 하나에서 자리를 찾으므로 `extra` 끼리 따로 보는 것이 없습니다.
 
 ### 쓰는 표
 
@@ -1046,6 +1177,54 @@ get_nayin("을", "축") == get_nayin("갑", "자")  # True
   과 지지(자축오미 0·인묘신유 1·진사술해 2)의 수를 더해 5 를 넘으면 5 를 빼고, 1 금·2 수·3 화·4 토·5 목 으로 읽습니다. 60갑자 전부가
   이름표의 오행과 같습니다. 이 암산법은 읽은 문헌에서 찾은 것이 아니라 널리 가르치는 통용 방법이라 검산에만 씁니다.
 - 납음을 십이율·오음에 맞추는 이론(「율려」)과 이름이 오행의 어느 모양을 그리는지의 풀이는 다루지 않습니다.
+
+## 태원과 명궁
+
+네 기둥에서 산술로 얻는 보조 기둥 둘입니다. 사주를 계산하면 `taiwon`(태원 胎元)과 `myeonggung`(명궁 命宮)에 함께
+나오고, 따로 구할 때는 `get_taiwon`·`get_myeonggung` 을 씁니다. pysaju 는 간지만 내고 해석은 다루지 않습니다.
+
+```python
+from pysaju import get_myeonggung, get_taiwon
+
+saju.taiwon  # Pillar(heavenly_stem='갑', earthly_branch='오')
+saju.myeonggung  # Pillar(heavenly_stem='경', earthly_branch='술')
+get_taiwon("갑", "인")  # Pillar(heavenly_stem='을', earthly_branch='사')
+get_myeonggung("갑", "진", "술")  # Pillar(heavenly_stem='정', earthly_branch='묘')
+```
+
+| | 정하는 법 | 예 |
+| --- | --- | --- |
+| 태원 | 월간의 다음 천간, 월지에서 세 칸 뒤 지지 | 계묘월 → 갑오, 갑인월 → 을사 |
+| 명궁 지지 | 정월(인월)을 자에 두고 이월 해·삼월 술 … 십이월 축으로 **거꾸로** 달 자리를 놓은 뒤, 난 시진을 난 달 자리에 얹어 **순행**해 묘가 닿는 자리 | 삼월(진월) 술시 → 술 자리에 술시, 해에 해시 … 묘에 묘시 → 묘 |
+| 명궁 천간 | 그 지지에 연간의 오호둔(갑·기년 인 = 병, 을·경년 무, 병·신년 경, 정·임년 임, 무·계년 갑)으로 천간을 붙임 | 갑년 묘 → 정묘 |
+
+- 명궁의 달은 사주의 달(절입으로 바뀌는 월지)이고, 시진은 사주의 시지입니다. 그래서 진태양시 보정으로 출생 시각이 시진
+  경계를 넘어 시지가 바뀌면 명궁도 따라 바뀝니다. `day_boundary` 는 23시대의 일주와 시간(時干)만 바꾸고 시지(자)는
+  그대로라 명궁에 영향이 없습니다.
+- 생시를 모르면 태원은 그대로 나오고, 명궁은 시지가 없어 `None`(판정 보류)입니다.
+- 월주가 60갑자에 없는 짝(갑축 등)이면 `get_taiwon` 은 `InvalidInputError` 입니다.
+
+### 태원과 명궁의 근거 문헌
+
+[위키문헌 「三命通會 (四庫全書本)/卷02」](https://zh.wikisource.org/w/index.php?title=%E4%B8%89%E5%91%BD%E9%80%9A%E6%9C%83_(%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC)/%E5%8D%B702&oldid=761691)(판 761691)의 「論胎元」·「論坐命宫」 을 원문으로 읽었습니다.
+
+- **태원** — 「今人多以法取胎元未審精當 且戊子生甲寅月往往便以一巳為胎 葢言乙巳是生月前十日」. 무자년 갑인월 출생을
+  을사로 잡는 것이 **당시 사람들이 흔히 쓰던 법**이라고 적은 대목이고, 월간 +1·월지 +3 은 이 예(갑인 → 을사)와 맞습니다.
+  「一巳」 는 바로 뒤의 「乙巳」 로 보아 「乙」 의 오기로 읽었고, 「前十日」 은 갑인에서 을사까지가 열 달(을사부터 세어)이라
+  「十月」 의 뜻으로 읽었습니다(해석). 같은 대목은 이 법이 정밀하지 않다며 **생일 앞 삼백 일**(「以當生前三百日為十月之氣
+  乃是受胎之正」 — 그날의 일진은 생일과 같고 그날이 든 달을 태월로 봄)을 바른 법으로 듭니다. 다만 절 끝에서는 임신 기간이 사람마다
+  다른 사례를 든 뒤 「受胎定在三百日又豈可據乎」(수태가 꼭 삼백 일이라는 것도 어찌 믿겠는가)라고 되물어, 삼백 일 법도
+  확정하지 않습니다. pysaju 는 널리 쓰는 앞의 법을 따르고, 삼백 일 법은 다루지 않습니다.
+- **명궁** — 「先将所生之月從子上起正月亥上二月戌三酉四申五未六午七巳八辰九夘十寅十一丑十二逆行十二位次 将所生之時加於所生之月
+  順行十二位逢卯即安命宫」 과 예 「假令甲子年三月生人得戌時生 却将正月加子二月在亥三月在戌為止 又将戌時加在戌上亥上亥子上子 …
+  卯上卯逄卯便是即命坐卯宫是也 仍隨甲子年起亦如起月之法甲巳之年丙作首乃丁夘宫也」. 위 표의 절차와 예(갑자년 삼월 술시 →
+  정묘)가 이 대목 그대로입니다. 천간의 「起月之法」 은 같은 권의 「論遁月時」(「甲巳之年丙作首 乙庚之嵗戊為頭 …」)입니다.
+- **달을 무엇으로 세나** — 論坐命宫 은 「看是何月生人」 이라고만 하고 절(節)과 중기(中氣)를 가르지 않습니다. 사주의 달이 절로
+  바뀌는 책이므로 사주의 월지로 읽었습니다(해석). 같은 책 권6 의 월장(月將)은 「每月中氣後太陽過宫」 처럼 태양이 든 궁을 중기로
+  바꾸는데, 그 방식으로 명궁의 달 자리를 중기에서 바꾸는 계산은 다루지 않습니다 — 절과 중기 사이(각 달의 앞 보름 남짓)에 난
+  사람은 두 방식의 명궁이 한 칸 다릅니다.
+- 이 대조는 사고전서본 한 판의 전자 텍스트이고, 영인본이나 다른 판본은 읽지 않았습니다. 독립 구현 `lunar_python` 의 태원·명궁과는
+  표본 2,875개 원국에서 하나도 다르지 않습니다([정확도](accuracy.md#다른-구현과-맞대어-보기)) — 그쪽도 명궁의 달을 절로 셉니다.
 
 ## 오행 분포와 강약
 
@@ -1450,9 +1629,9 @@ months[-1].year, months[-1].end == year.end  # (2026, True)
   - 첫 대운이 들기 전 — 위 예의 1987년 세운, 1987년 월운 중 인월부터 술월(한로에 시작)까지
   - 마지막 대운이 끝난 뒤(마지막 교운 + 10년). 기본은 대운 열 개라 출생 후 100년 남짓까지입니다.
 
-받는 연도는 **1800~2299년**입니다. 사주를 받는 범위(1800~2300년)보다 한 해 짧은 것은, 2300년 세운의 끝(2301년
-입춘)과 축월(2301년 소한)이 미리 계산해 둔 절기 표 밖이라 즉석 계산이 되고, 즉석 계산은 플랫폼에 따라 마지막
-비트가 다를 수 있기 때문입니다([정확도](accuracy.md)). 범위 밖은 `InvalidInputError`, 정수가 아니면(`bool`·`float`
+받는 연도는 사주와 같은 **1800~2300년**입니다. 2300년 세운의 끝(2301년 입춘)과 마지막 축월의 시작(2301년 소한)도 미리 계산해 둔
+절기 표(1799~2301년)에 들어 있어, 플랫폼에 따라 마지막 비트가 다를 수 있는 즉석 계산을 쓰지 않습니다
+([정확도](accuracy.md)). 범위 밖은 `InvalidInputError`, 정수가 아니면(`bool`·`float`
 포함) `TypeError`, 사주 자리에 `SajuResult`·`ThreePillarsResult` 가 아닌 값이 오면 `TypeError` 입니다.
 
 ## 일진과 일운
@@ -1578,6 +1757,7 @@ EARTHLY_BRANCHES[(solar_to_lunar(1987, 2, 1).year - 4) % 12]  # '묘'  ← 설�
 | 양력 날짜 | 1800~2300년 |
 | 음력 날짜(`lunar=True`) | 1800~2100년 |
 | 시 · 분 | 0~23 · 0~59, 또는 둘 다 생략(생시를 모름) |
+| 시간대가 붙은 `datetime`([해외에서 태어났을 때](#해외에서-태어났을-때)) | 출생지 벽시계의 날짜로 1800~2300년 |
 
 잘못된 입력은 조용히 넘어가지 않고 예외로 알립니다.
 
@@ -1585,6 +1765,8 @@ EARTHLY_BRANCHES[(solar_to_lunar(1987, 2, 1).year - 4) % 12]  # '묘'  ← 설�
 | --- | --- |
 | 범위 밖, 달력에 없는 날(2023-02-29), 없는 윤달, 모르는 `day_boundary`·`gender` 문자열(`"zi"`·`"m"`) | `pysaju.InvalidInputError` |
 | 시·분 가운데 하나만 줌, 생시 없이 `true_solar_time`·`day_boundary="jasi"`·`"splitJasi"`, 생시 없이 넘긴 날짜 안에서 기둥이 갈림([생시를 모를 때](#생시를-모를-때)) | `pysaju.InvalidInputError` |
+| `calculate_four_pillars_from_datetime` 에 범위 밖 `longitude`, 또는 `longitude` 없이 `equation_of_time=False` | `pysaju.InvalidInputError` |
+| `calculate_four_pillars_from_datetime` 에 시간대가 없는(naive) `datetime` 이나 `datetime` 이 아닌 값, 수가 아닌 `longitude`, `bool` 이 아닌 `equation_of_time` | `TypeError` |
 | 정수 자리에 `float`(`2024.0` 포함)·`bool`·문자열, 천간·지지·`day_boundary`·`gender` 같은 문자열 자리에 문자열이 아닌 값(`None`·정수; `gender=None` 은 생략이라 예외) | `TypeError` |
 | `true_solar_time` 에 `TrueSolarTime` 이 아닌 값 | `TypeError` |
 

@@ -80,25 +80,34 @@ def _pillar(ganzhi: str) -> Pillar:
     return Pillar(HEAVENLY_STEMS[HEAVENLY_STEMS.index(ganzhi[0])], EARTHLY_BRANCHES[EARTHLY_BRANCHES.index(ganzhi[1])])
 
 
-def _where(four: FourPillars, hit: Callable[[Pillar], bool]) -> tuple[str, ...]:
-    return tuple(name for name, p in zip(POSITIONS, four.pillars, strict=True) if hit(p))
+def _where(slots: list[tuple[str, Pillar]], hit: Callable[[Pillar], bool]) -> tuple[str, ...]:
+    return tuple(name for name, p in slots if hit(p))
 
 
 def _expected(
-    four: FourPillars, *, horse_tiger: bool, yin_blade: bool, xin_rat: bool
+    four: FourPillars,
+    *,
+    horse_tiger: bool,
+    yin_blade: bool,
+    xin_rat: bool,
+    extra: tuple[tuple[str, Pillar], ...] = (),
 ) -> tuple[tuple[str, tuple[str, ...]], ...]:
-    """문헌의 표로 신살을 다시 따집니다 — 기준과 보는 곳은 docs/four-pillars.md 의 "보는 곳" 표."""
+    """문헌의 표로 신살을 다시 따집니다 — 기준과 보는 곳은 docs/four-pillars.md 의 "보는 곳" 표.
+
+    ``extra`` 의 운 기둥은 원국 네 기둥 뒤에 "보는 곳" 으로만 더합니다. 기준(일주·일간·월지)은 원국에서 옵니다.
+    """
+    slots = [*zip(POSITIONS, four.pillars, strict=True), *extra]
     stem = four.day.heavenly_stem
     noble = LITERATURE_NOBLE_GENG_HORSE_TIGER if horse_tiger and stem == "경" else LITERATURE_NOBLE[stem]
     blades = {**LITERATURE_YANG_BLADE, **(LITERATURE_YIN_BLADE if yin_blade else {})}
     virtue = LITERATURE_MONTH_VIRTUE[four.month.earthly_branch]
     literary = COMMON_XIN_LITERARY if xin_rat and stem == "신" else LITERATURE_LITERARY[stem]
     found = {
-        "괴강": _where(four, lambda p: str(p) in LITERATURE_KUIGANG) if str(four.day) in LITERATURE_KUIGANG else (),
-        "천을귀인": _where(four, lambda p: p.earthly_branch in noble),
-        "양인": _where(four, lambda p: p.earthly_branch == blades[stem]) if stem in blades else (),
-        "월덕": _where(four, lambda p: p.heavenly_stem == virtue),
-        "문창": _where(four, lambda p: p.earthly_branch == literary),
+        "괴강": _where(slots, lambda p: str(p) in LITERATURE_KUIGANG) if str(four.day) in LITERATURE_KUIGANG else (),
+        "천을귀인": _where(slots, lambda p: p.earthly_branch in noble),
+        "양인": _where(slots, lambda p: p.earthly_branch == blades[stem]) if stem in blades else (),
+        "월덕": _where(slots, lambda p: p.heavenly_stem == virtue),
+        "문창": _where(slots, lambda p: p.earthly_branch == literary),
     }
     return tuple((name, where) for name, where in found.items() if where)
 
@@ -129,6 +138,22 @@ def _sweep(*, horse_tiger: bool, yin_blade: bool, xin_rat: bool) -> list[tuple[s
     ]
 
 
+def _luck_sweep() -> list[tuple[str, str, str, object, object]]:
+    """일주 60 × 월주 12(갑자~을해, 열두 월지) × 대운 60 의 원국에 세운(일주·대운 번호의 합)을 더해 문헌 표와 다른
+    결과를 모읍니다. 연주·시주는 갑자로 둡니다 — 운 기둥이 놓이는 자리만 보는 대조입니다(기본 관법)."""
+    found = []
+    for d, day in enumerate(SIXTY):
+        for month in SIXTY[:12]:
+            for k, luck in enumerate(SIXTY):
+                four = FourPillars(SIXTY[0], month, day, SIXTY[0])
+                extra = (("luck", luck), ("year_luck", SIXTY[(d + k) % 60]))
+                ours = tuple((s.name, s.positions) for s in find_spirits(four, extra=dict(extra)))
+                want = _expected(four, horse_tiger=False, yin_blade=False, xin_rat=False, extra=extra)
+                if ours != want:
+                    found.append((str(four), str(luck), str(extra[1][1]), ours, want))
+    return found
+
+
 # ---------------------------------------------------------------- 문헌 표 전수 대조
 
 
@@ -138,6 +163,14 @@ def _sweep(*, horse_tiger: bool, yin_blade: bool, xin_rat: bool) -> list[tuple[s
 def test_every_chart_matches_the_literature_tables(horse_tiger: bool, yin_blade: bool, xin_rat: bool) -> None:
     # when
     mismatches = _sweep(horse_tiger=horse_tiger, yin_blade=yin_blade, xin_rat=xin_rat)
+
+    # then
+    assert mismatches == []
+
+
+def test_luck_pillars_are_placed_by_the_literature_tables() -> None:
+    # when
+    mismatches = _luck_sweep()
 
     # then
     assert mismatches == []
@@ -439,6 +472,110 @@ def test_spirit_cannot_be_modified(field: str) -> None:
     # when & then
     with pytest.raises(dataclasses.FrozenInstanceError):
         setattr(spirit, field, ())
+
+
+# ---------------------------------------------------------------- 운의 기둥과 함께(손으로 따진 원국)
+
+
+def test_luck_pillars_bring_spirits_the_chart_alone_lacks() -> None:
+    # given
+    # 1987-03-08 07:40 은 정묘·계묘·병진·임진 — 원국만으로는 신살이 없습니다.
+    # 2026년(병오)에 걸린 대운은 기해(남자, 역행).
+    saju = calculate_four_pillars(1987, 3, 8, 7, 40)
+    extra = {"luck": Pillar("기", "해"), "year_luck": Pillar("병", "오")}
+
+    # when
+    spirits = find_spirits(saju, extra=extra)
+
+    # then
+    # 병 일간의 귀인 해·유 가운데 대운 지지 해, 병의 건록 사 앞 한 칸 오가 세운 지지. 월지 묘(해묘미)의 월덕 갑과
+    # 병의 문창 신은 어느 운에도 없습니다
+    assert (saju.spirits, spirits) == ((), (Spirit("천을귀인", ("luck",)), Spirit("양인", ("year_luck",))))
+
+
+def test_luck_positions_follow_the_chart_and_then_the_insertion_order() -> None:
+    # given
+    # 1987-12-09 03:30 은 정묘·임자·임진·임인(괴강 일주). 대운 경술은 괴강 간지, 세운 임오의 천간 임은 자월의 월덕.
+    saju = calculate_four_pillars(1987, 12, 9, 3, 30)
+    extra = {"luck": Pillar("경", "술"), "year_luck": Pillar("임", "오")}
+
+    # when
+    spirits = find_spirits(saju, extra=extra)
+
+    # then
+    assert spirits == (
+        Spirit("괴강", ("day", "luck")),
+        Spirit("천을귀인", ("year",)),
+        Spirit("양인", ("month",)),
+        Spirit("월덕", ("month", "day", "hour", "year_luck")),
+        Spirit("문창", ("hour",)),
+    )
+
+
+def test_kuigang_luck_pillar_does_not_make_kuigang_without_a_kuigang_day() -> None:
+    # given
+    saju = calculate_four_pillars(1987, 3, 8, 7, 40)
+
+    # when
+    spirits = find_spirits(saju, extra={"luck": Pillar("경", "진")})
+
+    # then
+    assert spirits == ()
+
+
+def test_luck_pillar_cannot_move_the_bases_of_the_chart() -> None:
+    # given
+    # 세운 갑자의 지지 자가 월지였다면 월덕은 임이지만, 기준은 원국의 월지 묘(월덕 갑)입니다 — 그래서 갑자의 갑이 월덕.
+    saju = calculate_four_pillars(1987, 3, 8, 7, 40)
+
+    # when
+    spirits = find_spirits(saju, extra={"year_luck": Pillar("갑", "자")})
+
+    # then
+    assert spirits == (Spirit("월덕", ("year_luck",)),)
+
+
+@pytest.mark.parametrize("extra", [None, {}], ids=["none", "empty"])
+def test_no_extra_gives_the_chart_spirits(extra: dict[str, Pillar] | None) -> None:
+    # given
+    saju = calculate_four_pillars(1987, 12, 9, 3, 30)
+
+    # when
+    spirits = find_spirits(saju, extra=extra)
+
+    # then
+    assert spirits == saju.spirits
+
+
+def test_three_pillars_take_luck_pillars_too() -> None:
+    # given
+    unknown = calculate_four_pillars(1987, 3, 8)
+
+    # when
+    spirits = find_spirits(unknown, extra={"luck": Pillar("기", "해")})
+
+    # then
+    assert spirits == (Spirit("천을귀인", ("luck",)),)
+
+
+@pytest.mark.parametrize(
+    ("extra", "error"),
+    [
+        ({"hour": Pillar("갑", "자")}, InvalidInputError),
+        ({"": Pillar("갑", "자")}, InvalidInputError),
+        ({"luck": "갑자"}, TypeError),
+        ({1: Pillar("갑", "자")}, TypeError),
+        ([("luck", Pillar("갑", "자"))], TypeError),
+    ],
+    ids=["reserved-key", "empty-key", "not-a-pillar", "non-str-key", "not-a-mapping"],
+)
+def test_invalid_extra_is_rejected(extra: object, error: type[Exception]) -> None:
+    # given
+    saju = calculate_four_pillars(1987, 12, 9, 3, 30)
+
+    # when & then
+    with pytest.raises(error, match="extra"):
+        _loose(find_spirits)(saju, extra=extra)
 
 
 # ---------------------------------------------------------------- 입력 검증
