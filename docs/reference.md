@@ -9,7 +9,7 @@ pysaju 가 공개하는 이름 전부입니다. 처음이라면 [README](../READ
 이 문서는 `tests/test_docs.py` 가 코드와 대조합니다. 공개 이름·함수 시그니처·모델의 필드가
 어긋나면 테스트가 실패하므로, 코드를 바꿨다면 여기도 함께 고쳐야 합니다.
 
-- [사주](#사주) · [JSON 직렬화](#json-직렬화) · [십신 · 공망 · 대운](#십신--공망--대운) · [세운 · 월운](#세운--월운) · [일진 · 일운](#일진--일운) · [삼재](#삼재) · [지장간](#지장간) · [12운성](#12운성) · [12신살](#12신살) · [신살](#신살) · [납음오행](#납음오행) · [오행 분포 · 강약](#오행-분포--강약) · [격국](#격국) · [용신](#용신) · [합·충·형·파·해](#합충형파해) · [오행 · 음양](#오행--음양)
+- [사주](#사주) · [JSON 직렬화](#json-직렬화) · [십신 · 공망 · 대운](#십신--공망--대운) · [세운 · 월운](#세운--월운) · [일진 · 일운](#일진--일운) · [삼재](#삼재) · [지장간](#지장간) · [12운성](#12운성) · [12신살](#12신살) · [신살](#신살) · [납음오행](#납음오행) · [태원 · 명궁](#태원--명궁) · [오행 분포 · 강약](#오행-분포--강약) · [격국](#격국) · [용신](#용신) · [합·충·형·파·해](#합충형파해) · [오행 · 음양](#오행--음양)
 - [양력 · 음력](#양력--음력) · [24절기 · 태양](#24절기--태양)
 - [모델](#모델) · [옵션과 타입 별칭](#옵션과-타입-별칭) · [상수](#상수) · [예외](#예외)
 
@@ -119,7 +119,7 @@ pysaju 가 공개한 결과 모델 하나(`SajuResult`·`ThreePillarsResult`·`L
 | 모델의 값 | JSON 쪽 값 |
 | --- | --- |
 | 모델(데이터클래스) | 객체. 키는 필드 이름을 선언 순서대로, 그 뒤에 표기 프로퍼티 `korean`·`hanja` 가 있으면 함께(기둥·격국·신살·대운 칸 …). `gains`·`total` 처럼 필드에서 바로 셀 수 있는 프로퍼티는 싣지 않습니다 |
-| `ThreePillarsResult`·`ThreePillars`·`ThreePillarYongsin` | 이 세 모델의 **직접 키**만 네 기둥 쪽 짝(`SajuResult`·`FourPillars`·`Yongsin`)과 같은 순서로. 판정 보류 자리(`hour`·`strength`·`balance`)는 `null`. 안에 든 차트(세 자리)와 대운(`LuckPillarOrder`)은 세 기둥 쪽 모양 그대로입니다 |
+| `ThreePillarsResult`·`ThreePillars`·`ThreePillarYongsin` | 이 세 모델의 **직접 키**만 네 기둥 쪽 짝(`SajuResult`·`FourPillars`·`Yongsin`)과 같은 순서로. 판정 보류 자리(`hour`·`strength`·`balance`·`myeonggung`)는 `null`. 안에 든 차트(세 자리)와 대운(`LuckPillarOrder`)은 세 기둥 쪽 모양 그대로입니다 |
 | `tuple` | 배열 |
 | `datetime` | ISO 8601 문자열, UTC 오프셋 포함(`"2025-03-20T09:01:00+00:00"`). 시간대가 없는(naive) 값은 오프셋을 적을 수 없어 `TypeError` |
 | `str`·`int`·`bool`·`None` | 그대로 |
@@ -424,6 +424,32 @@ get_nayin_chart(pillars: FourPillars) -> NayinChart
 
 ---
 
+## 태원 · 명궁
+
+네 기둥에서 산술로 얻는 보조 기둥입니다. 규칙과 근거는 [사주 계산의 태원과 명궁 절](four-pillars.md#태원과-명궁)에 있고,
+사주 결과의 `taiwon`·`myeonggung` 으로도 받습니다.
+
+### `get_taiwon`
+
+```py
+get_taiwon(stem: str, branch: str) -> Pillar
+```
+
+월주 `stem`·`branch` 의 태원 — 월간의 다음 천간과 월지에서 세 칸 뒤 지지(갑인 → 을사). 한글 천간·지지가 아니거나
+60갑자에 없는 짝이면 `InvalidInputError`, 문자열이 아니면 `TypeError`.
+
+### `get_myeonggung`
+
+```py
+get_myeonggung(year_stem: str, month_branch: str, hour_branch: str) -> Pillar
+```
+
+연간·월지·시지의 명궁(「삼명통회」 論坐命宫). 정월(인월)을 자에 두고 달마다 한 칸씩 거꾸로 놓은 달 자리에 시지를 얹어
+순행해 묘가 닿는 지지를 고르고, 연간의 오호둔으로 천간을 붙입니다(갑년 진월 술시 → 정묘). 한글 천간·지지가 아니면
+`InvalidInputError`, 문자열이 아니면 `TypeError`.
+
+---
+
 ## 오행 분포 · 강약
 
 오행 글자 수, 천간의 통근, 지장간의 투출, 일간의 강약을 돌려줍니다. 기준과 한계는
@@ -665,6 +691,8 @@ equation_of_time_minutes(moment: datetime) -> float
 | `strength` | [`DayMasterStrength`](#daymasterstrength) | 일간의 강약(득령·득지·득세, 기본 관법) |
 | `gyeokguk` | [`Gyeokguk`](#gyeokguk) | 월령으로 정한 격국(투출 우선, 기본 관법) |
 | `yongsin` | [`Yongsin`](#yongsin) | 용신 후보(억부용신·조후용신, 기본 관법) |
+| `taiwon` | [`Pillar`](#pillar) | 태원(월간 다음 천간, 월지에서 세 칸 뒤 지지) |
+| `myeonggung` | [`Pillar`](#pillar) | 명궁(월지·시지로 지지, 연간의 오호둔으로 천간) |
 | `luck_pillars` | [`LuckPillarInfo`](#luckpillarinfo) `\| None` | 대운. `gender` 를 줬을 때만 있습니다 |
 
 ### `FourPillars`
@@ -706,11 +734,13 @@ equation_of_time_minutes(moment: datetime) -> float
 | `element_counts` | [`ElementCounts`](#elementcounts) | 여섯 글자의 오행 분포(합계 6) |
 | `gyeokguk` | [`Gyeokguk`](#gyeokguk) `\| None` | 일간·월지만으로 정해지는 건록격·양인격일 때만 있고, 그 밖은 `None`(투출을 볼 시간이 빠짐) |
 | `yongsin` | [`ThreePillarYongsin`](#threepillaryongsin) | 억부용신은 `None`, 조후용신은 일간·월지로 정한 후보 |
+| `taiwon` | [`Pillar`](#pillar) | 태원(월주만으로 정하므로 네 기둥과 같음) |
 | `luck_pillars` | [`LuckPillarOrder`](#luckpillarorder) `\| None` | 대운의 방향과 간지 순서. `gender` 를 줬을 때만 있습니다 |
 
 | 속성 | 반환 | 설명 |
 | --- | --- | --- |
 | `strength` | `None` | 일간의 강약 — 늘 `None`(판정 보류). 필드가 아니어서 `dataclasses.replace` 등으로 값을 넣을 수 없습니다 |
+| `myeonggung` | `None` | 명궁 — 시지가 있어야 정해지므로 늘 `None`(판정 보류) |
 
 ### `ThreePillars`
 

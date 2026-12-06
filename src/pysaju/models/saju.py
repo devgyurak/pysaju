@@ -13,7 +13,7 @@ from pysaju.models.hidden_stems import (
 )
 from pysaju.models.luck import LuckPillarInfo, LuckPillarOrder
 from pysaju.models.nayin import NayinChart, ThreePillarNayinChart
-from pysaju.models.pillar import FourPillars, ThreePillars
+from pysaju.models.pillar import FourPillars, Pillar, ThreePillars
 from pysaju.models.relations import Relation
 from pysaju.models.spirits import Spirit
 from pysaju.models.strength import DayMasterStrength, ElementCounts
@@ -45,6 +45,8 @@ class SajuResult(FourPillars):
     - ``strength`` — 일간의 강약(신강·신약, 득령·득지·득세 기본 관법)
     - ``gyeokguk`` — 월령으로 정한 격국(투출을 우선하는 기본 관법)
     - ``yongsin`` — 용신 후보(억부용신·조후용신, 기본 관법)
+    - ``taiwon`` — 태원(월간 다음 천간, 월지에서 셋째 뒤 지지)
+    - ``myeonggung`` — 명궁(「삼명통회」 論坐命宫 — 월지·시지로 지지, 연간의 오호둔으로 천간)
     - ``luck_pillars`` — 대운. 성별을 넘겼을 때만 있고, 아니면 ``None``
     """
 
@@ -61,6 +63,8 @@ class SajuResult(FourPillars):
     strength: DayMasterStrength
     gyeokguk: Gyeokguk
     yongsin: Yongsin
+    taiwon: Pillar
+    myeonggung: Pillar
     luck_pillars: LuckPillarInfo | None = None
 
 
@@ -83,6 +87,8 @@ class ThreePillarsResult(ThreePillars):
     - ``gyeokguk`` — 일간·월지만으로 정하는 건록격·양인격일 때만 :class:`Gyeokguk`, 그 밖은 ``None``(투출을 볼 시간이
       빠짐)
     - ``yongsin`` — 억부용신은 ``None``, 조후용신은 일간·월지로 정한 후보(드러난 것은 세 천간에서)
+    - ``taiwon`` — 태원. 월주만으로 정하므로 네 기둥과 같습니다
+    - ``myeonggung`` — 명궁. 필드가 아니라 늘 ``None`` 인 프로퍼티(판정 보류) — 시지가 있어야 정해집니다
     - ``luck_pillars`` — 대운의 방향과 간지 순서(:class:`LuckPillarOrder`). 성별을 넘겼을 때만 있고, 시작 나이와 교운
       순간은 담지 않습니다
     """
@@ -99,11 +105,17 @@ class ThreePillarsResult(ThreePillars):
     element_counts: ElementCounts
     gyeokguk: Gyeokguk | None
     yongsin: ThreePillarYongsin
+    taiwon: Pillar
     luck_pillars: LuckPillarOrder | None = None
 
     @property
     def strength(self) -> None:
         """일간의 강약 — 여섯 글자용 기준을 따로 두지 않아 늘 ``None``(판정 보류)."""
+        return None
+
+    @property
+    def myeonggung(self) -> None:
+        """명궁 — 난 시진으로 정하므로 생시를 모르면 늘 ``None``(판정 보류)."""
         return None
 
 

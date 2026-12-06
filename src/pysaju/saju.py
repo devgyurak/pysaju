@@ -25,6 +25,7 @@ from pysaju.features.hidden_stems import (
 )
 from pysaju.features.luck_pillars import luck_pillar_order, luck_pillars_from_instant
 from pysaju.features.nayin import get_nayin_chart, three_pillar_nayin_chart
+from pysaju.features.palaces import get_myeonggung, get_taiwon
 from pysaju.features.relations import find_relations
 from pysaju.features.spirits import find_spirits
 from pysaju.features.strength import get_day_master_strength, get_element_counts
@@ -212,6 +213,10 @@ def _saju_result(moment: BirthMoment, boundary: DayBoundary, sex: Gender | None)
         strength=get_day_master_strength(pillars),
         gyeokguk=get_gyeokguk(pillars),
         yongsin=get_yongsin(pillars),
+        taiwon=get_taiwon(pillars.month.heavenly_stem, pillars.month.earthly_branch),
+        myeonggung=get_myeonggung(
+            pillars.year.heavenly_stem, pillars.month.earthly_branch, pillars.hour.earthly_branch
+        ),
         luck_pillars=luck,
     )
 
@@ -252,6 +257,7 @@ def _three_pillars_result(pillars: ThreePillars, gender: Gender | None) -> Three
         element_counts=get_element_counts(pillars),
         gyeokguk=three_pillar_gyeokguk(pillars),
         yongsin=ThreePillarYongsin(climate=get_climate_yongsin(pillars)),
+        taiwon=get_taiwon(pillars.month.heavenly_stem, pillars.month.earthly_branch),
         luck_pillars=luck,
     )
 

@@ -6,7 +6,8 @@
 - 데이터클래스 → ``dict``. 키는 필드 이름을 선언 순서대로 쓰고, 한글·한자 표기 프로퍼티(``korean``·``hanja``)가
   있으면 그 뒤에 붙입니다. 그 밖의 프로퍼티(``gains``·``total`` 처럼 필드에서 바로 셀 수 있는 값)는 싣지 않습니다.
 - 생시를 모를 때의 세 모델(``ThreePillars``·``ThreePillarsResult``·``ThreePillarYongsin``)은 네 기둥 쪽 짝의 **직접
-  키를 같은 순서로** 냅니다. 늘 ``None`` 인 판정 보류 자리(``hour``·``strength``·``balance``)도 ``null`` 로 싣습니다.
+  키를 같은 순서로** 냅니다. 늘 ``None`` 인 판정 보류 자리(``hour``·``strength``·``balance``·``myeonggung``)도
+  ``null`` 로 싣습니다.
   같은 것은 그 세 모델의 바로 아래 키까지입니다 — 안에 든 차트는 세 자리(``year``·``month``·``day``)이고, 대운은
   방향과 간지 순서만 있는 다른 모양(``LuckPillarOrder``)입니다.
 - ``tuple`` → ``list``, ``datetime`` → ISO 8601 문자열(시간대 오프셋 포함, 예: ``"2025-03-20T09:01:00+00:00"``).
