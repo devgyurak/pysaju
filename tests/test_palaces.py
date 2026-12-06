@@ -5,6 +5,9 @@
 - 論坐命宫: 「從子上起正月亥上二月戌三酉四申五未六午七巳八辰九夘十寅十一丑十二逆行十二位次 将所生之時加於所生之月
   順行十二位逢卯即安命宫」 과 예 「甲子年三月生人得戌時生 … 命坐卯宫 … 甲巳之年丙作首乃丁夘宫也」.
 - 천간: 「起月之法」(論遁月時 의 甲己之年丙作首 · 乙庚之嵗戊為頭 · 丙辛之嵗尋庚上 · 丁壬壬位順行流 · 戊癸甲寅).
+- 「삼명통회」 권6(위키문헌 사고전서본 판 657375)에서 저자가 실제 원국에 붙인 태 열 개와 명궁 하나 — 원문의 간지를
+  그대로 옮겨 월주에서 태를, 연간·월지·시지에서 명궁 지지를 맞댑니다. 저자 자신의 원국(「余命壬午癸丑庚寅丙戌甲辰胎」)도
+  들어 있어, 책이 실제로 쓴 태원이 월주 공식임을 보여 줍니다.
 - 손으로 따진 원국 1987-03-08 07:40(정묘·계묘·병진·임진): 태원 갑오, 명궁은 묘월(이월 → 해 자리)에 진시를 얹어
   순행하면 묘가 술에 닿고, 정년 인 = 임인에서 세어 경술.
 """
@@ -31,6 +34,29 @@ MONTH_PLACES = "자해술유신미오사진묘인축"
 MONTH_BRANCHES = "인묘진사오미신유술해자축"
 #: 起月之法 — 연간 → 그해 인(寅)의 천간(갑기 병, 을경 무, 병신 경, 정임 임, 무계 갑)
 FIRST_STEM = dict(zip(STEMS, "병무경임갑병무경임갑", strict=True))
+
+
+#: 한자 간지 → 한글(이 테스트 안에서만 쓰는 대응)
+HANJA = dict(
+    zip("甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥", "갑을병정무기경신임계자축인묘진사오미신유술해", strict=True)
+)
+#: 권6 의 원국과 태 — (원문 대목, 연·월·일·시 원문, 태). 원문의 오기 둘은 바로잡아 적고 표시합니다.
+VOLUME6_TAI = [
+    ("一氣為根", "甲子 癸酉 辛巳 乙未", "甲子"),
+    ("五行俱足", "甲子 戊辰 丁巳 丁未", "己未"),  # 원문 「已未胎」 — 已 는 己 의 오기
+    ("五行俱足 李廷相", "辛丑 甲午 丙申 戊戌", "乙酉"),
+    ("五行俱足 何洛文", "丙申 辛丑 壬子 辛亥", "壬辰"),
+    ("六位相乘", "甲子 丁卯 戊寅 辛酉", "戊午"),
+    ("六位相乘 余命", "壬午 癸丑 庚寅 丙戌", "甲辰"),
+    ("四衝得位", "甲申 丙寅 辛巳 己亥", "丁巳"),  # 원문 「巳亥」 — 앞 巳 는 己 의 오기
+    ("四印秀局", "乙丑 癸未 丙辰 壬辰", "甲戌"),
+    ("四般生一", "癸巳 癸亥 辛亥 壬辰", "甲寅"),
+    ("主旺本成", "庚子 丙戌", "丁丑"),  # 「庚子土得丙戌月丁丑胎」 — 연·월만 적힘
+]
+
+
+def _hangul(pillar: str) -> tuple[str, str]:
+    return HANJA[pillar[0]], HANJA[pillar[1]]
 
 
 def _sexagenary() -> list[tuple[str, str]]:
@@ -142,3 +168,27 @@ def test_invalid_input_is_rejected(call: Callable[[], Pillar], error: type[Excep
     # when & then
     with pytest.raises(error):
         call()
+
+
+@pytest.mark.parametrize(("passage", "chart", "tai"), VOLUME6_TAI, ids=[c[0] for c in VOLUME6_TAI])
+def test_taiwon_matches_the_tai_the_author_wrote_on_real_charts(passage: str, chart: str, tai: str) -> None:
+    # given
+    month = _hangul(chart.split()[1])
+
+    # when
+    taiwon = get_taiwon(*month)
+
+    # then
+    assert (taiwon.heavenly_stem, taiwon.earthly_branch) == _hangul(tai)
+
+
+def test_myeonggung_matches_the_palace_the_author_wrote_on_a_real_chart() -> None:
+    # given
+    # 권6 六位相乘 「甲子丁卯戊寅辛酉戊午胎巳上安命」 — 갑자년 묘월 유시의 명궁 지지는 사(巳). 천간은 원문에 없습니다.
+    year, month, _, hour = ("甲子", "丁卯", "戊寅", "辛酉")
+
+    # when
+    palace = get_myeonggung(HANJA[year[0]], HANJA[month[1]], HANJA[hour[1]])
+
+    # then
+    assert palace.earthly_branch == HANJA["巳"]
