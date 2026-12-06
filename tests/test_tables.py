@@ -43,8 +43,8 @@ def test_terms_table_checksum_is_pinned() -> None:
 
     # then
     assert (len(minutes), _sha(",".join(map(str, minutes)))) == (
-        501 * 24,
-        "4519d405ba08da3800cc02e1e136852af7449f1867548d7cc0e9e1cb1d020ac8",
+        503 * 24,  # 1799~2301년 — 사주 입력 1800~2300년의 양 끝 한 해씩 여유
+        "fdc496b18fac23d399df17bc0d4672f93a5bcb9cd6e8c6b29a3b33377cbbbdba",
     )
 
 

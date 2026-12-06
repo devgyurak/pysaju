@@ -26,7 +26,7 @@
 | --- | --- | --- |
 | [사주 네 기둥](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md) | `calculate_four_pillars` · `calculate_four_pillars_from_datetime` | 양력 1800~2300년 · 음력 입력은 1800~2100년 · [생시를 모르면 삼주](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#생시를-모를-때) · [해외 출생은 시간대가 붙은 `datetime`](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#해외에서-태어났을-때) |
 | [십신 · 공망 · 대운](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#십신과-공망) | `get_ten_god` · `get_void_branches` · `get_luck_pillars` | 사주와 함께 계산 |
-| [세운 · 월운](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#세운과-월운) | `get_yearly_luck` · `get_monthly_luck` | 1800~2299년, 그 순간 걸린 대운까지 |
+| [세운 · 월운](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#세운과-월운) | `get_yearly_luck` · `get_monthly_luck` | 1800~2300년, 그 순간 걸린 대운까지 |
 | [일진 · 일운](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#일진과-일운) | `get_day_pillar` · `get_daily_luck` | 양력 1~9999년, 그날의 간지와 십신 |
 | [삼재](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#삼재) | `get_three_disaster` · `get_three_disaster_branches` | 들삼재·눌삼재·날삼재, 「동국세시기」 의 삼재법 |
 | [지장간](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#지장간) | `get_hidden_stems` · `get_hidden_stem_ten_gods` | 여기·중기·정기와 그 십신, 사주와 함께 계산 |
@@ -41,7 +41,7 @@
 | [JSON 직렬화](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#json-으로-내보내기) | `to_json` · `to_json_dict` | 모든 공개 결과 모델, 세 기둥 결과도 최상위 키는 같음 |
 | [진태양시 보정](https://github.com/devgyurak/pysaju/blob/main/docs/true-solar-time.md) | `TrueSolarTime` | 경도 · 균시차 · 옛 표준시와 서머타임 |
 | [양력 ↔ 음력](https://github.com/devgyurak/pysaju/blob/main/docs/calendar.md#양력과-음력) | `solar_to_lunar` · `lunar_to_solar` | 음력 1391~2100년 |
-| [24절기 절입 시각](https://github.com/devgyurak/pysaju/blob/main/docs/calendar.md#24절기) | `get_solar_term` · `get_solar_terms_of_year` | 1~9999년 · 표로 고정한 구간은 1800~2300년 |
+| [24절기 절입 시각](https://github.com/devgyurak/pysaju/blob/main/docs/calendar.md#24절기) | `get_solar_term` · `get_solar_terms_of_year` | 1~9999년 · 표로 고정한 구간은 1799~2301년 |
 
 - **표준 라이브러리만 씁니다** — 따라오는 의존성이 없습니다.
 - **결과는 바꿀 수 없습니다** — 전부 frozen 데이터클래스이고 타입 힌트(`py.typed`)가 붙어 있습니다.

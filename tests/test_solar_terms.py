@@ -96,6 +96,25 @@ def test_table_edges_join_smoothly_with_computed_neighbours(year: int) -> None:
     assert abs(gap - 365.24) < 1.0
 
 
+#: 사주가 받는 가장 이른·늦은 출생 순간 — 1800-01-01 00:00 과 2300-12-31 23:59 를 UTC 오프셋의 끝(±23:59)에서 본 것
+EARLIEST_BIRTH = datetime(1800, 1, 1, 0, 0, tzinfo=timezone(timedelta(hours=23, minutes=59)))
+LATEST_BIRTH = datetime(2300, 12, 31, 23, 59, tzinfo=timezone(-timedelta(hours=23, minutes=59)))
+
+
+def _seconds(moment: datetime) -> float:
+    return (moment - datetime(1970, 1, 1, tzinfo=UTC)).total_seconds()
+
+
+def test_bounding_jeols_of_edge_births_are_the_tabled_edge_years() -> None:
+    # when
+    # 가장 이른 출생의 역행 대운은 그 앞 절(1799년 대설, 22번), 가장 늦은 출생의 순행 대운은 그 뒤 절(2301년 소한,
+    # 0번)을 씁니다.
+    edges = [jeol_at_or_before(_seconds(EARLIEST_BIRTH))[1:], jeol_after(_seconds(LATEST_BIRTH))[1:]]
+
+    # then
+    assert (edges, TABLE_FIRST_YEAR, TABLE_LAST_YEAR) == ([(1799, 22), (2301, 0)], 1799, 2301)
+
+
 def test_solar_term_carries_names_and_utc_date() -> None:
     # when
     term = get_solar_term(2024, 2)
