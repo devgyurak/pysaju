@@ -85,7 +85,7 @@ calculate_four_pillars_from_datetime(
 
 | | |
 | --- | --- |
-| 반환 | [`SajuResult`](#sajuresult). 연주·월주는 `birth` 가 가리키는 순간으로 정하므로 같은 순간이면 시간대와 상관없이 같습니다. `Asia/Seoul` 을 붙이면 `calculate_four_pillars` 와 같은 결과입니다 |
+| 반환 | [`SajuResult`](#sajuresult). 연주·월주는 `birth` 가 가리키는 순간으로 정하므로 같은 순간이면 시간대와 상관없이 같습니다. `Asia/Seoul` 을 붙이면 같은 연·월·일·시·분을 `calculate_four_pillars` 에 넣은 결과와 같습니다 — 단 서머타임이 끝나며 두 번 나온 시각은 `fold=0`(앞 순간)일 때만이고, `fold=1`(뒤 순간)은 한국 기록 입력으로는 나타낼 수 없는 이 함수만의 입력입니다. 현지에 없던 시각(시계가 앞으로 뛴 구간)은 같은 순간의 실제 벽시계로 날짜·시진을 정합니다 |
 | 예외 | 시간대가 없는(naive) `datetime`·`datetime` 이 아닌 값은 `TypeError`, 연도가 범위 밖이거나 `TrueSolarTime(historical_dst=False)`(한국 기록을 UTC+9 로 읽는 설정)이면 [`InvalidInputError`](#invalidinputerror) |
 
 ### `four_pillars_to_string`

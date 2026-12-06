@@ -75,6 +75,22 @@ class NegativeSummerTime(tzinfo):
         return "GMT"
 
 
+class IrishSummer(tzinfo):
+    """여름(UTC+1)만 있는 아일랜드 시계를 두 방식으로 적는 시간대 — 서머타임 1시간으로(``as_dst``) 또는 표준시로."""
+
+    def __init__(self, *, as_dst: bool) -> None:
+        self.as_dst = as_dst
+
+    def utcoffset(self, dt: datetime | None) -> timedelta:
+        return timedelta(hours=1)
+
+    def dst(self, dt: datetime | None) -> timedelta:
+        return timedelta(hours=1 if self.as_dst else 0)
+
+    def tzname(self, dt: datetime | None) -> str:
+        return "IST"
+
+
 def _new_york(*args: int) -> datetime:
     assert NEW_YORK is not None
     return datetime(*args, tzinfo=NEW_YORK)
@@ -153,6 +169,56 @@ def test_repeated_hour_follows_fold_when_summer_time_ends(fold: int, branch: str
 
     # then
     assert saju.hour.earthly_branch == branch
+
+
+@requires_tzdata
+def test_skipped_spring_forward_time_is_read_on_the_clock_of_its_instant() -> None:
+    # given
+    # 2021-03-14 02:30 은 뉴욕에 없던 시각 — 파이썬은 전이 전 오프셋(UTC−5)으로 읽어 07:30Z, 실제 시계로는 03:30 EDT.
+    skipped = _new_york(2021, 3, 14, 2, 30)
+
+    # when
+    sajus = [calculate_four_pillars_from_datetime(b) for b in (skipped, _new_york(2021, 3, 14, 3, 30))]
+
+    # then
+    assert [str(s) for s in sajus] == ["신축연주, 신묘월주, 신유일주, 기축시주"] * 2
+
+
+@requires_tzdata
+def test_date_skipped_by_the_local_clock_is_not_used_as_the_day() -> None:
+    # given
+    apia = _zone("Pacific/Apia")
+    assert apia is not None
+    # 사모아는 2011-12-29 24:00 에 날짜변경선을 넘어 12-30 을 건너뛰었습니다 — 12-30 12:00 은 12-31 12:00 과 같은 순간.
+    skipped = datetime(2011, 12, 30, 12, 0, tzinfo=apia)
+
+    # when
+    sajus = [calculate_four_pillars_from_datetime(b) for b in (skipped, skipped.astimezone(UTC).astimezone(apia))]
+
+    # then
+    assert [(s.day.korean, s.hour.korean) for s in sajus] == [("경신", "임오")] * 2
+
+
+def test_summer_time_follows_how_the_time_zone_data_writes_it() -> None:
+    # given
+    births = [datetime(2021, 7, 20, 13, 30, tzinfo=IrishSummer(as_dst=flag)) for flag in (True, False)]
+
+    # when
+    branches = [calculate_four_pillars_from_datetime(b).hour.earthly_branch for b in births]
+
+    # then
+    assert branches == ["오", "미"]
+
+
+def test_fixed_offset_gives_the_same_hour_whatever_the_data_says() -> None:
+    # given
+    births = [datetime(2021, 7, 20, 13, 30, tzinfo=IrishSummer(as_dst=flag)) for flag in (True, False)]
+
+    # when
+    branches = [calculate_four_pillars_from_datetime(b.astimezone(UTC)).hour.earthly_branch for b in births]
+
+    # then
+    assert branches == ["오", "오"]
 
 
 def test_negative_summer_time_is_not_added_to_the_wall_clock() -> None:

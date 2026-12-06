@@ -221,7 +221,22 @@ calculate_four_pillars_from_datetime(
 ```
 
 `datetime.timezone` 같은 고정 오프셋은 서머타임 여부를 알려 주지 않아(`dst()` 가 `None`) 벽시계를 그대로 씁니다. 서머타임
-시기의 기록이라면 IANA 시간대를 붙이세요. `Asia/Seoul` 을 붙이면 `calculate_four_pillars` 와 같은 결과가 나옵니다.
+시기의 기록이라면 IANA 시간대를 붙이세요. `Asia/Seoul` 을 붙이면 같은 연·월·일·시·분을 `calculate_four_pillars` 에 넣은
+결과와 같습니다(서머타임이 끝나며 두 번 나온 시각은 `fold=0` 일 때. `fold=1` 은 뒤 순간을 가리키는 이 함수만의 입력입니다).
+
+**서머타임을 무엇으로 아나** — 걷어 낼 한 시간은 `tzinfo` 의 `dst()` 가 정합니다. 대부분의 지역은 시간대 자료가 같은
+값을 주지만, 아일랜드처럼 여름 시각을 법정 표준시로 두는 곳은 자료의 빌드(운영체제의 자료와 `tzdata` 패키지)에 따라
+여름을 "서머타임 1시간" 으로도, "표준시" 로도 적어 시주가 갈릴 수 있습니다. 어느 환경에서나 같은 결과가 필요하면,
+표준으로 볼 오프셋을 정해 고정 오프셋으로 바꿔 넘기세요 — 고정 오프셋은 벽시계를 그대로 씁니다.
+
+```python
+dublin_summer = datetime(2021, 7, 20, 12, 30, tzinfo=timezone(timedelta(hours=0)))  # 13:30 IST 를 GMT 로 고정
+calculate_four_pillars_from_datetime(dublin_summer).hour.earthly_branch  # '오'
+```
+
+시계가 앞으로 뛰어 그 지역에 없던 시각(서머타임이 시작하는 밤, 날짜변경선을 옮긴 사모아의 2011-12-30)이 들어오면,
+파이썬이 그 벽시계에 붙이는 순간을 쓰고 날짜·시진은 그 순간의 실제 벽시계로 정합니다. 같은 순간은 입력 모양과
+상관없이 같은 사주입니다.
 
 - 연도는 출생지 벽시계의 날짜로 1800~2300년입니다. 초 아래는 버립니다.
 - 시간대가 없는(naive) `datetime` 은 `TypeError` 입니다.

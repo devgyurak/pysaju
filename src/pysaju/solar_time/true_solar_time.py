@@ -54,16 +54,26 @@ def resolve_aware_birth_moment(birth: datetime, *, options: TrueSolarTime | None
     """검증된 시간대 있는 ``datetime``(출생지의 벽시계와 그 오프셋)을 두 시각으로.
 
     순간은 ``datetime`` 이 가리키는 그대로이고 초 아래는 버립니다. 기본(``options`` 가 ``None``)의 날짜·시진은 한국
-    기록과 같은 원칙으로 그 벽시계에서 서머타임만 걷어 낸 표준시입니다 — ``birth.dst()`` 가 양수일 때만 그만큼
-    뺍니다. 고정 오프셋(``datetime.timezone``)처럼 ``dst()`` 가 ``None`` 인 시간대는 서머타임을 알 수 없어 벽시계를
-    그대로 씁니다. 음수 ``dst()``(겨울에 시계를 표준보다 늦춘다고 적는 시간대)는 앞당긴 시계가 아니므로 걷어 내지
-    않습니다.
+    기록과 같은 원칙으로 **그 순간** 출생지 시계에서 서머타임만 걷어 낸 표준시입니다.
+
+    - 벽시계는 순간에서 다시 읽습니다(UTC 로 갔다가 같은 시간대로 돌아옴). 시계가 앞으로 뛰어 그 지역에 없던
+      시각(사모아의 2011-12-30 전체, 서머타임이 시작하는 밤)이 들어와도 같은 순간의 실제 벽시계로 날짜·시진을
+      정하므로, 같은 순간이 입력 모양에 따라 다른 일주를 받지 않습니다. 두 번 나온 시각은 ``fold`` 가 고른 순간을
+      그대로 따릅니다.
+    - 그 벽시계에서 ``dst()`` 가 양수일 때만 그만큼 뺍니다. 음수 ``dst()``(겨울에 시계를 표준보다 늦춘다고 적는
+      자료)는 앞당긴 시계가 아니므로 걷어 내지 않습니다. 이 값은 시간대 자료가 정하므로, 같은 지역도 자료의 빌드에
+      따라 결과가 다를 수 있습니다(아일랜드처럼 여름 시각을 표준으로 적는 자료와 서머타임으로 적는 자료).
+    - 고정 오프셋(``datetime.timezone``)처럼 ``dst()`` 가 ``None`` 인 시간대는 서머타임을 알 수 없어 벽시계를 그대로
+      씁니다. 다시 읽을 것도 없습니다.
     """
     instant = (birth - _EPOCH_UTC) // _SECOND
     if options is not None:
         return BirthMoment(instant=instant, local=_solar_local(instant, options))
-    advance = birth.dst() or timedelta(0)
-    standard_wall = birth.replace(tzinfo=None) - max(advance, timedelta(0))
+    if birth.dst() is None:
+        return BirthMoment(instant=instant, local=float((birth.replace(tzinfo=None) - _NAIVE_EPOCH) // _SECOND))
+    actual = birth.astimezone(UTC).astimezone(birth.tzinfo)
+    advance = actual.dst() or timedelta(0)
+    standard_wall = actual.replace(tzinfo=None) - max(advance, timedelta(0))
     return BirthMoment(instant=instant, local=float((standard_wall - _NAIVE_EPOCH) // _SECOND))
 
 
