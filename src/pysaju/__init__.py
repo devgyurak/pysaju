@@ -87,6 +87,7 @@ from pysaju.models import (
     HiddenStems,
     HiddenStemTenGodChart,
     HiddenStemTenGods,
+    JsonValue,
     LuckPillar,
     LuckPillarInfo,
     LuckPillarOrder,
@@ -119,6 +120,8 @@ from pysaju.models import (
     YearlyLuck,
     YinYangPair,
     Yongsin,
+    to_json,
+    to_json_dict,
 )
 from pysaju.options import (
     BLADE_ALL,
@@ -285,6 +288,7 @@ __all__ = [
     "HiddenStemTenGods",
     "HiddenStems",
     "InvalidInputError",
+    "JsonValue",
     "LiteraryXin",
     "LuckPillar",
     "LuckPillarInfo",
@@ -376,4 +380,6 @@ __all__ = [
     "is_valid_solar_date",
     "lunar_to_solar",
     "solar_to_lunar",
+    "to_json",
+    "to_json_dict",
 ]

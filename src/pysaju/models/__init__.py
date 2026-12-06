@@ -26,6 +26,7 @@ from pysaju.models.pillar import (
 )
 from pysaju.models.relations import Relation
 from pysaju.models.saju import SajuResult, ThreePillarsResult, require_saju_or_three_pillars
+from pysaju.models.serialization import JsonValue, to_json, to_json_dict
 from pysaju.models.solar_term import SolarTerm
 from pysaju.models.spirits import Spirit
 from pysaju.models.strength import DayMasterStrength, ElementCounts, Reveal, Root
@@ -50,6 +51,7 @@ __all__ = [
     "HiddenStemTenGodChart",
     "HiddenStemTenGods",
     "HiddenStems",
+    "JsonValue",
     "LuckPillar",
     "LuckPillarInfo",
     "LuckPillarOrder",
@@ -86,4 +88,6 @@ __all__ = [
     "require_pillar",
     "require_pillars",
     "require_saju_or_three_pillars",
+    "to_json",
+    "to_json_dict",
 ]

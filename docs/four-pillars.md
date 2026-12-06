@@ -74,6 +74,35 @@ saju.to_hanja_dict()["day"]  # {'korean': '병진', 'hanja': '丙辰'}
 
 결과는 전부 바꿀 수 없는(frozen) 데이터클래스입니다. 필드에 값을 다시 넣으면 예외가 납니다.
 
+### JSON 으로 내보내기
+
+웹 API 응답이나 DB 에 넣을 때는 `to_json_dict` 로 결과 전체를 `dict`·`list`·문자열·숫자·`None` 으로 풀거나,
+`to_json` 으로 바로 JSON 문자열을 받습니다. 기둥에는 한글·한자 표기가 함께 실리고, 튜플은 배열, 교운 순간 같은
+`datetime` 은 UTC 오프셋이 붙은 ISO 8601 문자열이 됩니다.
+
+```python
+from pysaju import to_json, to_json_dict
+
+data = to_json_dict(saju)
+data["day"]  # {'heavenly_stem': '병', 'earthly_branch': '진', 'korean': '병진', 'hanja': '丙辰'}
+data["relations"][0]  # {'kind': '천간합', 'members': [['year', '정'], ['hour', '임']], 'result': '목'}
+to_json(saju.day)  # '{"heavenly_stem": "병", "earthly_branch": "진", "korean": "병진", "hanja": "丙辰"}'
+```
+
+생시를 모를 때의 결과도 **최상위 키**(`year` … `luck_pillars`)와 `yongsin` 의 키는 네 기둥 결과와 같은 순서로
+냅니다. 판정을 보류한 자리(`hour`·`strength`·`yongsin.balance`)는 `null` 입니다. 같은 것은 거기까지이고, 안에 든
+차트와 대운은 세 기둥 쪽 모양 그대로입니다 — 차트는 `year`·`month`·`day` 세 자리, 대운은 시작 나이 없이 방향과 간지
+순서만 있습니다.
+
+```python
+unknown_data = to_json_dict(calculate_four_pillars(1987, 3, 8, gender="male"))
+unknown_data["hour"], unknown_data["strength"]  # (None, None)
+list(unknown_data["ten_gods"])  # ['year', 'month', 'day']
+list(unknown_data["luck_pillars"])  # ['forward', 'pillars']
+```
+
+JSON 에서 모델을 다시 만드는 기능은 없습니다. 규칙 전부는 [API 레퍼런스](reference.md#to_json_dict)에 있습니다.
+
 ## 기둥이 바뀌는 때
 
 | 기둥 | 바뀌는 때 |
