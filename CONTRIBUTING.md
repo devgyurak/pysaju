@@ -82,6 +82,8 @@ pysaju 는 공개 1차 자료(한국천문연구원 음양력 자료, IERS·USNO
   `# when & then`. 단계 주석 줄에는 그것만 쓰고 설명은 다음 줄에 씁니다.
 - **기대값은 독립 출처에서** — 한국천문연구원 자료, 문헌의 풀이 예제, IANA, 명리 규칙, 손으로 따질 수
   있는 산술. 우리 구현을 돌려 얻은 값을 기대값으로 쓰면 아무것도 검증하지 못합니다.
+- 무작위 입력 전체에서 성립해야 하는 규칙은 `tests/test_properties.py` 에 `hypothesis` 속성 테스트로 둡니다.
+  `@given`·`@settings` 는 함수 밖에, 설정은 그 파일의 `PROPERTY`(고정 시드)를 씁니다.
 - 테스트 이름은 행동을 말하게 지어 주세요(`test_year_pillar_switches_at_the_lichun_minute`).
 
 ## 브랜치 · 커밋 · PR
