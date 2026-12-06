@@ -229,6 +229,30 @@ get_luck_pillars(
 마지막 대운의 교운 순간(`LuckPillar.start`)이 9999년을 넘으면 `datetime` 으로 나타낼 수 없어
 `InvalidInputError` 입니다. 교운 순간을 정하는 규칙은 [사주 계산의 대운 절](four-pillars.md#대운).
 
+### `get_small_luck`
+
+```py
+get_small_luck(
+    saju: SajuResult | ThreePillarsResult,
+    age: int,
+    *,
+    method: SmallLuckMethod = "hour",
+) -> SmallLuck
+```
+
+`age` 세(세는나이, 태어난 해가 1세)의 소운을 돌려줍니다. 안내: [소운](four-pillars.md#소운).
+
+| 인자 | 설명 |
+| --- | --- |
+| `saju` | `gender` 를 넘겨 이 라이브러리가 계산한 사주. 소운의 방향이 남녀로 갈려 성별 없는 사주는 `InvalidInputError` 입니다. 고정 시작(`"fixed"`)의 남녀는 대운 방향과 연간의 음양에서 되짚으므로, 연주를 손으로 바꾼 결과(`dataclasses.replace` 등)를 넘기면 남녀를 거꾸로 읽습니다 |
+| `age` | 세는나이(태어난 해가 1세) 1~120 |
+| `method` | [`SmallLuckMethod` 값](#smallluckmethod-값). `"hour"`(기본)는 시주에서 대운과 같은 방향으로, `"fixed"` 는 남자 병인 순행·여자 임신 역행 |
+
+| | |
+| --- | --- |
+| 반환 | [`SmallLuck`](#smallluck) |
+| 예외 | `age` 가 범위 밖이거나 모르는 `method` 문자열, 성별 없는 사주, 생시를 모르는 사주에 `"hour"` 면 [`InvalidInputError`](#invalidinputerror). `age` 가 `int` 가 아니면(`bool`·`float` 포함), `method` 가 문자열이 아니면, `saju` 가 사주 결과가 아니면 `TypeError` |
+
 ---
 
 ## 세운 · 월운
@@ -406,7 +430,7 @@ get_twelve_spirit_chart(pillars: FourPillars, *, base: SpiritBase = "year") -> T
 
 ## 신살
 
-일주·일간·월지를 기준으로 성립을 보는 신살 다섯(괴강·천을귀인·양인·월덕·문창)을 찾습니다. 지지마다 이름 하나를
+일주·일간·월지를 기준으로 성립을 보는 신살 아홉(괴강·천을귀인·양인·월덕·문창·천덕·월덕합·천덕합·금여)을 찾습니다. 지지마다 이름 하나를
 붙이는 [12신살](#12신살)과 다른 묶음이고, 성립한 신살만 놓인 기둥과 함께 냅니다. 해석·길흉 문장은 넣지 않습니다.
 표·근거 문헌·이문은 [사주 계산의 신살 절](four-pillars.md#신살)에 있습니다. 기본 관법의 결과는
 `calculate_four_pillars` 결과의 `spirits` 로도 받습니다.
@@ -414,12 +438,15 @@ get_twelve_spirit_chart(pillars: FourPillars, *, base: SpiritBase = "year") -> T
 ### `find_spirits`
 
 ```py
-find_spirits(pillars: FourPillars | ThreePillars, *, extra: Mapping[str, Pillar] | None = None, noble_geng: NobleGeng = "ox_goat", blade: BladeRule = "yang", literary_xin: LiteraryXin = "dog") -> tuple[Spirit, ...]
+find_spirits(pillars: FourPillars | ThreePillars, *, extra: Mapping[str, Pillar] | None = None, base: SpiritBase = "day", noble_geng: NobleGeng = "ox_goat", blade: BladeRule = "yang", literary_xin: LiteraryXin = "dog") -> tuple[Spirit, ...]
 ```
 
-성립한 신살을 [`Spirit`](#spirit) 의 튜플로, `SPIRITS` 순서(괴강·천을귀인·양인·월덕·문창)로 돌려줍니다. 하나도
-없으면 빈 튜플입니다. `noble_geng` 은 경 일간의 천을귀인 자리, `blade` 는 양인을 낼 천간, `literary_xin` 은 신 일간의
-문창 자리입니다([`NobleGeng` · `BladeRule` · `LiteraryXin` 값](#noblegeng--bladerule--literaryxin-값)). `SajuResult` 를 그대로 넘길 수 있고, 기본값이면 결과의
+성립한 신살을 [`Spirit`](#spirit) 의 튜플로, `SPIRITS` 순서(괴강·천을귀인·양인·월덕·문창·천덕·월덕합·천덕합·금여)로 돌려줍니다. 하나도
+없으면 빈 튜플입니다. 뒤의 넷(천덕·월덕합·천덕합·금여)은 v0.5.0 다음에 더해졌습니다 — 앞 다섯의 판정과 순서는 그대로이고,
+결과 튜플을 통째로 비교하는 코드는 새 이름을 함께 다뤄야 합니다([v0.5.0 까지와 달라진 점](four-pillars.md#신살)). `noble_geng` 은 기준 천간이 경일 때의 천을귀인 자리, `blade` 는 양인을 낼 천간, `literary_xin` 은
+기준 천간이 신일 때의 문창 자리입니다([`NobleGeng` · `BladeRule` · `LiteraryXin` 값](#noblegeng--bladerule--literaryxin-값)). `base` 는
+천을귀인·양인·문창·금여를 셀 천간으로 `"day"`(일간, 기본)·`"year"`(연간)입니다([`SpiritBase` 값](#spiritbase-값)) — 괴강·월덕·천덕·월덕합·천덕합은
+그대로이고, 연간 기준이면 연지는 세지 않고 월·일·시 지지만 봅니다. 안내: [연간으로 보기](four-pillars.md#연간으로-보기). `SajuResult` 를 그대로 넘길 수 있고, 기본값이면 결과의
 `spirits` 와 같습니다. 생시를 모르는 세 기둥(`ThreePillars`·`ThreePillarsResult`)이면 연·월·일 기둥만 봅니다.
 
 `extra` 는 함께 볼 운의 기둥들입니다([`find_relations`](#find_relations) 의 `extra` 와 같은 모양 — 키는 위치 이름, 값은
@@ -717,7 +744,7 @@ equation_of_time_minutes(moment: datetime) -> float
 | `twelve_stages` | [`TwelveStageChart`](#twelvestagechart) | 네 지지의 12운성(일간 기준, 기본 관법) |
 | `relations` | `tuple[`[`Relation`](#relation)`, ...]` | 네 기둥 사이의 합·충·형·파·해(기본 관법) |
 | `twelve_spirits` | [`TwelveSpiritChart`](#twelvespiritchart) | 네 지지의 12신살(연지 기준) |
-| `spirits` | `tuple[`[`Spirit`](#spirit)`, ...]` | 성립한 신살(괴강·천을귀인·양인·월덕·문창, 기본 관법) |
+| `spirits` | `tuple[`[`Spirit`](#spirit)`, ...]` | 성립한 신살(괴강·천을귀인·양인·월덕·문창·천덕·월덕합·천덕합·금여, 기본 관법) |
 | `nayin` | [`NayinChart`](#nayinchart) | 네 기둥의 납음오행 |
 | `element_counts` | [`ElementCounts`](#elementcounts) | 오행 분포(여덟 글자, 기본 관법) |
 | `strength` | [`DayMasterStrength`](#daymasterstrength) | 일간의 강약(득령·득지·득세, 기본 관법) |
@@ -972,9 +999,9 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 
 | 필드 · 프로퍼티 | 타입 | 설명 |
 | --- | --- | --- |
-| `name` | `SpiritName` | 신살 이름(`"괴강"`·`"천을귀인"`·`"양인"`·`"월덕"`·`"문창"`) |
+| `name` | `SpiritName` | 신살 이름(`"괴강"`·`"천을귀인"`·`"양인"`·`"월덕"`·`"문창"`·`"천덕"`·`"월덕합"`·`"천덕합"`·`"금여"`) |
 | `positions` | `tuple[str, ...]` | 신살이 놓인 기둥 이름(`"year"`·`"month"`·`"day"`·`"hour"`)을 연→시 순서로, 이어서 `find_spirits` 의 `extra` 키를 넣은 순서로. 비어 있지 않습니다 |
-| `hanja` | `str` | 이름의 한자(`"魁罡"`·`"天乙貴人"`·`"羊刃"`·`"月德"`·`"文昌"`) |
+| `hanja` | `str` | 이름의 한자(`"魁罡"`·`"天乙貴人"`·`"羊刃"`·`"月德"`·`"文昌"`·`"天德"`·`"月德合"`·`"天德合"`·`"金輿"`) |
 
 ### `Nayin`
 
@@ -984,6 +1011,7 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 | --- | --- | --- |
 | `name` | `ElementBasis` | `"characters"` · `"hidden_stems"` — `get_element_counts` 의 세는 단위 |
 | `StrengthMethod` | `"gains"` · `"majority"` — `get_day_master_strength` 의 방법 |
+| `SmallLuckMethod` | `"hour"` · `"fixed"` — `get_small_luck` 의 시작 |
 | `DayMasterLevel` | `"신강"` · `"신약"` |
 | `HiddenSlot` | `"main"` · `"middle"` · `"initial"` — 지장간의 정기·중기·여기 자리 |
 | `GyeokgukName` | `"건록격"` · `"양인격"` · `"월겁격"` · `"식신격"` · `"상관격"` · `"편재격"` · `"정재격"` · `"편관격"` · `"정관격"` · `"편인격"` · `"정인격"` |
@@ -1171,6 +1199,18 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 
 대운수(시작 나이)·시작 연월일수·교운 순간은 출생 순간부터 절입까지의 시간으로 정하므로 담지 않습니다.
 
+### `SmallLuck`
+
+소운 하나. 안내: [소운](four-pillars.md#소운).
+
+| 필드 · 속성 | 타입 | 설명 |
+| --- | --- | --- |
+| `age` | `int` | 세는나이(태어난 해가 1세) |
+| `pillar` | [`Pillar`](#pillar) | 그 나이의 소운 간지 |
+| `ten_gods` | [`TenGodPair`](#tengodpair) | 일간 기준 십신(지지는 본기) |
+| `method` | `SmallLuckMethod` | 시작을 정한 법(`"hour"`·`"fixed"`) |
+| `korean` | `str` | 간지의 한글 표기(`"계사"`) |
+
 ### `YearlyLuck`
 
 세운 하나. 안내: [세운과 월운](four-pillars.md#세운과-월운).
@@ -1295,6 +1335,15 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 | `method` | `STRENGTH_GAINS` | `"gains"` | 득령·득지·득세 가운데 둘 이상이면 신강(기본) |
 | `method` | `STRENGTH_MAJORITY` | `"majority"` | 일간을 뺀 일곱 글자 가운데 일간을 돕는 글자가 넷 이상이면 신강 |
 
+### `SmallLuckMethod` 값
+
+소운을 어디서 시작할지입니다(「삼명통회」 論小運).
+
+| 상수 | 값 | 뜻 |
+| --- | --- | --- |
+| `SMALL_LUCK_HOUR` | `"hour"` | 시주에서 시작해 대운과 같은 방향으로 한 해 한 칸. 1세가 시주의 다음·앞 간지(기본) |
+| `SMALL_LUCK_FIXED` | `"fixed"` | 남자는 1세 병인에서 순행, 여자는 1세 임신에서 역행 |
+
 ### `GyeokgukSource` 값
 
 격국을 월령 지장간의 어느 천간에서 고를지입니다.
@@ -1306,12 +1355,15 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 
 ### `SpiritBase` 값
 
-12신살의 기준 기둥입니다.
+12신살(`get_twelve_spirit_chart`)의 기준 기둥이자, 신살(`find_spirits`)에서 천을귀인·양인·문창·금여를 셀 천간의 기둥입니다.
+기본값이 서로 다릅니다.
 
-| 인자 | 상수 | 값 | 뜻 |
+| 함수 | 상수 | 값 | 뜻 |
 | --- | --- | --- | --- |
-| `base` | `SPIRIT_BASE_YEAR` | `"year"` | 연지의 삼합에서 봅니다(기본) |
-| `base` | `SPIRIT_BASE_DAY` | `"day"` | 일지의 삼합에서 봅니다 |
+| `get_twelve_spirit_chart` | `SPIRIT_BASE_YEAR` | `"year"` | 연지의 삼합에서 봅니다(기본) |
+| `get_twelve_spirit_chart` | `SPIRIT_BASE_DAY` | `"day"` | 일지의 삼합에서 봅니다 |
+| `find_spirits` | `SPIRIT_BASE_DAY` | `"day"` | 일간으로 셉니다(기본) |
+| `find_spirits` | `SPIRIT_BASE_YEAR` | `"year"` | 연간으로 셉니다(연지는 세지 않음) |
 
 ### `NobleGeng` · `BladeRule` · `LiteraryXin` 값
 
@@ -1319,12 +1371,12 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 
 | 인자 | 상수 | 값 | 뜻 |
 | --- | --- | --- | --- |
-| `noble_geng` | `NOBLE_GENG_OX_GOAT` | `"ox_goat"` | 경 일간의 천을귀인을 축·미에 둡니다 — 「甲戊庚牛羊」(기본) |
-| `noble_geng` | `NOBLE_GENG_HORSE_TIGER` | `"horse_tiger"` | 경 일간의 천을귀인을 인·오에 둡니다 — 「庚辛逢馬虎」 |
+| `noble_geng` | `NOBLE_GENG_OX_GOAT` | `"ox_goat"` | 기준 천간 경의 천을귀인을 축·미에 둡니다 — 「甲戊庚牛羊」(기본) |
+| `noble_geng` | `NOBLE_GENG_HORSE_TIGER` | `"horse_tiger"` | 기준 천간 경의 천을귀인을 인·오에 둡니다 — 「庚辛逢馬虎」 |
 | `blade` | `BLADE_YANG` | `"yang"` | 양간(갑·병·무·경·임)만 양인을 냅니다(기본) |
 | `blade` | `BLADE_ALL` | `"all"` | 음간도 건록 앞 한 칸(을 진, 정·기 미, 신 술, 계 축)에 양인을 냅니다 |
-| `literary_xin` | `LITERARY_XIN_DOG` | `"dog"` | 신 일간의 문창을 술에 둡니다 — 「庚猪辛戌」(기본) |
-| `literary_xin` | `LITERARY_XIN_RAT` | `"rat"` | 신 일간의 문창을 자에 둡니다 — 통용 표의 자리, 문헌 근거를 찾지 못한 통설 |
+| `literary_xin` | `LITERARY_XIN_DOG` | `"dog"` | 기준 천간 신의 문창을 술에 둡니다 — 「庚猪辛戌」(기본) |
+| `literary_xin` | `LITERARY_XIN_RAT` | `"rat"` | 기준 천간 신의 문창을 자에 둡니다 — 통용 표의 자리, 문헌 근거를 찾지 못한 통설 |
 
 ### `HalfCombinationRule` · `PunishmentRule` 값
 
@@ -1372,8 +1424,8 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 | `YinDirection` | `"reverse"` · `"same"` |
 | `EarthFollows` | `"fire"` · `"water"` |
 | `TwelveSpirit` | `"겁살"` · `"재살"` · `"천살"` · `"지살"` · `"연살"` · `"월살"` · `"망신"` · `"장성"` · `"반안"` · `"역마"` · `"육해"` · `"화개"` |
-| `SpiritBase` | `"year"` · `"day"` — `get_twelve_spirit_chart` 의 기준 기둥 |
-| `SpiritName` | `"괴강"` · `"천을귀인"` · `"양인"` · `"월덕"` · `"문창"` |
+| `SpiritBase` | `"year"` · `"day"` — `get_twelve_spirit_chart` 의 기준 기둥, `find_spirits` 의 기준 천간 기둥 |
+| `SpiritName` | `"괴강"` · `"천을귀인"` · `"양인"` · `"월덕"` · `"문창"` · `"천덕"` · `"월덕합"` · `"천덕합"` · `"금여"` |
 | `NayinName` | `"해중금"` … `"대해수"` — 납음 이름 서른 |
 | `ThreeDisasterStage` | `"들삼재"` · `"눌삼재"` · `"날삼재"` — `get_three_disaster` 의 결과 |
 | `NobleGeng` | `"ox_goat"` · `"horse_tiger"` |
@@ -1406,8 +1458,8 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 | `TWELVE_STAGES_HANJA` | `("長生", "沐浴", "冠帶", "建祿", "帝旺", "衰", "病", "死", "墓", "絶", "胎", "養")` — `TWELVE_STAGES` 와 같은 순서 |
 | `TWELVE_SPIRITS` | `("겁살", "재살", "천살", "지살", "연살", "월살", "망신", "장성", "반안", "역마", "육해", "화개")` — 삼합의 절지(겁살)부터 지지 순서 |
 | `TWELVE_SPIRITS_HANJA` | `("劫殺", "災殺", "天殺", "地殺", "年殺", "月殺", "亡身", "將星", "攀鞍", "驛馬", "六害", "華蓋")` — `TWELVE_SPIRITS` 와 같은 순서, 한국 통용 표기 |
-| `SPIRITS` | `("괴강", "천을귀인", "양인", "월덕", "문창")` — `find_spirits` 의 출력 순서. 12신살과 다른 묶음 |
-| `SPIRITS_HANJA` | `("魁罡", "天乙貴人", "羊刃", "月德", "文昌")` — `SPIRITS` 와 같은 순서 |
+| `SPIRITS` | `("괴강", "천을귀인", "양인", "월덕", "문창", "천덕", "월덕합", "천덕합", "금여")` — `find_spirits` 의 출력 순서. 12신살과 다른 묶음 |
+| `SPIRITS_HANJA` | `("魁罡", "天乙貴人", "羊刃", "月德", "文昌", "天德", "月德合", "天德合", "金輿")` — `SPIRITS` 와 같은 순서 |
 | `NAYIN` | 납음 이름 서른(한글) — 60갑자를 두 개씩 묶은 쌍의 순서(`"해중금"` … `"대해수"`) |
 | `NAYIN_HANJA` | 납음 이름 서른(한자) — `NAYIN` 과 같은 순서 |
 | `GYEOKGUK` | `("건록격", "양인격", "월겁격", "식신격", "상관격", "편재격", "정재격", "편관격", "정관격", "편인격", "정인격")` |
