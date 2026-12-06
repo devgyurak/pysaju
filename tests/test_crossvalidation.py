@@ -43,6 +43,7 @@ from pysaju import (
 )
 from pysaju.astro import ephemeris
 from pysaju.astro.solar_terms import term_seconds
+from pysaju.features.small_luck import LAST_AGE as SMALL_LUCK_LAST_AGE
 from tests.clock import from_unix
 from tests.vsop87 import full_series, requires_vsop87
 
@@ -253,6 +254,10 @@ def luck_comparisons() -> tuple[tuple[Sample, str, bool, bool, tuple[str, ...], 
     return tuple(rows)
 
 
+#: ``lunar_python`` 에서 소운을 120세까지 꺼내려면 대운 열세 칸이 필요합니다(첫 칸은 대운이 들기 전 구간).
+SMALL_LUCK_DA_YUN = 13
+
+
 @cache
 def small_luck_comparisons() -> tuple[
     tuple[Sample, str, tuple[str, str], tuple[str, str], dict[int, str], dict[int, str]], ...
@@ -270,7 +275,13 @@ def small_luck_comparisons() -> tuple[
         eight_char = Solar.fromYmdHms(*_ymdhm(standard), local.second).getLunar().getEightChar()
         for gender, code in (("male", 1), ("female", 0)):
             ours = calculate_four_pillars(*s.wall, gender=gender)
-            theirs = {x.getAge(): x.getGanZhi() for d in eight_char.getYun(code).getDaYun()[:3] for x in d.getXiaoYun()}
+            # 대운 열세 칸이면 소운이 120세까지 나옵니다. 우리 소운이 받는 나이(1~120)만 맞댑니다.
+            theirs = {
+                x.getAge(): x.getGanZhi()
+                for d in eight_char.getYun(code).getDaYun(SMALL_LUCK_DA_YUN)
+                for x in d.getXiaoYun()
+                if x.getAge() <= SMALL_LUCK_LAST_AGE
+            }
             rows.append(
                 (
                     s,

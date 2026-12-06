@@ -224,6 +224,15 @@ def test_invalid_arguments_are_rejected(kwargs: dict[str, object], error: type[E
         get_small_luck(saju, **kwargs)  # ty: ignore[invalid-argument-type] — 잘못된 값을 일부러 넘김
 
 
+def test_age_out_of_range_explains_the_counting_age() -> None:
+    # given
+    saju = calculate_four_pillars(1987, 3, 8, 7, 40, gender="male")
+
+    # when & then
+    with pytest.raises(InvalidInputError, match="세는나이"):
+        get_small_luck(saju, 0)
+
+
 def test_saju_must_be_a_result() -> None:
     # when & then
     with pytest.raises(TypeError, match="saju"):

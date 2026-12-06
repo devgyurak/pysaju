@@ -219,8 +219,8 @@ get_small_luck(
 
 | 인자 | 설명 |
 | --- | --- |
-| `saju` | `gender` 를 넘겨 계산한 사주. 소운의 방향이 남녀로 갈려 성별 없는 사주는 `InvalidInputError` 입니다 |
-| `age` | 1~120 |
+| `saju` | `gender` 를 넘겨 이 라이브러리가 계산한 사주. 소운의 방향이 남녀로 갈려 성별 없는 사주는 `InvalidInputError` 입니다. 고정 시작(`"fixed"`)의 남녀는 대운 방향과 연간의 음양에서 되짚으므로, 연주를 손으로 바꾼 결과(`dataclasses.replace` 등)를 넘기면 남녀를 거꾸로 읽습니다 |
+| `age` | 세는나이(태어난 해가 1세) 1~120 |
 | `method` | [`SmallLuckMethod` 값](#smallluckmethod-값). `"hour"`(기본)는 시주에서 대운과 같은 방향으로, `"fixed"` 는 남자 병인 순행·여자 임신 역행 |
 
 | | |

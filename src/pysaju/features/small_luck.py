@@ -8,18 +8,21 @@ docs/four-pillars.md 의 "소운" 절에 있습니다.
   방향은 「亦以年定」 이라 대운과 같이 연간의 음양과 남녀로 정합니다(양간 남·음간 여 순행). 책은 양년 두 예만
   들었고 음년은 대운과 같은 규칙으로 읽었습니다(해석).
 - ``"fixed"`` — 「男起丙寅順行 女起壬申逆行 一定而不可易也」. 남자는 1세 병인에서 순행, 여자는 1세 임신에서
-  역행합니다.
+  역행합니다. 1세가 시작 간지인 것은 풀이의 「十月至丙寅」·「十月至壬申」(열 달을 채워 태어날 때 병인·임신에 닿음)에
+  따른 것입니다. 책이 주로 세우는 법은 이쪽(「一定而不可易」)이고, 기본값을 시주법으로 둔 것은 이 라이브러리의
+  정책입니다.
 
 나이는 세는나이(태어난 해 1세)입니다. 어느 날 나이가 바뀌는지(설·입춘·생일)는 관습마다 달라 이 모듈은 나이만
-받습니다. 책은 시주법을 「童限未交大運專用此法」(대운이 들기 전 어린 시절에 쓴다)이라 하지만, 소운 자체는
-「一位一年週而復始」 로 계속 이어지므로 나이를 대운수에서 끊지 않습니다.
+받습니다. 책은 시주법을 「亦要與大運及柱中用神日主較量吉凶 童限未交大運專用此法」(대운과 원국의 용신·일주와도 견주어
+길흉을 따지되, 아직 대운에 들지 않은 어린 시절에는 이 법만 쓴다)이라 하고 소운을 「補大運之不足」(대운이 못 미치는
+것을 채움)이라 하므로, 대운이 든 뒤에도 소운을 대운과 함께 봅니다 — 그래서 나이를 대운수에서 끊지 않습니다(문헌).
 """
 
 from __future__ import annotations
 
 from typing import Final
 
-from pysaju._validation import require_int_between, require_small_luck_method
+from pysaju._validation import require_int, require_small_luck_method
 from pysaju.exceptions import InvalidInputError
 from pysaju.features.ten_gods import ten_god_pair
 from pysaju.ganji import pillar_at, sexagenary_index
@@ -35,7 +38,12 @@ _IMSIN: Final = 8
 
 
 def _forward(saju: SajuResult | ThreePillarsResult) -> bool:
-    """대운의 순역 — 성별 없이 만든 사주는 방향을 알 수 없습니다."""
+    """대운의 순역 — 성별 없이 만든 사주는 방향을 알 수 없습니다.
+
+    결과 모델에는 성별이 없으므로, 고정 시작의 남녀는 이 방향과 연간의 음양에서 되짚습니다(양간에서 순행이면 남자).
+    그래서 ``saju`` 는 이 라이브러리가 계산한 결과여야 합니다 — ``dataclasses.replace`` 등으로 연주만 바꾸면 대운
+    방향과 연간이 어긋나 남녀를 거꾸로 읽습니다.
+    """
     if saju.luck_pillars is None:
         msg = "saju: 성별(gender)을 넘겨 계산한 사주가 필요합니다 — 소운의 방향이 남녀로 갈립니다"
         raise InvalidInputError(msg)
@@ -50,12 +58,16 @@ def get_small_luck(
     - ``age`` — 1~120. 태어난 해가 1세입니다.
     - ``method`` — ``"hour"``(기본, 시주에서 대운과 같은 방향) 또는 ``"fixed"``(남 병인 순행·여 임신 역행).
 
-    ``saju`` 는 ``gender`` 를 넘겨 계산한 것이어야 합니다(방향이 남녀로 갈림 — 아니면
-    :class:`~pysaju.exceptions.InvalidInputError`). 생시를 모르는 사주는 시주가 없어 ``"hour"`` 로는 정할 수 없고
+    ``saju`` 는 ``gender`` 를 넘겨 이 라이브러리가 계산한 것이어야 합니다(방향이 남녀로 갈림 — 성별이 없으면
+    :class:`~pysaju.exceptions.InvalidInputError`. 고정 시작의 남녀는 대운 방향과 연간에서 되짚으므로 연주를 손으로
+    바꾼 결과는 받지 마세요). 생시를 모르는 사주는 시주가 없어 ``"hour"`` 로는 정할 수 없고
     (``InvalidInputError``), ``"fixed"`` 는 됩니다.
     """
     s = require_saju_or_three_pillars(saju)
-    n = require_int_between(age, FIRST_AGE, LAST_AGE, "age")
+    n = require_int(age, "age")
+    if not FIRST_AGE <= n <= LAST_AGE:
+        msg = f"age: 소운의 나이는 세는나이(태어난 해가 1세)로 {FIRST_AGE}~{LAST_AGE} 여야 합니다 (받은 값 {n})"
+        raise InvalidInputError(msg)
     how = require_small_luck_method(method)
     forward = _forward(s)
     if how == SMALL_LUCK_FIXED:
