@@ -389,12 +389,14 @@ get_twelve_spirit_chart(pillars: FourPillars, *, base: SpiritBase = "year") -> T
 ### `find_spirits`
 
 ```py
-find_spirits(pillars: FourPillars | ThreePillars, *, extra: Mapping[str, Pillar] | None = None, noble_geng: NobleGeng = "ox_goat", blade: BladeRule = "yang", literary_xin: LiteraryXin = "dog") -> tuple[Spirit, ...]
+find_spirits(pillars: FourPillars | ThreePillars, *, extra: Mapping[str, Pillar] | None = None, base: SpiritBase = "day", noble_geng: NobleGeng = "ox_goat", blade: BladeRule = "yang", literary_xin: LiteraryXin = "dog") -> tuple[Spirit, ...]
 ```
 
 성립한 신살을 [`Spirit`](#spirit) 의 튜플로, `SPIRITS` 순서(괴강·천을귀인·양인·월덕·문창)로 돌려줍니다. 하나도
 없으면 빈 튜플입니다. `noble_geng` 은 경 일간의 천을귀인 자리, `blade` 는 양인을 낼 천간, `literary_xin` 은 신 일간의
-문창 자리입니다([`NobleGeng` · `BladeRule` · `LiteraryXin` 값](#noblegeng--bladerule--literaryxin-값)). `SajuResult` 를 그대로 넘길 수 있고, 기본값이면 결과의
+문창 자리입니다([`NobleGeng` · `BladeRule` · `LiteraryXin` 값](#noblegeng--bladerule--literaryxin-값)). `base` 는
+천을귀인·양인·문창을 셀 천간으로 `"day"`(일간, 기본)·`"year"`(연간)입니다([`SpiritBase` 값](#spiritbase-값)) — 괴강·월덕은
+그대로이고, 연간 기준이면 연지도 자리로 셉니다. 안내: [연간으로 보기](four-pillars.md#연간으로-보기). `SajuResult` 를 그대로 넘길 수 있고, 기본값이면 결과의
 `spirits` 와 같습니다. 생시를 모르는 세 기둥(`ThreePillars`·`ThreePillarsResult`)이면 연·월·일 기둥만 봅니다.
 
 `extra` 는 함께 볼 운의 기둥들입니다([`find_relations`](#find_relations) 의 `extra` 와 같은 모양 — 키는 위치 이름, 값은
@@ -1281,12 +1283,15 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 
 ### `SpiritBase` 값
 
-12신살의 기준 기둥입니다.
+12신살(`get_twelve_spirit_chart`)의 기준 기둥이자, 신살(`find_spirits`)에서 천을귀인·양인·문창을 셀 천간의 기둥입니다.
+기본값이 서로 다릅니다.
 
-| 인자 | 상수 | 값 | 뜻 |
+| 함수 | 상수 | 값 | 뜻 |
 | --- | --- | --- | --- |
-| `base` | `SPIRIT_BASE_YEAR` | `"year"` | 연지의 삼합에서 봅니다(기본) |
-| `base` | `SPIRIT_BASE_DAY` | `"day"` | 일지의 삼합에서 봅니다 |
+| `get_twelve_spirit_chart` | `SPIRIT_BASE_YEAR` | `"year"` | 연지의 삼합에서 봅니다(기본) |
+| `get_twelve_spirit_chart` | `SPIRIT_BASE_DAY` | `"day"` | 일지의 삼합에서 봅니다 |
+| `find_spirits` | `SPIRIT_BASE_DAY` | `"day"` | 일간으로 셉니다(기본) |
+| `find_spirits` | `SPIRIT_BASE_YEAR` | `"year"` | 연간으로 셉니다 |
 
 ### `NobleGeng` · `BladeRule` · `LiteraryXin` 값
 
@@ -1347,7 +1352,7 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 | `YinDirection` | `"reverse"` · `"same"` |
 | `EarthFollows` | `"fire"` · `"water"` |
 | `TwelveSpirit` | `"겁살"` · `"재살"` · `"천살"` · `"지살"` · `"연살"` · `"월살"` · `"망신"` · `"장성"` · `"반안"` · `"역마"` · `"육해"` · `"화개"` |
-| `SpiritBase` | `"year"` · `"day"` — `get_twelve_spirit_chart` 의 기준 기둥 |
+| `SpiritBase` | `"year"` · `"day"` — `get_twelve_spirit_chart` 의 기준 기둥, `find_spirits` 의 기준 천간 기둥 |
 | `SpiritName` | `"괴강"` · `"천을귀인"` · `"양인"` · `"월덕"` · `"문창"` |
 | `NayinName` | `"해중금"` … `"대해수"` — 납음 이름 서른 |
 | `ThreeDisasterStage` | `"들삼재"` · `"눌삼재"` · `"날삼재"` — `get_three_disaster` 의 결과 |
