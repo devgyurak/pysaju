@@ -118,7 +118,7 @@ pysaju 가 공개한 결과 모델 하나(`SajuResult`·`ThreePillarsResult`·`L
 
 | 모델의 값 | JSON 쪽 값 |
 | --- | --- |
-| 모델(데이터클래스) | 객체. 키는 필드 이름을 선언 순서대로, 그 뒤에 표기 프로퍼티 `korean`·`hanja` 가 있으면 함께(기둥·격국·신살·대운 칸 …). `gains`·`total` 처럼 필드에서 바로 셀 수 있는 프로퍼티는 싣지 않습니다 |
+| 모델(데이터클래스) | 객체. 키는 필드 이름을 선언 순서대로, 그 뒤에 `SajuResult` 의 파생 기둥 프로퍼티 `taiwon`·`myeonggung`, 표기 프로퍼티 `korean`·`hanja` 가 있으면 함께(기둥·격국·신살·대운 칸 …). `gains`·`total` 처럼 필드에서 바로 셀 수 있는 프로퍼티는 싣지 않습니다 |
 | `ThreePillarsResult`·`ThreePillars`·`ThreePillarYongsin` | 이 세 모델의 **직접 키**만 네 기둥 쪽 짝(`SajuResult`·`FourPillars`·`Yongsin`)과 같은 순서로. 판정 보류 자리(`hour`·`strength`·`balance`·`myeonggung`)는 `null`. 안에 든 차트(세 자리)와 대운(`LuckPillarOrder`)은 세 기둥 쪽 모양 그대로입니다 |
 | `tuple` | 배열 |
 | `datetime` | ISO 8601 문자열, UTC 오프셋 포함(`"2025-03-20T09:01:00+00:00"`). 시간대가 없는(naive) 값은 오프셋을 적을 수 없어 `TypeError` |
@@ -691,9 +691,15 @@ equation_of_time_minutes(moment: datetime) -> float
 | `strength` | [`DayMasterStrength`](#daymasterstrength) | 일간의 강약(득령·득지·득세, 기본 관법) |
 | `gyeokguk` | [`Gyeokguk`](#gyeokguk) | 월령으로 정한 격국(투출 우선, 기본 관법) |
 | `yongsin` | [`Yongsin`](#yongsin) | 용신 후보(억부용신·조후용신, 기본 관법) |
+| `luck_pillars` | [`LuckPillarInfo`](#luckpillarinfo) `\| None` | 대운. `gender` 를 줬을 때만 있습니다 |
+
+| 속성 | 반환 | 설명 |
+| --- | --- | --- |
 | `taiwon` | [`Pillar`](#pillar) | 태원(월간 다음 천간, 월지에서 세 칸 뒤 지지) |
 | `myeonggung` | [`Pillar`](#pillar) | 명궁(월지·시지로 지지, 연간의 오호둔으로 천간) |
-| `luck_pillars` | [`LuckPillarInfo`](#luckpillarinfo) `\| None` | 대운. `gender` 를 줬을 때만 있습니다 |
+
+태원·명궁은 필드가 아니라 네 기둥에서 계산하는 속성입니다. 생성자 인자가 늘지 않아 위치 인자로 만든 결과도 앞선
+버전과 같은 필드에 들어갑니다. JSON 에는 필드 뒤에 실립니다([`to_json_dict`](#to_json_dict)).
 
 ### `FourPillars`
 
@@ -734,12 +740,12 @@ equation_of_time_minutes(moment: datetime) -> float
 | `element_counts` | [`ElementCounts`](#elementcounts) | 여섯 글자의 오행 분포(합계 6) |
 | `gyeokguk` | [`Gyeokguk`](#gyeokguk) `\| None` | 일간·월지만으로 정해지는 건록격·양인격일 때만 있고, 그 밖은 `None`(투출을 볼 시간이 빠짐) |
 | `yongsin` | [`ThreePillarYongsin`](#threepillaryongsin) | 억부용신은 `None`, 조후용신은 일간·월지로 정한 후보 |
-| `taiwon` | [`Pillar`](#pillar) | 태원(월주만으로 정하므로 네 기둥과 같음) |
 | `luck_pillars` | [`LuckPillarOrder`](#luckpillarorder) `\| None` | 대운의 방향과 간지 순서. `gender` 를 줬을 때만 있습니다 |
 
 | 속성 | 반환 | 설명 |
 | --- | --- | --- |
 | `strength` | `None` | 일간의 강약 — 늘 `None`(판정 보류). 필드가 아니어서 `dataclasses.replace` 등으로 값을 넣을 수 없습니다 |
+| `taiwon` | [`Pillar`](#pillar) | 태원 — 월주만으로 정하므로 네 기둥과 같습니다 |
 | `myeonggung` | `None` | 명궁 — 시지가 있어야 정해지므로 늘 `None`(판정 보류) |
 
 ### `ThreePillars`

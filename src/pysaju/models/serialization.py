@@ -4,7 +4,9 @@
 ``list``·``str``·``int``·``float``·``bool``·``None`` 로만 된 새 값으로 풀어 줍니다. 규칙은 다음뿐입니다.
 
 - 데이터클래스 → ``dict``. 키는 필드 이름을 선언 순서대로 쓰고, 한글·한자 표기 프로퍼티(``korean``·``hanja``)가
-  있으면 그 뒤에 붙입니다. 그 밖의 프로퍼티(``gains``·``total`` 처럼 필드에서 바로 셀 수 있는 값)는 싣지 않습니다.
+  있으면 그 뒤에 붙입니다. 결과의 일부인데 생성자를 늘리지 않으려고 프로퍼티로 둔 파생 기둥(``SajuResult`` 의
+  ``taiwon``·``myeonggung``)은 필드 바로 뒤에 싣습니다. 그 밖의 프로퍼티(``gains``·``total`` 처럼 필드에서 바로 셀 수
+  있는 값)는 싣지 않습니다.
 - 생시를 모를 때의 세 모델(``ThreePillars``·``ThreePillarsResult``·``ThreePillarYongsin``)은 네 기둥 쪽 짝의 **직접
   키를 같은 순서로** 냅니다. 늘 ``None`` 인 판정 보류 자리(``hour``·``strength``·``balance``·``myeonggung``)도
   ``null`` 로 싣습니다.
@@ -65,6 +67,8 @@ _PUBLIC_MODELS: Final = frozenset({
 
 #: 함께 싣는 표기 프로퍼티. 필드가 아니라 프로퍼티로 계산되지만 받는 쪽이 표의 다른 값 없이 바로 보여 줄 수 있습니다.
 _DISPLAY_PROPERTIES: Final = ("korean", "hanja")
+#: 필드 뒤에 싣는 파생 프로퍼티 — 결과의 일부지만 생성자 호환을 지키려고 필드로 두지 않은 값
+_DERIVED_PROPERTIES: Final[dict[type, tuple[str, ...]]] = {SajuResult: ("taiwon", "myeonggung")}
 #: 생시를 모를 때의 모델 → 키와 순서를 빌려 올 네 기둥 쪽 짝
 _SAME_KEYS_AS: Final[dict[type, type]] = {
     ThreePillars: FourPillars,
@@ -90,8 +94,9 @@ def _keys(cls: type) -> tuple[str, ...]:
         msg = f"데이터클래스가 아닙니다: {cls.__name__}"
         raise TypeError(msg)
     fields = tuple(field.name for field in dataclasses.fields(cls))
+    derived = _DERIVED_PROPERTIES.get(cls, ())
     display = tuple(name for name in _DISPLAY_PROPERTIES if isinstance(getattr(cls, name, None), property))
-    return (*fields, *display)
+    return (*fields, *derived, *display)
 
 
 def _convert(value: object) -> JsonValue:

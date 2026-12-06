@@ -34,7 +34,7 @@ from pysaju.solar_time.true_solar_time import BirthMoment
 RESULT_KEYS = [
     "year", "month", "day", "hour", "ten_gods", "void_branches", "hidden_stems", "hidden_stem_ten_gods",
     "twelve_stages", "relations", "twelve_spirits", "spirits", "nayin", "element_counts", "strength", "gyeokguk",
-    "yongsin", "taiwon", "myeonggung", "luck_pillars",
+    "yongsin", "luck_pillars", "taiwon", "myeonggung",
 ]  # fmt: skip
 
 

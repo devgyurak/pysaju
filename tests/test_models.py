@@ -39,6 +39,7 @@ from pysaju import (
     Spirit,
     TenGodChart,
     TenGodPair,
+    ThreePillarsResult,
     TrueSolarTime,
     TwelveSpiritChart,
     TwelveStageChart,
@@ -296,3 +297,45 @@ def test_public_callables_live_in_public_modules(name: str) -> None:
     # then
     assert importlib.import_module(module) is not None
     assert not any(part.startswith("_") for part in module.split(".")[1:])
+
+
+#: develop(da9a9c2) 의 생성자 필드 순서 — 공개 결과 모델의 위치 인자 호환을 고정합니다. 태원·명궁은 필드가 아니라
+#: 프로퍼티라 이 순서에 들지 않습니다.
+PREVIOUS_FIELDS = {
+    "SajuResult": [
+        "year", "month", "day", "hour", "ten_gods", "void_branches", "hidden_stems", "hidden_stem_ten_gods",
+        "twelve_stages", "relations", "twelve_spirits", "spirits", "nayin", "element_counts", "strength", "gyeokguk",
+        "yongsin", "luck_pillars",
+    ],
+    "ThreePillarsResult": [
+        "year", "month", "day", "ten_gods", "void_branches", "hidden_stems", "hidden_stem_ten_gods", "twelve_stages",
+        "relations", "twelve_spirits", "spirits", "nayin", "element_counts", "gyeokguk", "yongsin", "luck_pillars",
+    ],
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("model", [SajuResult, ThreePillarsResult], ids=lambda m: m.__name__)
+def test_result_constructor_keeps_the_previous_positional_fields(model: type[SajuResult | ThreePillarsResult]) -> None:
+    # when
+    names = [f.name for f in dataclasses.fields(model)]
+
+    # then
+    assert names == PREVIOUS_FIELDS[model.__name__]
+
+
+@pytest.mark.parametrize("birth", [(1987, 3, 8, 7, 40), (1987, 3, 8)], ids=["four-pillars", "three-pillars"])
+def test_result_rebuilt_from_previous_positional_arguments_keeps_luck_and_palaces(birth: tuple[int, ...]) -> None:
+    # given
+    saju = calculate_four_pillars(*birth, gender="male")
+    previous_arguments = [getattr(saju, name) for name in PREVIOUS_FIELDS[type(saju).__name__]]
+
+    # when
+    rebuilt = type(saju)(*previous_arguments)
+
+    # then
+    assert (rebuilt, rebuilt.luck_pillars, rebuilt.taiwon, rebuilt.myeonggung) == (
+        saju,
+        saju.luck_pillars,
+        saju.taiwon,
+        saju.myeonggung,
+    )
