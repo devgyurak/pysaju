@@ -393,7 +393,8 @@ find_spirits(pillars: FourPillars | ThreePillars, *, extra: Mapping[str, Pillar]
 ```
 
 성립한 신살을 [`Spirit`](#spirit) 의 튜플로, `SPIRITS` 순서(괴강·천을귀인·양인·월덕·문창·천덕·월덕합·천덕합·금여)로 돌려줍니다. 하나도
-없으면 빈 튜플입니다. `noble_geng` 은 기준 천간이 경일 때의 천을귀인 자리, `blade` 는 양인을 낼 천간, `literary_xin` 은
+없으면 빈 튜플입니다. 뒤의 넷(천덕·월덕합·천덕합·금여)은 v0.5.0 다음에 더해졌습니다 — 앞 다섯의 판정과 순서는 그대로이고,
+결과 튜플을 통째로 비교하는 코드는 새 이름을 함께 다뤄야 합니다([v0.5.0 까지와 달라진 점](four-pillars.md#신살)). `noble_geng` 은 기준 천간이 경일 때의 천을귀인 자리, `blade` 는 양인을 낼 천간, `literary_xin` 은
 기준 천간이 신일 때의 문창 자리입니다([`NobleGeng` · `BladeRule` · `LiteraryXin` 값](#noblegeng--bladerule--literaryxin-값)). `base` 는
 천을귀인·양인·문창·금여를 셀 천간으로 `"day"`(일간, 기본)·`"year"`(연간)입니다([`SpiritBase` 값](#spiritbase-값)) — 괴강·월덕·천덕·월덕합·천덕합은
 그대로이고, 연간 기준이면 연지는 세지 않고 월·일·시 지지만 봅니다. 안내: [연간으로 보기](four-pillars.md#연간으로-보기). `SajuResult` 를 그대로 넘길 수 있고, 기본값이면 결과의
