@@ -31,6 +31,7 @@ from pysaju.options import (
     LITERARY_XIN_RULES,
     NOBLE_GENG_RULES,
     PUNISHMENT_RULES,
+    SMALL_LUCK_METHODS,
     SPIRIT_BASES,
     STRENGTH_METHODS,
     YIN_DIRECTIONS,
@@ -46,6 +47,7 @@ from pysaju.options import (
     LiteraryXin,
     NobleGeng,
     PunishmentRule,
+    SmallLuckMethod,
     SpiritBase,
     StrengthMethod,
     TwelveSpirit,
@@ -291,6 +293,18 @@ def require_strength_method(value: object, name: str = "method") -> StrengthMeth
         if value == method:
             return method
     msg = f"{name}: 지원하는 값은 {STRENGTH_METHODS!r} 입니다 (받은 값 {value!r})"
+    raise InvalidInputError(msg)
+
+
+def require_small_luck_method(value: object, name: str = "method") -> SmallLuckMethod:
+    """``"hour"``·``"fixed"`` 중 하나."""
+    if not isinstance(value, str):
+        msg = f"{name}: str 가 와야 하는데 {_show(value)} 이(가) 왔습니다"
+        raise TypeError(msg)
+    for method in SMALL_LUCK_METHODS:
+        if value == method:
+            return method
+    msg = f"{name}: 지원하는 값은 {SMALL_LUCK_METHODS!r} 입니다 (받은 값 {value!r})"
     raise InvalidInputError(msg)
 
 

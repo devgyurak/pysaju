@@ -204,6 +204,30 @@ get_luck_pillars(
 마지막 대운의 교운 순간(`LuckPillar.start`)이 9999년을 넘으면 `datetime` 으로 나타낼 수 없어
 `InvalidInputError` 입니다. 교운 순간을 정하는 규칙은 [사주 계산의 대운 절](four-pillars.md#대운).
 
+### `get_small_luck`
+
+```py
+get_small_luck(
+    saju: SajuResult | ThreePillarsResult,
+    age: int,
+    *,
+    method: SmallLuckMethod = "hour",
+) -> SmallLuck
+```
+
+`age` 세(세는나이, 태어난 해가 1세)의 소운을 돌려줍니다. 안내: [소운](four-pillars.md#소운).
+
+| 인자 | 설명 |
+| --- | --- |
+| `saju` | `gender` 를 넘겨 계산한 사주. 소운의 방향이 남녀로 갈려 성별 없는 사주는 `InvalidInputError` 입니다 |
+| `age` | 1~120 |
+| `method` | [`SmallLuckMethod` 값](#smallluckmethod-값). `"hour"`(기본)는 시주에서 대운과 같은 방향으로, `"fixed"` 는 남자 병인 순행·여자 임신 역행 |
+
+| | |
+| --- | --- |
+| 반환 | [`SmallLuck`](#smallluck) |
+| 예외 | `age` 가 범위 밖이거나 모르는 `method` 문자열, 성별 없는 사주, 생시를 모르는 사주에 `"hour"` 면 [`InvalidInputError`](#invalidinputerror). `age` 가 `int` 가 아니면(`bool`·`float` 포함), `method` 가 문자열이 아니면, `saju` 가 사주 결과가 아니면 `TypeError` |
+
 ---
 
 ## 세운 · 월운
@@ -959,6 +983,7 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 | --- | --- | --- |
 | `name` | `ElementBasis` | `"characters"` · `"hidden_stems"` — `get_element_counts` 의 세는 단위 |
 | `StrengthMethod` | `"gains"` · `"majority"` — `get_day_master_strength` 의 방법 |
+| `SmallLuckMethod` | `"hour"` · `"fixed"` — `get_small_luck` 의 시작 |
 | `DayMasterLevel` | `"신강"` · `"신약"` |
 | `HiddenSlot` | `"main"` · `"middle"` · `"initial"` — 지장간의 정기·중기·여기 자리 |
 | `GyeokgukName` | `"건록격"` · `"양인격"` · `"월겁격"` · `"식신격"` · `"상관격"` · `"편재격"` · `"정재격"` · `"편관격"` · `"정관격"` · `"편인격"` · `"정인격"` |
@@ -1146,6 +1171,18 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 
 대운수(시작 나이)·시작 연월일수·교운 순간은 출생 순간부터 절입까지의 시간으로 정하므로 담지 않습니다.
 
+### `SmallLuck`
+
+소운 하나. 안내: [소운](four-pillars.md#소운).
+
+| 필드 · 속성 | 타입 | 설명 |
+| --- | --- | --- |
+| `age` | `int` | 세는나이(태어난 해가 1세) |
+| `pillar` | [`Pillar`](#pillar) | 그 나이의 소운 간지 |
+| `ten_gods` | [`TenGodPair`](#tengodpair) | 일간 기준 십신(지지는 본기) |
+| `method` | `SmallLuckMethod` | 시작을 정한 법(`"hour"`·`"fixed"`) |
+| `korean` | `str` | 간지의 한글 표기(`"계사"`) |
+
 ### `YearlyLuck`
 
 세운 하나. 안내: [세운과 월운](four-pillars.md#세운과-월운).
@@ -1269,6 +1306,15 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 | `basis` | `ELEMENT_BASIS_HIDDEN_STEMS` | `"hidden_stems"` | 천간 넷과 네 지지의 지장간 천간 전부를 한 글자씩 셉니다 |
 | `method` | `STRENGTH_GAINS` | `"gains"` | 득령·득지·득세 가운데 둘 이상이면 신강(기본) |
 | `method` | `STRENGTH_MAJORITY` | `"majority"` | 일간을 뺀 일곱 글자 가운데 일간을 돕는 글자가 넷 이상이면 신강 |
+
+### `SmallLuckMethod` 값
+
+소운을 어디서 시작할지입니다(「삼명통회」 論小運).
+
+| 상수 | 값 | 뜻 |
+| --- | --- | --- |
+| `SMALL_LUCK_HOUR` | `"hour"` | 시주에서 시작해 대운과 같은 방향으로 한 해 한 칸. 1세가 시주의 다음·앞 간지(기본) |
+| `SMALL_LUCK_FIXED` | `"fixed"` | 남자는 1세 병인에서 순행, 여자는 1세 임신에서 역행 |
 
 ### `GyeokgukSource` 값
 

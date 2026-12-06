@@ -35,6 +35,7 @@ from pysaju import (
     get_monthly_luck,
     get_myeonggung,
     get_nayin,
+    get_small_luck,
     get_taiwon,
     get_twelve_stage_chart,
     get_yearly_luck,
@@ -250,6 +251,60 @@ def luck_comparisons() -> tuple[tuple[Sample, str, bool, bool, tuple[str, ...], 
                 )
             )
     return tuple(rows)
+
+
+@cache
+def small_luck_comparisons() -> tuple[
+    tuple[Sample, str, tuple[str, str], tuple[str, str], dict[int, str], dict[int, str]], ...
+]:
+    """(표본, 성별, 우리 연주·시주, ``lunar_python`` 연주·시주, 우리 소운, ``lunar_python`` 소운).
+
+    ``lunar_python`` 의 소운(``getXiaoYun``)은 시주에서 대운과 같은 방향으로 한 해 한 칸이고 1세가 태어난 해입니다 —
+    우리 ``"hour"`` 법과 같은 정의라 나이별 간지를 그대로 맞댑니다. 시주는 한국 표준시(서머타임을 걷어 낸 벽시계)로
+    봐야 하므로 ``lunar_python`` 에도 그 벽시계를 넣고, 연주·시주가 같은지를 먼저 확인합니다.
+    """
+    rows = []
+    for s in samples()[::3]:
+        local = from_unix(s.instant, SEOUL)
+        standard = local - (local.dst() or timedelta(0))
+        eight_char = Solar.fromYmdHms(*_ymdhm(standard), local.second).getLunar().getEightChar()
+        for gender, code in (("male", 1), ("female", 0)):
+            ours = calculate_four_pillars(*s.wall, gender=gender)
+            theirs = {x.getAge(): x.getGanZhi() for d in eight_char.getYun(code).getDaYun()[:3] for x in d.getXiaoYun()}
+            rows.append(
+                (
+                    s,
+                    gender,
+                    (ours.year.hanja, ours.hour.hanja),
+                    (eight_char.getYear(), eight_char.getTime()),
+                    {age: get_small_luck(ours, age).pillar.hanja for age in theirs},
+                    theirs,
+                )
+            )
+    return tuple(rows)
+
+
+def test_small_luck_inputs_agree_with_lunar_python() -> None:
+    # given
+    rows = small_luck_comparisons()
+
+    # when
+    differing_inputs = [(s, g) for s, g, ours, theirs, _, _ in rows if ours != theirs]
+
+    # then
+    assert differing_inputs == []
+
+
+def test_small_luck_never_disagrees_with_lunar_python() -> None:
+    # given
+    rows = small_luck_comparisons()
+
+    # when
+    compared = sum(len(theirs) for *_, theirs in rows)
+    disagreements = [(s, g) for s, g, _, _, ours, theirs in rows if ours != theirs]
+
+    # then
+    assert (compared > 10_000, disagreements) == (True, [])
 
 
 def test_luck_direction_and_cycle_never_disagree() -> None:

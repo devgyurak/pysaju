@@ -138,6 +138,15 @@ StrengthMethod: TypeAlias = Literal["gains", "majority"]
 STRENGTH_GAINS: Final = "gains"
 STRENGTH_MAJORITY: Final = "majority"
 STRENGTH_METHODS: Final = (STRENGTH_GAINS, STRENGTH_MAJORITY)
+#: 소운(小運)을 어디서 시작할지 — 「삼명통회」 권2 論小運 이 함께 적은 두 법.
+#:
+#: - ``"hour"`` — 시주에서 시작해 대운과 같은 방향으로 한 해 한 칸(醉醒子 의 법, 「童限未交大運專用此法」). 1세가 시주의
+#:   다음(순행) 또는 앞(역행) 간지입니다. 기본값입니다.
+#: - ``"fixed"`` — 남자는 병인에서 순행, 여자는 임신에서 역행(「男起丙寅順行女起壬申逆行」). 1세가 병인·임신입니다.
+SmallLuckMethod: TypeAlias = Literal["hour", "fixed"]
+SMALL_LUCK_HOUR: Final = "hour"
+SMALL_LUCK_FIXED: Final = "fixed"
+SMALL_LUCK_METHODS: Final = (SMALL_LUCK_HOUR, SMALL_LUCK_FIXED)
 #: 일간의 강약 — 신강(身強)·신약(身弱)
 DayMasterLevel: TypeAlias = Literal["신강", "신약"]
 #: 지장간이 놓인 자리 — 정기(본기)·중기·여기
