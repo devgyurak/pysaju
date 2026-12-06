@@ -9,7 +9,7 @@ pysaju 가 공개하는 이름 전부입니다. 처음이라면 [README](../READ
 이 문서는 `tests/test_docs.py` 가 코드와 대조합니다. 공개 이름·함수 시그니처·모델의 필드가
 어긋나면 테스트가 실패하므로, 코드를 바꿨다면 여기도 함께 고쳐야 합니다.
 
-- [사주](#사주) · [십신 · 공망 · 대운](#십신--공망--대운) · [세운 · 월운](#세운--월운) · [일진 · 일운](#일진--일운) · [삼재](#삼재) · [지장간](#지장간) · [12운성](#12운성) · [12신살](#12신살) · [신살](#신살) · [납음오행](#납음오행) · [오행 분포 · 강약](#오행-분포--강약) · [격국](#격국) · [용신](#용신) · [합·충·형·파·해](#합충형파해) · [오행 · 음양](#오행--음양)
+- [사주](#사주) · [JSON 직렬화](#json-직렬화) · [십신 · 공망 · 대운](#십신--공망--대운) · [세운 · 월운](#세운--월운) · [일진 · 일운](#일진--일운) · [삼재](#삼재) · [지장간](#지장간) · [12운성](#12운성) · [12신살](#12신살) · [신살](#신살) · [납음오행](#납음오행) · [오행 분포 · 강약](#오행-분포--강약) · [격국](#격국) · [용신](#용신) · [합·충·형·파·해](#합충형파해) · [오행 · 음양](#오행--음양)
 - [양력 · 음력](#양력--음력) · [24절기 · 태양](#24절기--태양)
 - [모델](#모델) · [옵션과 타입 별칭](#옵션과-타입-별칭) · [상수](#상수) · [예외](#예외)
 
@@ -70,6 +70,47 @@ four_pillars_to_string(pillars: FourPillars) -> str
 
 네 기둥을 `"정묘연주, 계묘월주, 병진일주, 임진시주"` 형식의 문자열로 만듭니다. `str(pillars)` 와
 같습니다.
+
+---
+
+## JSON 직렬화
+
+결과 모델을 JSON 으로 옮깁니다. 안내: [JSON 으로 내보내기](four-pillars.md#json-으로-내보내기).
+
+### `to_json_dict`
+
+```py
+to_json_dict(value: object) -> dict[str, JsonValue]
+```
+
+pysaju 의 결과 모델 하나(`SajuResult`·`ThreePillarsResult`·`LuckPillar`·`YearlyLuck`·`SolarTerm`·`LunarDate` …
+[모델](#모델)의 어느 것이든)를 JSON 이 표현하는 값만으로 된 새 `dict` 로 풉니다. 부를 때마다 새로 만들므로 고쳐도
+결과 모델은 그대로입니다.
+
+| 모델의 값 | JSON 쪽 값 |
+| --- | --- |
+| 모델(데이터클래스) | 객체. 키는 필드 이름을 선언 순서대로, 그 뒤에 표기 프로퍼티 `korean`·`hanja` 가 있으면 함께(기둥·격국·신살·대운 칸 …). `gains`·`total` 처럼 필드에서 바로 셀 수 있는 프로퍼티는 싣지 않습니다 |
+| `ThreePillarsResult`·`ThreePillars`·`ThreePillarYongsin` | 네 기둥 쪽 짝(`SajuResult`·`FourPillars`·`Yongsin`)과 같은 키를 같은 순서로. 판정 보류 자리(`hour`·`strength`·`balance`)는 `null` |
+| `tuple` | 배열 |
+| `datetime` | ISO 8601 문자열, UTC 오프셋 포함(`"2025-03-20T09:01:00+00:00"`) |
+| `str`·`int`·`bool`·`None` | 그대로 |
+
+| | |
+| --- | --- |
+| 반환 | `dict[str, JsonValue]` — `JsonValue` 는 `dict[str, JsonValue] \| list[JsonValue] \| str \| int \| float \| bool \| None` 인 타입 별칭입니다 |
+| 예외 | 모델이 아니면 `TypeError` — 모델의 튜플(`get_solar_terms_of_year` 의 결과 등)도 마찬가지이니 `[to_json_dict(t) for t in terms]` 처럼 하나씩 옮기세요 |
+
+JSON 에서 모델을 다시 만드는 역방향은 없습니다.
+
+### `to_json`
+
+```py
+to_json(value: object, *, indent: int | None = None) -> str
+```
+
+[`to_json_dict`](#to_json_dict) 의 결과를 JSON 문자열로 적습니다. 한글·한자는 `\uXXXX` 로 바꾸지 않고 그대로 둡니다.
+`indent` 는 `None`(한 줄) 또는 0~16 의 정수이고, 범위 밖이면 `InvalidInputError`, `int` 가 아니면(`bool`·`float`
+포함) `TypeError` 입니다.
 
 ---
 
@@ -1219,7 +1260,7 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 
 ### 타입 별칭
 
-타입 힌트에 쓰는 `Literal` 별칭입니다.
+타입 힌트에 쓰는 별칭입니다. 선택지는 `Literal` 별칭입니다.
 
 | 별칭 | 값 |
 | --- | --- |
@@ -1244,6 +1285,12 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 | `RelationKind` | `"천간합"` · `"천간충"` · `"육합"` · `"삼합"` · `"반합"` · `"방합"` · `"충"` · `"형"` · `"파"` · `"해"` |
 | `HalfCombinationRule` | `"cardinal"` · `"any"` · `"off"` |
 | `PunishmentRule` | `"pair"` · `"triple"` |
+
+`Literal` 이 아닌 별칭은 하나입니다.
+
+| 별칭 | 뜻 |
+| --- | --- |
+| `JsonValue` | `dict[str, JsonValue] \| list[JsonValue] \| str \| int \| float \| bool \| None` — [`to_json_dict`](#to_json_dict) 가 돌려주는 중첩 값 |
 
 ---
 
