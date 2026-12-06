@@ -33,7 +33,7 @@
 | [12운성](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#12운성) | `get_twelve_stage` · `get_twelve_stage_chart` | 장생~양, 양생음사·음양동생과 화토·수토동법 선택 |
 | [합·충·형·파·해](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#합충형파해) | `find_relations` | 천간합·천간충·육합·삼합·반합·방합·충·형·파·해, 대운·세운 기둥까지 함께 |
 | [12신살](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#12신살) | `get_twelve_spirit` · `get_twelve_spirit_chart` | 겁살~화개(역마·도화·화개·장성 포함), 연지·일지 기준 선택 |
-| [신살](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#신살) | `find_spirits` | 괴강·천을귀인·양인·월덕·문창의 성립과 자리, 경 천을귀인·음간 양인·신 문창 이문 선택 |
+| [신살](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#신살) | `find_spirits` | 괴강·천을귀인·양인·월덕·문창의 성립과 자리, 대운·세운 기둥까지 함께, 경 천을귀인·음간 양인·신 문창 이문 선택 |
 | [납음오행](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#납음오행) | `get_nayin` · `get_nayin_chart` | 60갑자 서른 쌍의 이름(해중금·노중화 …)과 오행, 사주와 함께 계산 |
 | [오행 분포 · 일간 강약](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#오행-분포와-강약) | `get_element_counts` · `get_day_master_strength` · `find_roots` · `find_revealed_stems` | 오행별 글자 수, 득령·득지·득세로 가른 신강·신약, 통근·투출 |
 | [격국](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#격국) | `get_gyeokguk` | 월령으로 정한 건록격·양인격·월겁격과 십신 여덟 격, 투출 우선·정기 선택 |

@@ -389,14 +389,21 @@ get_twelve_spirit_chart(pillars: FourPillars, *, base: SpiritBase = "year") -> T
 ### `find_spirits`
 
 ```py
-find_spirits(pillars: FourPillars | ThreePillars, *, noble_geng: NobleGeng = "ox_goat", blade: BladeRule = "yang", literary_xin: LiteraryXin = "dog") -> tuple[Spirit, ...]
+find_spirits(pillars: FourPillars | ThreePillars, *, extra: Mapping[str, Pillar] | None = None, noble_geng: NobleGeng = "ox_goat", blade: BladeRule = "yang", literary_xin: LiteraryXin = "dog") -> tuple[Spirit, ...]
 ```
 
 성립한 신살을 [`Spirit`](#spirit) 의 튜플로, `SPIRITS` 순서(괴강·천을귀인·양인·월덕·문창)로 돌려줍니다. 하나도
 없으면 빈 튜플입니다. `noble_geng` 은 경 일간의 천을귀인 자리, `blade` 는 양인을 낼 천간, `literary_xin` 은 신 일간의
 문창 자리입니다([`NobleGeng` · `BladeRule` · `LiteraryXin` 값](#noblegeng--bladerule--literaryxin-값)). `SajuResult` 를 그대로 넘길 수 있고, 기본값이면 결과의
 `spirits` 와 같습니다. 생시를 모르는 세 기둥(`ThreePillars`·`ThreePillarsResult`)이면 연·월·일 기둥만 봅니다.
+
+`extra` 는 함께 볼 운의 기둥들입니다([`find_relations`](#find_relations) 의 `extra` 와 같은 모양 — 키는 위치 이름, 값은
+`Pillar`). 기준(일주·일간·월지)은 원국에서만 정하고, `extra` 의 기둥은 신살이 놓이는 자리로만 더해져 `positions` 에 원국
+기둥 다음, 넣은 순서대로 들어갑니다. 안내: [운의 기둥과 함께 보기](four-pillars.md#운의-기둥과-함께-보기).
+
 `FourPillars`·`ThreePillars` 가 아니면 `TypeError`, 옵션이 문자열이 아니면 `TypeError`, 모르는 문자열이면 `InvalidInputError`.
+`extra` 가 `Mapping` 이 아니거나 키가 `str` 이 아니거나 값이 `Pillar` 가 아니면 `TypeError`, 키가 빈 문자열이거나
+`"year"`·`"month"`·`"day"`·`"hour"` 와 겹치면 `InvalidInputError`.
 
 ---
 
@@ -905,7 +912,7 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 | 필드 · 프로퍼티 | 타입 | 설명 |
 | --- | --- | --- |
 | `name` | `SpiritName` | 신살 이름(`"괴강"`·`"천을귀인"`·`"양인"`·`"월덕"`·`"문창"`) |
-| `positions` | `tuple[str, ...]` | 신살이 놓인 기둥 이름(`"year"`·`"month"`·`"day"`·`"hour"`)을 연→시 순서로. 비어 있지 않습니다 |
+| `positions` | `tuple[str, ...]` | 신살이 놓인 기둥 이름(`"year"`·`"month"`·`"day"`·`"hour"`)을 연→시 순서로, 이어서 `find_spirits` 의 `extra` 키를 넣은 순서로. 비어 있지 않습니다 |
 | `hanja` | `str` | 이름의 한자(`"魁罡"`·`"天乙貴人"`·`"羊刃"`·`"月德"`·`"文昌"`) |
 
 ### `Nayin`
