@@ -9,6 +9,7 @@
 - [기둥이 바뀌는 때](#기둥이-바뀌는-때)
 - [음력 생일](#음력-생일)
 - [밤 11시 생](#밤-11시-생)
+- [해외에서 태어났을 때](#해외에서-태어났을-때)
 - [생시를 모를 때](#생시를-모를-때)
 - [십신과 공망](#십신과-공망)
 - [지장간](#지장간)
@@ -29,7 +30,8 @@
 ## 기본 사용
 
 연·월·일·시·분을 차례로 넘깁니다. 시각은 **한국에서 기록된 시각**(시계에 적힌 그대로)입니다. 생시를 모르면 시·분을
-빼고 날짜만 넘깁니다([생시를 모를 때](#생시를-모를-때)).
+빼고 날짜만 넘깁니다([생시를 모를 때](#생시를-모를-때)). 한국 밖에서 태어났다면
+[해외에서 태어났을 때](#해외에서-태어났을-때)를 보세요.
 
 ```python
 from pysaju import calculate_four_pillars
@@ -168,6 +170,79 @@ for boundary in ("midnight", "jasi", "splitJasi"):
 # jasi 기미 갑자
 # splitJasi 무오 갑자
 ```
+
+## 해외에서 태어났을 때
+
+`calculate_four_pillars` 는 시각을 한국 시계로 읽습니다. 다른 나라의 시계로 기록된 출생은
+`calculate_four_pillars_from_datetime` 에 **시간대가 붙은 `datetime`** 을 넘깁니다. `zoneinfo` 의 IANA 시간대를 붙이면
+그때 그곳의 서머타임까지 반영됩니다.
+
+```python
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from pysaju import calculate_four_pillars_from_datetime
+
+new_york = ZoneInfo("America/New_York")
+calculate_four_pillars_from_datetime(datetime(2000, 1, 1, 10, 0, tzinfo=new_york))
+# 기묘연주, 병자월주, 무오일주, 정사시주   ← 뉴욕 날짜 1월 1일, 사시
+
+calculate_four_pillars(2000, 1, 2, 0, 0)
+# 기묘연주, 병자월주, 기미일주, 갑자시주   ← 같은 순간을 한국 시계로 기록하면 1월 2일 자시
+```
+
+한국 기록과 같은 원칙을 따릅니다.
+
+| 무엇 | 어떻게 정하나 |
+| --- | --- |
+| 연주·월주 | `datetime` 이 가리키는 실제 순간을 절입과 비교합니다. 출생지가 어디든 같은 순간이면 같은 연주·월주입니다 |
+| 일주·시주 | 출생지 벽시계에서 서머타임(`dst()`)만 걷어 낸 표준시로 정합니다. 뉴욕의 여름 13:30 은 표준시 12:30 이라 오시입니다(아래 첫 줄) |
+| 진태양시 | `longitude=` 에 출생지 경도(서경은 음수)를 주면 그 해시계로 일주·시주를 정합니다(경도 1° 마다 4분, 균시차 포함 — 빼려면 `equation_of_time=False`). 워싱턴 D.C. 의 11:10 은 해시계로 10:59 무렵이라 사시입니다(아래 마지막 줄). **기본 경도는 없습니다** — 경도를 주지 않으면 진태양시를 쓰지 않으므로, 한국 경도 127.5° 가 모르는 사이 끼어들지 않습니다. 한국 경도를 원하면 `longitude=127.5` 처럼 직접 주세요 |
+| `day_boundary`·`gender` | `calculate_four_pillars` 와 같습니다 |
+
+```python
+from datetime import timedelta, timezone
+
+calculate_four_pillars_from_datetime(
+    datetime(2021, 7, 1, 13, 30, tzinfo=new_york)
+).hour  # Pillar(heavenly_stem='임', earthly_branch='오')
+calculate_four_pillars_from_datetime(
+    datetime(2021, 7, 1, 13, 30, tzinfo=timezone(timedelta(hours=-4)))
+).hour  # Pillar(heavenly_stem='계', earthly_branch='미')
+
+birth = datetime(2000, 1, 1, 11, 10, tzinfo=new_york)  # 워싱턴 D.C.(서경 77°, 시간대는 뉴욕과 같음)
+calculate_four_pillars_from_datetime(birth).hour  # Pillar(heavenly_stem='무', earthly_branch='오')
+calculate_four_pillars_from_datetime(birth, longitude=-77.0).hour  # Pillar(heavenly_stem='정', earthly_branch='사')
+```
+
+`datetime.timezone` 같은 고정 오프셋은 서머타임 여부를 알려 주지 않아(`dst()` 가 `None`) 벽시계를 그대로 씁니다. 서머타임
+시기의 기록이라면 IANA 시간대를 붙이세요. `Asia/Seoul` 을 붙이면 같은 연·월·일·시·분을 `calculate_four_pillars` 에 넣은
+결과와 같습니다(서머타임이 끝나며 두 번 나온 시각은 `fold=0` 일 때. `fold=1` 은 뒤 순간을 가리키는 이 함수만의 입력입니다).
+
+**서머타임을 무엇으로 아나** — 걷어 낼 한 시간은 `tzinfo` 의 `dst()` 가 정합니다. 대부분의 지역은 시간대 자료가 같은
+값을 주지만, 아일랜드처럼 여름 시각을 법정 표준시로 두는 곳은 자료의 빌드(운영체제의 자료와 `tzdata` 패키지)에 따라
+여름을 "서머타임 1시간" 으로도, "표준시" 로도 적어 시주가 갈릴 수 있습니다. 어느 환경에서나 같은 결과가 필요하면,
+표준으로 볼 오프셋을 정해 **같은 순간을** `astimezone` 으로 그 고정 오프셋에 옮겨 넘기세요. 고정 오프셋은 벽시계를 그대로
+씁니다.
+
+```python
+dublin = ZoneInfo("Europe/Dublin")
+birth = datetime(2021, 7, 20, 13, 30, tzinfo=dublin)  # 13:30 IST(UTC+1)
+calculate_four_pillars_from_datetime(birth.astimezone(timezone.utc)).hour.earthly_branch  # '오'   ← 12:30 GMT 로 고정
+```
+
+`replace(tzinfo=…)` 는 쓰지 마세요. 벽시계 숫자(13:30)는 그대로 두고 시간대만 바꾸므로 출생 순간 자체가 한 시간
+옮겨집니다. `astimezone` 은 순간을 지키고 벽시계 숫자를 바꿉니다.
+
+시계가 앞으로 뛰어 그 지역에 없던 시각(서머타임이 시작하는 밤, 날짜변경선을 옮긴 사모아의 2011-12-30)이 들어오면,
+파이썬이 그 벽시계에 붙이는 순간을 쓰고 날짜·시진은 그 순간의 실제 벽시계로 정합니다. 그래서 같은 출생지 시간대에서,
+건너뛴 벽시계 입력과 이를 UTC 왕복으로 정규화한 입력(`birth.astimezone(timezone.utc).astimezone(birth.tzinfo)`)은 같은
+사주입니다. 서로 다른 출생지 시간대로 표시하면 같은 순간이라도 일주·시주는 달라질 수 있습니다.
+
+- 연도는 출생지 벽시계의 날짜로 1800~2300년입니다. 초 아래는 버립니다.
+- 시간대가 없는(naive) `datetime` 은 `TypeError` 입니다.
+- 생시를 모르는 해외 출생은 받지 않습니다. 날짜만으로 기둥을 정하는 [생시를 모를 때](#생시를-모를-때)는 한국 기록만
+  다룹니다.
 
 ## 생시를 모를 때
 
@@ -1607,6 +1682,7 @@ EARTHLY_BRANCHES[(solar_to_lunar(1987, 2, 1).year - 4) % 12]  # '묘'  ← 설�
 | 양력 날짜 | 1800~2300년 |
 | 음력 날짜(`lunar=True`) | 1800~2100년 |
 | 시 · 분 | 0~23 · 0~59, 또는 둘 다 생략(생시를 모름) |
+| 시간대가 붙은 `datetime`([해외에서 태어났을 때](#해외에서-태어났을-때)) | 출생지 벽시계의 날짜로 1800~2300년 |
 
 잘못된 입력은 조용히 넘어가지 않고 예외로 알립니다.
 
@@ -1614,6 +1690,8 @@ EARTHLY_BRANCHES[(solar_to_lunar(1987, 2, 1).year - 4) % 12]  # '묘'  ← 설�
 | --- | --- |
 | 범위 밖, 달력에 없는 날(2023-02-29), 없는 윤달, 모르는 `day_boundary`·`gender` 문자열(`"zi"`·`"m"`) | `pysaju.InvalidInputError` |
 | 시·분 가운데 하나만 줌, 생시 없이 `true_solar_time`·`day_boundary="jasi"`·`"splitJasi"`, 생시 없이 넘긴 날짜 안에서 기둥이 갈림([생시를 모를 때](#생시를-모를-때)) | `pysaju.InvalidInputError` |
+| `calculate_four_pillars_from_datetime` 에 범위 밖 `longitude`, 또는 `longitude` 없이 `equation_of_time=False` | `pysaju.InvalidInputError` |
+| `calculate_four_pillars_from_datetime` 에 시간대가 없는(naive) `datetime` 이나 `datetime` 이 아닌 값, 수가 아닌 `longitude`, `bool` 이 아닌 `equation_of_time` | `TypeError` |
 | 정수 자리에 `float`(`2024.0` 포함)·`bool`·문자열, 천간·지지·`day_boundary`·`gender` 같은 문자열 자리에 문자열이 아닌 값(`None`·정수; `gender=None` 은 생략이라 예외) | `TypeError` |
 | `true_solar_time` 에 `TrueSolarTime` 이 아닌 값 | `TypeError` |
 

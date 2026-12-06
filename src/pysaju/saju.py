@@ -2,9 +2,17 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Final, overload
 
-from pysaju._validation import require_bool, require_day_boundary, require_gender, require_int, require_int_between
+from pysaju._validation import (
+    require_aware_datetime,
+    require_bool,
+    require_day_boundary,
+    require_gender,
+    require_int,
+    require_int_between,
+)
 from pysaju.astro.solar_terms import TABLE_FIRST_YEAR, TABLE_LAST_YEAR
 from pysaju.constants import HEAVENLY_STEMS
 from pysaju.exceptions import InvalidInputError
@@ -30,7 +38,7 @@ from pysaju.lunar.convert import is_valid_solar_date, lunar_to_solar
 from pysaju.models import FourPillars, SajuResult, ThreePillars, ThreePillarsResult, ThreePillarYongsin, TrueSolarTime
 from pysaju.options import MIDNIGHT, DayBoundary, Gender
 from pysaju.pillars import four_pillars, three_pillars_on_date
-from pysaju.solar_time.true_solar_time import resolve_birth_moment
+from pysaju.solar_time.true_solar_time import BirthMoment, resolve_aware_birth_moment, resolve_birth_moment
 
 #: 사주를 받는 양력 연도 — 절기 표가 분 단위로 정확한 범위
 SOLAR_YEARS: Final = (TABLE_FIRST_YEAR, TABLE_LAST_YEAR)
@@ -130,6 +138,51 @@ def calculate_four_pillars(
         return _three_pillars_result(three_pillars_on_date(y, m, d), sex)
 
     moment = resolve_birth_moment(y, m, d, h, mi, options=true_solar_time)
+    return _saju_result(moment, boundary, sex)
+
+
+def calculate_four_pillars_from_datetime(
+    birth: datetime,
+    *,
+    longitude: float | None = None,
+    equation_of_time: bool = True,
+    day_boundary: DayBoundary = MIDNIGHT,
+    gender: Gender | None = None,
+) -> SajuResult:
+    """시간대가 붙은 ``datetime`` 으로 사주팔자를 계산합니다 — 한국 밖에서 태어났거나 시각을 다른 시간대로 기록했을 때.
+
+    - ``birth`` — 출생지 벽시계의 양력 날짜·시각과 그 시간대(``tzinfo``). ``ZoneInfo("America/New_York")`` 처럼 IANA
+      시간대를 붙이면 그때 그곳의 서머타임까지 반영됩니다. 연도는 1800~2300년(그 벽시계의 날짜 기준)이고, 초 아래는
+      버립니다.
+    - ``longitude`` — 주지 않으면(``None``) 날짜와 시진을 그 순간 출생지 시계에서 서머타임(``dst()`` 가 양수일 때
+      그만큼)만 걷어 낸 표준시로 정합니다. 출생지 경도(동경 +, 서경 −, −180~180)를 주면 그 경도의 해시계(진태양시)로
+      정합니다. 기본 경도는 없습니다 — 한국 경도를 쓰려면 ``127.5`` 처럼 직접 주세요.
+    - ``equation_of_time`` — 진태양시에 균시차를 넣을지. ``longitude`` 를 줄 때만 뜻이 있어, 경도 없이 ``False`` 를
+      주면 :class:`~pysaju.exceptions.InvalidInputError` 입니다.
+    - ``day_boundary``·``gender`` — :func:`calculate_four_pillars` 와 같습니다.
+
+    시간대가 없는(naive) ``datetime`` 은 ``TypeError``, 범위 밖이면 :class:`~pysaju.exceptions.InvalidInputError`.
+    생시를 모르면 이 함수가 아니라 :func:`calculate_four_pillars` 에 날짜만 넘기세요(한국 기록만).
+    """
+    when = require_aware_datetime(birth, "birth")
+    use_equation = require_bool(equation_of_time, "equation_of_time")
+    boundary = require_day_boundary(day_boundary)
+    sex = None if gender is None else require_gender(gender)
+    if longitude is None and not use_equation:
+        msg = (
+            "equation_of_time: 균시차는 진태양시에만 쓰입니다 — longitude 를 함께 주거나 equation_of_time 을 빼 주세요"
+        )
+        raise InvalidInputError(msg)
+    # 경도는 TrueSolarTime 이 검증합니다(범위 밖 InvalidInputError, 수가 아니면 TypeError). 한국 기록용 기본 경도가
+    # 끼어들지 않도록 여기서는 경도를 받았을 때만 만듭니다.
+    solar = None if longitude is None else TrueSolarTime(longitude=longitude, equation_of_time=use_equation)
+    require_int_between(when.year, *SOLAR_YEARS, "birth.year")
+    moment = resolve_aware_birth_moment(when, options=solar)
+    return _saju_result(moment, boundary, sex)
+
+
+def _saju_result(moment: BirthMoment, boundary: DayBoundary, sex: Gender | None) -> SajuResult:
+    """출생 순간 → 네 기둥과 부가 정보."""
     pillars = four_pillars(moment, boundary)
     luck = (
         None
