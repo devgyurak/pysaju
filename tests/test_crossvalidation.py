@@ -33,7 +33,9 @@ from pysaju import (
     get_day_pillar,
     get_hidden_stems,
     get_monthly_luck,
+    get_myeonggung,
     get_nayin,
+    get_taiwon,
     get_twelve_stage_chart,
     get_yearly_luck,
     solar_to_lunar,
@@ -531,6 +533,50 @@ def test_twelve_stage_comparison_covers_every_stem_and_branch_pair() -> None:
 
     # then
     assert len(pairs) == len(HEAVENLY_STEMS) * len(EARTHLY_BRANCHES)
+
+
+# ---------------------------------------------------------------- 태원 · 명궁
+#
+# ``lunar_python`` 의 ``EightChar.getTaiYuan``·``getMingGong`` 과 맞댑니다. 12운성처럼 ``lunar_python`` 이 뽑은
+# 여덟 글자를 그대로 넣어 절입·자시 관법 차이를 뺍니다(태원은 월주, 명궁은 연간·월지·시지만 씀).
+
+
+@cache
+def palace_comparisons() -> tuple[tuple[FourPillars, tuple[str, str], tuple[str, str]], ...]:
+    rows = []
+    for s in samples():
+        local = from_unix(s.instant, SEOUL)
+        standard = local - (local.dst() or timedelta(0))
+        eight = Solar.fromYmdHms(*_ymdhm(standard), local.second).getLunar().getEightChar()
+        four = FourPillars(*(_pillar(g) for g in (eight.getYear(), eight.getMonth(), eight.getDay(), eight.getTime())))
+        ours = (
+            get_taiwon(four.month.heavenly_stem, four.month.earthly_branch).korean,
+            get_myeonggung(four.year.heavenly_stem, four.month.earthly_branch, four.hour.earthly_branch).korean,
+        )
+        theirs = (_pillar(eight.getTaiYuan()).korean, _pillar(eight.getMingGong()).korean)
+        rows.append((four, ours, theirs))
+    return tuple(rows)
+
+
+def test_taiwon_and_myeonggung_agree() -> None:
+    # when
+    mismatches = [(four, ours, theirs) for four, ours, theirs in palace_comparisons() if ours != theirs]
+
+    # then
+    assert mismatches == []
+
+
+def test_palace_comparison_covers_every_month_hour_pair_and_all_sixty_results() -> None:
+    # when
+    rows = palace_comparisons()
+    coverage = (
+        len({(four.month.earthly_branch, four.hour.earthly_branch) for four, _, _ in rows}),
+        len({ours[0] for _, ours, _ in rows}),
+        len({ours[1] for _, ours, _ in rows}),
+    )
+
+    # then
+    assert coverage == (144, 60, 60)
 
 
 # ---------------------------------------------------------------- 납음오행
