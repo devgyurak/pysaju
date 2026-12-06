@@ -331,8 +331,9 @@ def test_seoul_time_zone_matches_the_korean_record_of_the_same_wall_clock(
 @example(year=2301)  # 표(2301년 동지) → 즉석 계산(2302년 소한)으로 넘어가는 경계
 def test_solar_terms_are_in_time_order_within_and_across_years(year: int) -> None:
     # 이웃 절기 사이는 태양이 황경 15° 를 가는 시간입니다. 지구 궤도 이심률 때문에 근일점(1월 초) 무렵 약 14.7일,
-    # 원일점(7월 초) 무렵 약 15.7일이고(케플러 제2법칙), 경계에 여유를 두어 14.5~16일로 봅니다. 참고로 1~9999년 즉석
-    # 계산 239,975쌍의 실측은 14.690~15.760일입니다(리뷰 실측).
+    # 원일점(7월 초) 무렵 약 15.7일이고(케플러 제2법칙), 경계에 여유를 두어 14.5~16일로 봅니다. 참고로 1~9999년
+    # 이웃 절기 239,975쌍의 실측은 14.690~15.760일입니다 — 잰 방법: get_solar_term(y, i).date 를 y = 1~9999, i = 0~23
+    # 차례로 늘어놓고 이웃한 둘의 차를 일 단위로 구해 최솟값·최댓값을 봅니다(약 25초).
     # when
     terms = [*get_solar_terms_of_year(year), get_solar_terms_of_year(year + 1)[0]]
 
