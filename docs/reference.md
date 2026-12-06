@@ -381,7 +381,7 @@ get_twelve_spirit_chart(pillars: FourPillars, *, base: SpiritBase = "year") -> T
 
 ## 신살
 
-일주·일간·월지를 기준으로 성립을 보는 신살 다섯(괴강·천을귀인·양인·월덕·문창)을 찾습니다. 지지마다 이름 하나를
+일주·일간·월지를 기준으로 성립을 보는 신살 아홉(괴강·천을귀인·양인·월덕·문창·천덕·월덕합·천덕합·금여)을 찾습니다. 지지마다 이름 하나를
 붙이는 [12신살](#12신살)과 다른 묶음이고, 성립한 신살만 놓인 기둥과 함께 냅니다. 해석·길흉 문장은 넣지 않습니다.
 표·근거 문헌·이문은 [사주 계산의 신살 절](four-pillars.md#신살)에 있습니다. 기본 관법의 결과는
 `calculate_four_pillars` 결과의 `spirits` 로도 받습니다.
@@ -392,10 +392,10 @@ get_twelve_spirit_chart(pillars: FourPillars, *, base: SpiritBase = "year") -> T
 find_spirits(pillars: FourPillars | ThreePillars, *, extra: Mapping[str, Pillar] | None = None, base: SpiritBase = "day", noble_geng: NobleGeng = "ox_goat", blade: BladeRule = "yang", literary_xin: LiteraryXin = "dog") -> tuple[Spirit, ...]
 ```
 
-성립한 신살을 [`Spirit`](#spirit) 의 튜플로, `SPIRITS` 순서(괴강·천을귀인·양인·월덕·문창)로 돌려줍니다. 하나도
+성립한 신살을 [`Spirit`](#spirit) 의 튜플로, `SPIRITS` 순서(괴강·천을귀인·양인·월덕·문창·천덕·월덕합·천덕합·금여)로 돌려줍니다. 하나도
 없으면 빈 튜플입니다. `noble_geng` 은 기준 천간이 경일 때의 천을귀인 자리, `blade` 는 양인을 낼 천간, `literary_xin` 은
 기준 천간이 신일 때의 문창 자리입니다([`NobleGeng` · `BladeRule` · `LiteraryXin` 값](#noblegeng--bladerule--literaryxin-값)). `base` 는
-천을귀인·양인·문창을 셀 천간으로 `"day"`(일간, 기본)·`"year"`(연간)입니다([`SpiritBase` 값](#spiritbase-값)) — 괴강·월덕은
+천을귀인·양인·문창·금여를 셀 천간으로 `"day"`(일간, 기본)·`"year"`(연간)입니다([`SpiritBase` 값](#spiritbase-값)) — 괴강·월덕·천덕·월덕합·천덕합은
 그대로이고, 연간 기준이면 연지는 세지 않고 월·일·시 지지만 봅니다. 안내: [연간으로 보기](four-pillars.md#연간으로-보기). `SajuResult` 를 그대로 넘길 수 있고, 기본값이면 결과의
 `spirits` 와 같습니다. 생시를 모르는 세 기둥(`ThreePillars`·`ThreePillarsResult`)이면 연·월·일 기둥만 봅니다.
 
@@ -694,7 +694,7 @@ equation_of_time_minutes(moment: datetime) -> float
 | `twelve_stages` | [`TwelveStageChart`](#twelvestagechart) | 네 지지의 12운성(일간 기준, 기본 관법) |
 | `relations` | `tuple[`[`Relation`](#relation)`, ...]` | 네 기둥 사이의 합·충·형·파·해(기본 관법) |
 | `twelve_spirits` | [`TwelveSpiritChart`](#twelvespiritchart) | 네 지지의 12신살(연지 기준) |
-| `spirits` | `tuple[`[`Spirit`](#spirit)`, ...]` | 성립한 신살(괴강·천을귀인·양인·월덕·문창, 기본 관법) |
+| `spirits` | `tuple[`[`Spirit`](#spirit)`, ...]` | 성립한 신살(괴강·천을귀인·양인·월덕·문창·천덕·월덕합·천덕합·금여, 기본 관법) |
 | `nayin` | [`NayinChart`](#nayinchart) | 네 기둥의 납음오행 |
 | `element_counts` | [`ElementCounts`](#elementcounts) | 오행 분포(여덟 글자, 기본 관법) |
 | `strength` | [`DayMasterStrength`](#daymasterstrength) | 일간의 강약(득령·득지·득세, 기본 관법) |
@@ -949,9 +949,9 @@ Pillar(heavenly_stem: HeavenlyStem, earthly_branch: EarthlyBranch)
 
 | 필드 · 프로퍼티 | 타입 | 설명 |
 | --- | --- | --- |
-| `name` | `SpiritName` | 신살 이름(`"괴강"`·`"천을귀인"`·`"양인"`·`"월덕"`·`"문창"`) |
+| `name` | `SpiritName` | 신살 이름(`"괴강"`·`"천을귀인"`·`"양인"`·`"월덕"`·`"문창"`·`"천덕"`·`"월덕합"`·`"천덕합"`·`"금여"`) |
 | `positions` | `tuple[str, ...]` | 신살이 놓인 기둥 이름(`"year"`·`"month"`·`"day"`·`"hour"`)을 연→시 순서로, 이어서 `find_spirits` 의 `extra` 키를 넣은 순서로. 비어 있지 않습니다 |
-| `hanja` | `str` | 이름의 한자(`"魁罡"`·`"天乙貴人"`·`"羊刃"`·`"月德"`·`"文昌"`) |
+| `hanja` | `str` | 이름의 한자(`"魁罡"`·`"天乙貴人"`·`"羊刃"`·`"月德"`·`"文昌"`·`"天德"`·`"月德合"`·`"天德合"`·`"金輿"`) |
 
 ### `Nayin`
 
@@ -1283,7 +1283,7 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 
 ### `SpiritBase` 값
 
-12신살(`get_twelve_spirit_chart`)의 기준 기둥이자, 신살(`find_spirits`)에서 천을귀인·양인·문창을 셀 천간의 기둥입니다.
+12신살(`get_twelve_spirit_chart`)의 기준 기둥이자, 신살(`find_spirits`)에서 천을귀인·양인·문창·금여를 셀 천간의 기둥입니다.
 기본값이 서로 다릅니다.
 
 | 함수 | 상수 | 값 | 뜻 |
@@ -1353,7 +1353,7 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 | `EarthFollows` | `"fire"` · `"water"` |
 | `TwelveSpirit` | `"겁살"` · `"재살"` · `"천살"` · `"지살"` · `"연살"` · `"월살"` · `"망신"` · `"장성"` · `"반안"` · `"역마"` · `"육해"` · `"화개"` |
 | `SpiritBase` | `"year"` · `"day"` — `get_twelve_spirit_chart` 의 기준 기둥, `find_spirits` 의 기준 천간 기둥 |
-| `SpiritName` | `"괴강"` · `"천을귀인"` · `"양인"` · `"월덕"` · `"문창"` |
+| `SpiritName` | `"괴강"` · `"천을귀인"` · `"양인"` · `"월덕"` · `"문창"` · `"천덕"` · `"월덕합"` · `"천덕합"` · `"금여"` |
 | `NayinName` | `"해중금"` … `"대해수"` — 납음 이름 서른 |
 | `ThreeDisasterStage` | `"들삼재"` · `"눌삼재"` · `"날삼재"` — `get_three_disaster` 의 결과 |
 | `NobleGeng` | `"ox_goat"` · `"horse_tiger"` |
@@ -1386,8 +1386,8 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 | `TWELVE_STAGES_HANJA` | `("長生", "沐浴", "冠帶", "建祿", "帝旺", "衰", "病", "死", "墓", "絶", "胎", "養")` — `TWELVE_STAGES` 와 같은 순서 |
 | `TWELVE_SPIRITS` | `("겁살", "재살", "천살", "지살", "연살", "월살", "망신", "장성", "반안", "역마", "육해", "화개")` — 삼합의 절지(겁살)부터 지지 순서 |
 | `TWELVE_SPIRITS_HANJA` | `("劫殺", "災殺", "天殺", "地殺", "年殺", "月殺", "亡身", "將星", "攀鞍", "驛馬", "六害", "華蓋")` — `TWELVE_SPIRITS` 와 같은 순서, 한국 통용 표기 |
-| `SPIRITS` | `("괴강", "천을귀인", "양인", "월덕", "문창")` — `find_spirits` 의 출력 순서. 12신살과 다른 묶음 |
-| `SPIRITS_HANJA` | `("魁罡", "天乙貴人", "羊刃", "月德", "文昌")` — `SPIRITS` 와 같은 순서 |
+| `SPIRITS` | `("괴강", "천을귀인", "양인", "월덕", "문창", "천덕", "월덕합", "천덕합", "금여")` — `find_spirits` 의 출력 순서. 12신살과 다른 묶음 |
+| `SPIRITS_HANJA` | `("魁罡", "天乙貴人", "羊刃", "月德", "文昌", "天德", "月德合", "天德合", "金輿")` — `SPIRITS` 와 같은 순서 |
 | `NAYIN` | 납음 이름 서른(한글) — 60갑자를 두 개씩 묶은 쌍의 순서(`"해중금"` … `"대해수"`) |
 | `NAYIN_HANJA` | 납음 이름 서른(한자) — `NAYIN` 과 같은 순서 |
 | `GYEOKGUK` | `("건록격", "양인격", "월겁격", "식신격", "상관격", "편재격", "정재격", "편관격", "정관격", "편인격", "정인격")` |

@@ -18,7 +18,7 @@ TwelveSpirit: TypeAlias = Literal[
     "겁살", "재살", "천살", "지살", "연살", "월살", "망신", "장성", "반안", "역마", "육해", "화개"
 ]  # fmt: skip
 #: 신살 이름 — 12신살(:data:`TwelveSpirit`)과 다른 묶음입니다.
-SpiritName: TypeAlias = Literal["괴강", "천을귀인", "양인", "월덕", "문창"]
+SpiritName: TypeAlias = Literal["괴강", "천을귀인", "양인", "월덕", "문창", "천덕", "월덕합", "천덕합", "금여"]
 #: 삼재의 세 해 — 들어오는 해·머무는 해·나가는 해
 ThreeDisasterStage: TypeAlias = Literal["들삼재", "눌삼재", "날삼재"]
 #: 납음오행의 이름 서른 — 해중금·노중화 …
@@ -74,8 +74,8 @@ EARTH_FOLLOWS_RULES: Final = (EARTH_FOLLOWS_FIRE, EARTH_FOLLOWS_WATER)
 #:
 #: - 12신살(:func:`~pysaju.get_twelve_spirit_chart`) — 기준 **지지**. ``"year"``(연지, 「오행정기」 가 해나 태어난
 #:   사람을 기준으로 적는 방식, 기본값)·``"day"``(일지, 현대 실무에서 함께 봄).
-#: - 신살(:func:`~pysaju.find_spirits`) — 천을귀인·양인·문창의 기준 **천간**. ``"day"``(일간, 기본값)·``"year"``(연간,
-#:   연지는 자리로 세지 않음).
+#: - 신살(:func:`~pysaju.find_spirits`) — 천을귀인·양인·문창·금여의 기준 **천간**. ``"day"``(일간, 기본값)·
+#:   ``"year"``(연간, 연지는 자리로 세지 않음).
 SpiritBase: TypeAlias = Literal["year", "day"]
 SPIRIT_BASE_YEAR: Final = "year"
 SPIRIT_BASE_DAY: Final = "day"
