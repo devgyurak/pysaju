@@ -35,7 +35,15 @@ from pysaju.models.hidden_stems import (
     ThreePillarHiddenStemChart,
     ThreePillarHiddenStemTenGodChart,
 )
-from pysaju.models.luck import DailyLuck, LuckPillar, LuckPillarInfo, LuckPillarOrder, MonthlyLuck, YearlyLuck
+from pysaju.models.luck import (
+    DailyLuck,
+    LuckPillar,
+    LuckPillarInfo,
+    LuckPillarOrder,
+    MonthlyLuck,
+    SmallLuck,
+    YearlyLuck,
+)
 from pysaju.models.nayin import Nayin, NayinChart, ThreePillarNayinChart
 from pysaju.models.pillar import ElementPair, FourPillars, Pillar, ThreePillars, YinYangPair
 from pysaju.models.relations import Relation
@@ -62,7 +70,7 @@ _PUBLIC_MODELS: Final = frozenset({
     Root, SajuResult, SolarDate, SolarTerm, Spirit, TenGodChart, TenGodPair, ThreePillarHiddenStemChart,
     ThreePillarHiddenStemTenGodChart, ThreePillarNayinChart, ThreePillarTenGodChart, ThreePillarTwelveSpiritChart,
     ThreePillarTwelveStageChart, ThreePillarYongsin, ThreePillars, ThreePillarsResult, TrueSolarTime,
-    TwelveSpiritChart, TwelveStageChart, YearlyLuck, YinYangPair, Yongsin,
+    TwelveSpiritChart, TwelveStageChart, YearlyLuck, YinYangPair, Yongsin, SmallLuck,
 })  # fmt: skip
 
 #: 함께 싣는 표기 프로퍼티. 필드가 아니라 프로퍼티로 계산되지만 받는 쪽이 표의 다른 값 없이 바로 보여 줄 수 있습니다.
