@@ -38,7 +38,7 @@
 | [오행 분포 · 일간 강약](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#오행-분포와-강약) | `get_element_counts` · `get_day_master_strength` · `find_roots` · `find_revealed_stems` | 오행별 글자 수, 득령·득지·득세로 가른 신강·신약, 통근·투출 |
 | [격국](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#격국) | `get_gyeokguk` | 월령으로 정한 건록격·양인격·월겁격과 십신 여덟 격, 투출 우선·정기 선택 |
 | [용신](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#용신) | `get_yongsin` · `get_balance_yongsin` · `get_climate_yongsin` | 억부용신(신강·신약에서 유도)과 조후용신(「궁통보감」 표) 후보, 하나로 정하지는 않음 |
-| [JSON 직렬화](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#json-으로-내보내기) | `to_json` · `to_json_dict` | 모든 결과 모델, 세 기둥 결과도 같은 키 |
+| [JSON 직렬화](https://github.com/devgyurak/pysaju/blob/main/docs/four-pillars.md#json-으로-내보내기) | `to_json` · `to_json_dict` | 모든 공개 결과 모델, 세 기둥 결과도 최상위 키는 같음 |
 | [진태양시 보정](https://github.com/devgyurak/pysaju/blob/main/docs/true-solar-time.md) | `TrueSolarTime` | 경도 · 균시차 · 옛 표준시와 서머타임 |
 | [양력 ↔ 음력](https://github.com/devgyurak/pysaju/blob/main/docs/calendar.md#양력과-음력) | `solar_to_lunar` · `lunar_to_solar` | 음력 1391~2100년 |
 | [24절기 절입 시각](https://github.com/devgyurak/pysaju/blob/main/docs/calendar.md#24절기) | `get_solar_term` · `get_solar_terms_of_year` | 1~9999년 · 표로 고정한 구간은 1800~2300년 |

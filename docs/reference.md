@@ -83,22 +83,23 @@ four_pillars_to_string(pillars: FourPillars) -> str
 to_json_dict(value: object) -> dict[str, JsonValue]
 ```
 
-pysaju 의 결과 모델 하나(`SajuResult`·`ThreePillarsResult`·`LuckPillar`·`YearlyLuck`·`SolarTerm`·`LunarDate` …
-[모델](#모델)의 어느 것이든)를 JSON 이 표현하는 값만으로 된 새 `dict` 로 풉니다. 부를 때마다 새로 만들므로 고쳐도
-결과 모델은 그대로입니다.
+pysaju 가 공개한 결과 모델 하나(`SajuResult`·`ThreePillarsResult`·`LuckPillar`·`YearlyLuck`·`SolarTerm`·`LunarDate`
+… [모델](#모델)의 어느 것이든)를 JSON 이 표현하는 값만으로 된 새 `dict` 로 풉니다. 부를 때마다 새로 만들므로 고쳐도
+결과 모델은 그대로입니다. 공개 모델을 상속한 클래스는 가장 가까운 공개 부모의 모양으로 옮기고, 하위 클래스가 더한
+필드는 싣지 않습니다.
 
 | 모델의 값 | JSON 쪽 값 |
 | --- | --- |
 | 모델(데이터클래스) | 객체. 키는 필드 이름을 선언 순서대로, 그 뒤에 표기 프로퍼티 `korean`·`hanja` 가 있으면 함께(기둥·격국·신살·대운 칸 …). `gains`·`total` 처럼 필드에서 바로 셀 수 있는 프로퍼티는 싣지 않습니다 |
-| `ThreePillarsResult`·`ThreePillars`·`ThreePillarYongsin` | 네 기둥 쪽 짝(`SajuResult`·`FourPillars`·`Yongsin`)과 같은 키를 같은 순서로. 판정 보류 자리(`hour`·`strength`·`balance`)는 `null` |
+| `ThreePillarsResult`·`ThreePillars`·`ThreePillarYongsin` | 이 세 모델의 **직접 키**만 네 기둥 쪽 짝(`SajuResult`·`FourPillars`·`Yongsin`)과 같은 순서로. 판정 보류 자리(`hour`·`strength`·`balance`)는 `null`. 안에 든 차트(세 자리)와 대운(`LuckPillarOrder`)은 세 기둥 쪽 모양 그대로입니다 |
 | `tuple` | 배열 |
-| `datetime` | ISO 8601 문자열, UTC 오프셋 포함(`"2025-03-20T09:01:00+00:00"`) |
+| `datetime` | ISO 8601 문자열, UTC 오프셋 포함(`"2025-03-20T09:01:00+00:00"`). 시간대가 없는(naive) 값은 오프셋을 적을 수 없어 `TypeError` |
 | `str`·`int`·`bool`·`None` | 그대로 |
 
 | | |
 | --- | --- |
 | 반환 | `dict[str, JsonValue]` — `JsonValue` 는 `dict[str, JsonValue] \| list[JsonValue] \| str \| int \| float \| bool \| None` 인 타입 별칭입니다 |
-| 예외 | 모델이 아니면 `TypeError` — 모델의 튜플(`get_solar_terms_of_year` 의 결과 등)도 마찬가지이니 `[to_json_dict(t) for t in terms]` 처럼 하나씩 옮기세요 |
+| 예외 | 공개 모델이 아니면 `TypeError` — 내부 계산 객체, 모델의 튜플(`get_solar_terms_of_year` 의 결과 등)도 마찬가지이니 `[to_json_dict(t) for t in terms]` 처럼 하나씩 옮기세요. 모델 안에 naive `datetime` 이 있어도 `TypeError` |
 
 JSON 에서 모델을 다시 만드는 역방향은 없습니다.
 
@@ -1290,7 +1291,7 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 
 | 별칭 | 뜻 |
 | --- | --- |
-| `JsonValue` | `dict[str, JsonValue] \| list[JsonValue] \| str \| int \| float \| bool \| None` — [`to_json_dict`](#to_json_dict) 가 돌려주는 중첩 값 |
+| `JsonValue` | `dict[str, JsonValue] \| list[JsonValue] \| str \| int \| float \| bool \| None` — [`to_json_dict`](#to_json_dict) 가 돌려주는 중첩 값. 런타임 객체라 `JsonValue \| bytes` 처럼 다른 타입과 합칠 수 있습니다 |
 
 ---
 

@@ -89,9 +89,19 @@ data["relations"][0]  # {'kind': '천간합', 'members': [['year', '정'], ['hou
 to_json(saju.day)  # '{"heavenly_stem": "병", "earthly_branch": "진", "korean": "병진", "hanja": "丙辰"}'
 ```
 
-생시를 모를 때의 결과도 네 기둥 결과와 **같은 키를 같은 순서로** 냅니다. 판정을 보류한 자리(`hour`·`strength`·
-`yongsin.balance`)는 `null` 이라, 받는 쪽은 한 스키마로 두 결과를 읽을 수 있습니다. JSON 에서 모델을 다시 만드는
-기능은 없습니다. 규칙 전부는 [API 레퍼런스](reference.md#to_json_dict)에 있습니다.
+생시를 모를 때의 결과도 **최상위 키**(`year` … `luck_pillars`)와 `yongsin` 의 키는 네 기둥 결과와 같은 순서로
+냅니다. 판정을 보류한 자리(`hour`·`strength`·`yongsin.balance`)는 `null` 입니다. 같은 것은 거기까지이고, 안에 든
+차트와 대운은 세 기둥 쪽 모양 그대로입니다 — 차트는 `year`·`month`·`day` 세 자리, 대운은 시작 나이 없이 방향과 간지
+순서만 있습니다.
+
+```python
+unknown_data = to_json_dict(calculate_four_pillars(1987, 3, 8, gender="male"))
+unknown_data["hour"], unknown_data["strength"]  # (None, None)
+list(unknown_data["ten_gods"])  # ['year', 'month', 'day']
+list(unknown_data["luck_pillars"])  # ['forward', 'pillars']
+```
+
+JSON 에서 모델을 다시 만드는 기능은 없습니다. 규칙 전부는 [API 레퍼런스](reference.md#to_json_dict)에 있습니다.
 
 ## 기둥이 바뀌는 때
 

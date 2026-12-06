@@ -10,12 +10,16 @@ from __future__ import annotations
 import dataclasses
 import json
 from datetime import datetime
+from typing import get_args
 
 import pytest
 
+import pysaju
 from pysaju import (
     InvalidInputError,
+    JsonValue,
     Pillar,
+    SolarTerm,
     calculate_four_pillars,
     get_solar_term,
     get_solar_terms_of_year,
@@ -23,6 +27,8 @@ from pysaju import (
     to_json,
     to_json_dict,
 )
+from pysaju.models.serialization import _PUBLIC_MODELS
+from pysaju.solar_time.true_solar_time import BirthMoment
 
 #: 네 기둥 결과와 세 기둥 결과가 함께 쓰는 최상위 키(``SajuResult`` 의 필드 순서)
 RESULT_KEYS = [
@@ -30,6 +36,10 @@ RESULT_KEYS = [
     "twelve_stages", "relations", "twelve_spirits", "spirits", "nayin", "element_counts", "strength", "gyeokguk",
     "yongsin", "luck_pillars",
 ]  # fmt: skip
+
+
+class MyPillar(Pillar):
+    """사용자가 공개 모델을 상속한 클래스."""
 
 
 @dataclasses.dataclass(frozen=True)
@@ -58,7 +68,7 @@ def test_four_pillar_result_lists_every_field_in_declaration_order() -> None:
     assert keys == RESULT_KEYS
 
 
-def test_three_pillar_result_uses_the_same_keys_in_the_same_order() -> None:
+def test_three_pillar_result_uses_the_same_direct_keys_in_the_same_order() -> None:
     # when
     keys = list(to_json_dict(calculate_four_pillars(1987, 3, 8)))
 
@@ -193,3 +203,64 @@ def test_invalid_indent_is_rejected(indent: object, error: type[Exception]) -> N
     # when & then
     with pytest.raises(error, match="indent"):
         to_json(Pillar("갑", "자"), indent=indent)  # ty: ignore[invalid-argument-type] — 잘못된 타입을 일부러 넘김
+
+
+def test_nested_charts_and_luck_of_three_pillar_result_keep_their_own_shape() -> None:
+    # given
+    three = json.loads(to_json(calculate_four_pillars(1987, 3, 8, gender="male")))
+    four = json.loads(to_json(calculate_four_pillars(1987, 3, 8, 7, 40, gender="male")))
+
+    # when
+    shapes = [(list(d["ten_gods"]), list(d["luck_pillars"])) for d in (three, four)]
+
+    # then
+    assert shapes == [
+        (["year", "month", "day"], ["forward", "pillars"]),
+        (
+            ["year", "month", "day", "hour"],
+            ["forward", "start_age", "start_years", "start_months", "start_days", "pillars"],
+        ),
+    ]
+
+
+def test_subclass_of_a_public_model_is_written_in_its_public_parent_shape() -> None:
+    # when
+    data = to_json_dict(MyPillar("갑", "자"))
+
+    # then
+    assert data == {"heavenly_stem": "갑", "earthly_branch": "자", "korean": "갑자", "hanja": "甲子"}
+
+
+def test_internal_calculation_object_is_not_a_public_model() -> None:
+    # when & then
+    with pytest.raises(TypeError, match="value"):
+        to_json_dict(BirthMoment(instant=0, local=0.0))
+
+
+def test_naive_datetime_inside_a_model_is_rejected_instead_of_losing_its_offset() -> None:
+    # given
+    term = SolarTerm(5, "춘분", "春分", datetime(2025, 3, 20, 9, 1))
+
+    # when & then
+    with pytest.raises(TypeError, match="datetime"):
+        to_json(term)
+
+
+def test_public_model_list_covers_every_exported_dataclass() -> None:
+    # when
+    exported = {
+        obj
+        for name in pysaju.__all__
+        if isinstance(obj := getattr(pysaju, name), type) and dataclasses.is_dataclass(obj)
+    }
+
+    # then
+    assert exported == _PUBLIC_MODELS
+
+
+def test_json_value_alias_can_be_combined_at_runtime() -> None:
+    # when
+    payload = JsonValue | bytes
+
+    # then
+    assert bytes in get_args(payload)
