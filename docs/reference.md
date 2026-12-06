@@ -62,6 +62,32 @@ calculate_four_pillars(
 | 시·분 가운데 하나만 줌 | `InvalidInputError`(불완전한 시각). 준 쪽이 `bool`·`float` 처럼 타입이 틀리면 `TypeError` |
 | `true_solar_time` 또는 `day_boundary="jasi"`·`"splitJasi"` 와 함께 | `InvalidInputError` — 보정할 시각이 없고 23시대 출생인지 알 수 없습니다. `"midnight"`(기본)은 됩니다 |
 
+### `calculate_four_pillars_from_datetime`
+
+```py
+calculate_four_pillars_from_datetime(
+    birth: datetime,
+    *,
+    true_solar_time: TrueSolarTime | None = None,
+    day_boundary: DayBoundary = "midnight",
+    gender: Gender | None = None,
+) -> SajuResult
+```
+
+시간대가 붙은 `datetime` 으로 사주팔자를 계산합니다 — 한국 밖에서 태어났거나 다른 시간대의 시계로 기록된 출생. 안내:
+[해외에서 태어났을 때](four-pillars.md#해외에서-태어났을-때).
+
+| 인자 | 설명 |
+| --- | --- |
+| `birth` | 출생지 벽시계의 양력 날짜·시각과 그 시간대(`tzinfo`). 연도는 1800~2300년(벽시계 날짜 기준), 초 아래는 버립니다 |
+| `true_solar_time` | `None` 이면 일주·시주를 `birth` 의 벽시계에서 서머타임(`birth.dst()` 가 양수일 때 그만큼)만 걷어 낸 표준시로 판정합니다. `dst()` 가 `None` 인 고정 오프셋은 벽시계 그대로입니다. [`TrueSolarTime`](#truesolartime) 을 주면 출생지 해시계로 판정하니 `longitude` 를 출생지 경도로 주세요 |
+| `day_boundary` · `gender` | [`calculate_four_pillars`](#calculate_four_pillars) 와 같습니다 |
+
+| | |
+| --- | --- |
+| 반환 | [`SajuResult`](#sajuresult). 연주·월주는 `birth` 가 가리키는 순간으로 정하므로 같은 순간이면 시간대와 상관없이 같습니다. `Asia/Seoul` 을 붙이면 `calculate_four_pillars` 와 같은 결과입니다 |
+| 예외 | 시간대가 없는(naive) `datetime`·`datetime` 이 아닌 값은 `TypeError`, 연도가 범위 밖이거나 `TrueSolarTime(historical_dst=False)`(한국 기록을 UTC+9 로 읽는 설정)이면 [`InvalidInputError`](#invalidinputerror) |
+
 ### `four_pillars_to_string`
 
 ```py

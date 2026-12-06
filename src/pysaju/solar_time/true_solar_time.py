@@ -3,20 +3,28 @@
 사주의 네 기둥은 서로 다른 "시계" 를 봅니다. 절기는 지구 어디서나 같은 순간에 들어오지만, 하루와
 시진은 그 자리에서 해가 어디 있느냐로 갈립니다. 그래서 한 번의 입력에서 둘을 만듭니다.
 
-- ``instant`` — 전 세계 공통의 순간(UTC 초). 기록 시각을 그때 한국 시계의 규칙(서머타임,
-  UTC+8:30 시절, 1908년 전 지방평균시)으로 읽어 구합니다.
-- ``local`` — 날짜와 시진을 가를 시계를 UTC 처럼 읽은 초. 기본은 그 시대 한국의 표준시(기록 시각에서
-  서머타임 한 시간만 뺀 시계 — 1908년 전 지방평균시, UTC+8:30 시절, 그 밖 UTC+9)이고, 진태양시 설정을
-  주면 출생지 해시계입니다. 균시차가 섞이면 소수가 됩니다.
+- ``instant`` — 전 세계 공통의 순간(UTC 초). 한국 기록(:func:`resolve_birth_moment`)은 기록 시각을 그때 한국
+  시계의 규칙(서머타임, UTC+8:30 시절, 1908년 전 지방평균시)으로 읽어 구하고, 시간대가 붙은 ``datetime``
+  (:func:`resolve_aware_birth_moment`)은 그 ``tzinfo`` 가 가리키는 순간을 그대로 씁니다.
+- ``local`` — 날짜와 시진을 가를 시계를 UTC 처럼 읽은 초. 기본은 그 기록 시계의 표준시(서머타임만 뺀 시계 —
+  한국 기록이면 1908년 전 지방평균시, UTC+8:30 시절, 그 밖 UTC+9)이고, 진태양시 설정을 주면 출생지
+  해시계입니다. 균시차가 섞이면 소수가 됩니다.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from typing import Final
 
 from pysaju.astro import ephemeris
 from pysaju.models import TrueSolarTime
 from pysaju.solar_time.civil import KST_SECONDS, korea_wall_to_utc, standard_offset_at, wall_seconds
+
+_SECOND: Final = timedelta(seconds=1)
+_EPOCH_UTC: Final = datetime(1970, 1, 1, tzinfo=UTC)
+#: 벽시계를 "UTC 로 읽은" 초를 셀 기준 — 벽시계와 빼야 하므로 시간대가 없습니다.
+_NAIVE_EPOCH: Final = datetime(1970, 1, 1)
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,8 +47,30 @@ def resolve_birth_moment(
         instant = korea_wall_to_utc(wall)
         return BirthMoment(instant=instant, local=float(instant + standard_offset_at(instant)))
     instant = korea_wall_to_utc(wall) if options.historical_dst else wall - KST_SECONDS
+    return BirthMoment(instant=instant, local=_solar_local(instant, options))
+
+
+def resolve_aware_birth_moment(birth: datetime, *, options: TrueSolarTime | None) -> BirthMoment:
+    """검증된 시간대 있는 ``datetime``(출생지의 벽시계와 그 오프셋)을 두 시각으로.
+
+    순간은 ``datetime`` 이 가리키는 그대로이고 초 아래는 버립니다. 기본(``options`` 가 ``None``)의 날짜·시진은 한국
+    기록과 같은 원칙으로 그 벽시계에서 서머타임만 걷어 낸 표준시입니다 — ``birth.dst()`` 가 양수일 때만 그만큼
+    뺍니다. 고정 오프셋(``datetime.timezone``)처럼 ``dst()`` 가 ``None`` 인 시간대는 서머타임을 알 수 없어 벽시계를
+    그대로 씁니다. 음수 ``dst()``(겨울에 시계를 표준보다 늦춘다고 적는 시간대)는 앞당긴 시계가 아니므로 걷어 내지
+    않습니다.
+    """
+    instant = (birth - _EPOCH_UTC) // _SECOND
+    if options is not None:
+        return BirthMoment(instant=instant, local=_solar_local(instant, options))
+    advance = birth.dst() or timedelta(0)
+    standard_wall = birth.replace(tzinfo=None) - max(advance, timedelta(0))
+    return BirthMoment(instant=instant, local=float((standard_wall - _NAIVE_EPOCH) // _SECOND))
+
+
+def _solar_local(instant: int, options: TrueSolarTime) -> float:
+    """UTC 순간 → 출생지 해시계를 UTC 처럼 읽은 초."""
     # 그 경도의 평균 태양시는 UTC 보다 경도 1° 마다 4분(240초) 앞섭니다.
     local = instant + options.longitude * 240.0
     if options.equation_of_time:
         local += ephemeris.equation_of_time_minutes(ephemeris.jd_from_unix_seconds(instant)) * 60.0
-    return BirthMoment(instant=instant, local=local)
+    return local
