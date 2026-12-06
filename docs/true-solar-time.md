@@ -6,8 +6,9 @@
 한국에서 기록된 시각이면 옛 시계 규칙(서머타임, UTC+8:30 시절, 1908년 전 지방평균시)은 이 옵션과 상관없이
 **언제나** 반영합니다 — [옛 표준시와 서머타임](#옛-표준시와-서머타임).
 
-한국 밖에서 태어났다면 `calculate_four_pillars_from_datetime` 에 시간대가 붙은 `datetime` 과 함께 넘기고, `longitude` 를
-출생지 경도(서경은 음수)로 주세요 — [해외에서 태어났을 때](four-pillars.md#해외에서-태어났을-때).
+한국 밖에서 태어났다면 `TrueSolarTime` 대신 `calculate_four_pillars_from_datetime(birth, longitude=…)` 처럼 출생지
+경도(서경은 음수)를 직접 넘깁니다. 이 함수에는 기본 경도가 없어, 경도를 주지 않으면 진태양시를 쓰지 않고 현지 표준시로
+판정합니다 — [해외에서 태어났을 때](four-pillars.md#해외에서-태어났을-때).
 
 - [왜 필요한가](#왜-필요한가)
 - [켜는 법](#켜는-법)
@@ -56,7 +57,7 @@ calculate_four_pillars(1987, 3, 8, 9, 15, true_solar_time=TrueSolarTime(longitud
 | --- | --- | --- |
 | `longitude` | `127.5` | 출생지 경도. 동경은 양수, 서경은 음수(−180~180) |
 | `equation_of_time` | `True` | 균시차를 반영할지 |
-| `historical_dst` | `True` | 한국 시계의 옛 규칙을 반영할지. 끄면 기록 시각을 언제나 UTC+9 로 읽습니다. 시간대가 붙은 `datetime` 을 받는 `calculate_four_pillars_from_datetime` 에서는 순간을 `tzinfo` 가 정하므로 끌 수 없습니다(`InvalidInputError`) |
+| `historical_dst` | `True` | 한국 시계의 옛 규칙을 반영할지. 끄면 기록 시각을 언제나 UTC+9 로 읽습니다 |
 
 기본 경도 127.5° 는 `pysaju.DEFAULT_LONGITUDE` 로도 읽을 수 있습니다. 출생지를 안다면 그 경도를
 주세요 — 서울은 126.978, 대구는 128.6, 부산은 129.075 입니다.

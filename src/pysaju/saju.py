@@ -144,7 +144,8 @@ def calculate_four_pillars(
 def calculate_four_pillars_from_datetime(
     birth: datetime,
     *,
-    true_solar_time: TrueSolarTime | None = None,
+    longitude: float | None = None,
+    equation_of_time: bool = True,
     day_boundary: DayBoundary = MIDNIGHT,
     gender: Gender | None = None,
 ) -> SajuResult:
@@ -153,31 +154,30 @@ def calculate_four_pillars_from_datetime(
     - ``birth`` — 출생지 벽시계의 양력 날짜·시각과 그 시간대(``tzinfo``). ``ZoneInfo("America/New_York")`` 처럼 IANA
       시간대를 붙이면 그때 그곳의 서머타임까지 반영됩니다. 연도는 1800~2300년(그 벽시계의 날짜 기준)이고, 초 아래는
       버립니다.
-    - ``true_solar_time`` — 기본(``None``)은 날짜와 시진을 ``birth`` 의 벽시계에서 서머타임(``birth.dst()``)만 걷어 낸
-      표준시로 정합니다. :class:`TrueSolarTime` 을 넘기면 출생지 해시계로 정하니 ``longitude`` 를 출생지 경도로 주세요
-      (기본값은 한국의 127.5°). ``historical_dst=False`` 는 한국 기록을 UTC+9 로 읽으라는 뜻이라 여기서는 쓸 수
-      없습니다.
+    - ``longitude`` — 주지 않으면(``None``) 날짜와 시진을 그 순간 출생지 시계에서 서머타임(``dst()`` 가 양수일 때
+      그만큼)만 걷어 낸 표준시로 정합니다. 출생지 경도(동경 +, 서경 −, −180~180)를 주면 그 경도의 해시계(진태양시)로
+      정합니다. 기본 경도는 없습니다 — 한국 경도를 쓰려면 ``127.5`` 처럼 직접 주세요.
+    - ``equation_of_time`` — 진태양시에 균시차를 넣을지. ``longitude`` 를 줄 때만 뜻이 있어, 경도 없이 ``False`` 를
+      주면 :class:`~pysaju.exceptions.InvalidInputError` 입니다.
     - ``day_boundary``·``gender`` — :func:`calculate_four_pillars` 와 같습니다.
 
     시간대가 없는(naive) ``datetime`` 은 ``TypeError``, 범위 밖이면 :class:`~pysaju.exceptions.InvalidInputError`.
     생시를 모르면 이 함수가 아니라 :func:`calculate_four_pillars` 에 날짜만 넘기세요(한국 기록만).
     """
     when = require_aware_datetime(birth, "birth")
+    use_equation = require_bool(equation_of_time, "equation_of_time")
     boundary = require_day_boundary(day_boundary)
     sex = None if gender is None else require_gender(gender)
-    if true_solar_time is not None and not isinstance(true_solar_time, TrueSolarTime):
+    if longitude is None and not use_equation:
         msg = (
-            f"true_solar_time: TrueSolarTime 또는 None 이 와야 하는데 {type(true_solar_time).__name__} 이(가) 왔습니다"
-        )
-        raise TypeError(msg)
-    if true_solar_time is not None and not true_solar_time.historical_dst:
-        msg = (
-            "true_solar_time: historical_dst=False 는 한국 기록 시각을 UTC+9 로 읽으라는 설정이라 시간대가 붙은 "
-            "datetime 에는 쓸 수 없습니다 — 순간은 birth 의 tzinfo 가 정합니다"
+            "equation_of_time: 균시차는 진태양시에만 쓰입니다 — longitude 를 함께 주거나 equation_of_time 을 빼 주세요"
         )
         raise InvalidInputError(msg)
+    # 경도는 TrueSolarTime 이 검증합니다(범위 밖 InvalidInputError, 수가 아니면 TypeError). 한국 기록용 기본 경도가
+    # 끼어들지 않도록 여기서는 경도를 받았을 때만 만듭니다.
+    solar = None if longitude is None else TrueSolarTime(longitude=longitude, equation_of_time=use_equation)
     require_int_between(when.year, *SOLAR_YEARS, "birth.year")
-    moment = resolve_aware_birth_moment(when, options=true_solar_time)
+    moment = resolve_aware_birth_moment(when, options=solar)
     return _saju_result(moment, boundary, sex)
 
 

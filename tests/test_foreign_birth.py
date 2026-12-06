@@ -18,7 +18,6 @@ import pytest
 from pysaju import (
     InvalidInputError,
     SajuResult,
-    TrueSolarTime,
     calculate_four_pillars,
     calculate_four_pillars_from_datetime,
     is_valid_solar_date,
@@ -248,12 +247,26 @@ def test_year_and_month_switch_at_the_lichun_instant_seen_from_new_york(second: 
 
 @requires_tzdata
 @pytest.mark.parametrize(("longitude", "hour"), [(-74.0, "무오"), (-76.0, "정사")])
-def test_true_solar_time_uses_the_birthplace_longitude(longitude: float, hour: str) -> None:
-    # given
-    options = TrueSolarTime(longitude=longitude, equation_of_time=False)
-
+def test_longitude_switches_to_the_birthplace_sundial(longitude: float, hour: str) -> None:
     # when
-    saju = calculate_four_pillars_from_datetime(_new_york(2000, 1, 1, 11, 0), true_solar_time=options)
+    saju = calculate_four_pillars_from_datetime(
+        _new_york(2000, 1, 1, 11, 0), longitude=longitude, equation_of_time=False
+    )
+
+    # then
+    assert saju.hour.korean == hour
+
+
+@requires_tzdata
+@pytest.mark.parametrize(
+    ("longitude", "hour"),
+    [(None, "정사"), (127.5, "임자")],
+    ids=["no-longitude-local-standard-time", "korean-longitude-only-when-asked"],
+)
+def test_korean_longitude_is_never_applied_unless_given(longitude: float | None, hour: str) -> None:
+    # when
+    # 뉴욕 10:00 EST = 15:00Z. 경도가 없으면 현지 표준시 10:00(사시), 127.5° 를 직접 주면 그 해시계로 23시대(자시).
+    saju = calculate_four_pillars_from_datetime(_new_york(2000, 1, 1, 10, 0), longitude=longitude)
 
     # then
     assert saju.hour.korean == hour
@@ -345,19 +358,19 @@ def test_non_aware_datetime_is_a_type_error(birth: object) -> None:
         calculate_four_pillars_from_datetime(birth)  # ty: ignore[invalid-argument-type] — 잘못된 타입을 일부러 넘김
 
 
-def test_historical_dst_off_is_rejected_because_the_time_zone_decides_the_instant() -> None:
-    # given
-    options = TrueSolarTime(longitude=-74.0, historical_dst=False)
-
+def test_equation_of_time_without_longitude_is_rejected() -> None:
     # when & then
-    with pytest.raises(InvalidInputError, match="historical_dst"):
-        calculate_four_pillars_from_datetime(datetime(2000, 1, 1, 10, 0, tzinfo=UTC_MINUS_4), true_solar_time=options)
+    with pytest.raises(InvalidInputError, match="equation_of_time"):
+        calculate_four_pillars_from_datetime(datetime(2000, 1, 1, 10, 0, tzinfo=UTC_MINUS_4), equation_of_time=False)
 
 
 @pytest.mark.parametrize(
     ("option", "value", "error"),
     [
-        ("true_solar_time", 127.5, TypeError),
+        ("longitude", "127.5", TypeError),
+        ("longitude", True, TypeError),
+        ("longitude", 180.5, InvalidInputError),
+        ("equation_of_time", 1, TypeError),
         ("day_boundary", "zi", InvalidInputError),
         ("gender", "m", InvalidInputError),
     ],
