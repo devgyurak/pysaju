@@ -166,9 +166,9 @@ def test_jeol_at_the_first_moment_of_the_day_leaves_both_days_fixed(
     day_of: tuple[int, int, int],
     months: tuple[str, str],
 ) -> None:
-    # 절입이 그날 0시 정각(첫 순간)이면 그날의 모든 출생은 절입과 같거나 뒤, 전날의 모든 출생은 앞입니다. 1800~2300년
-    # 절기 표에서 0시 정각에 드는 절은 이 둘뿐이고(ΔT 스냅샷을 갱신해 절입이 움직이면 이 사례를 다시 찾으세요), 첫
-    # 확인이 그 전제입니다.
+    # 절입이 그날 0시 정각(첫 순간)이면 그날의 모든 출생은 절입과 같거나 뒤, 전날의 모든 출생은 앞입니다.
+    # 1799~2301년 절기 표(한국 표준시 UTC+9 로 봄)에서 0시 정각에 드는 절은 이 둘뿐이고(ΔT 스냅샷을 갱신해 절입이
+    # 움직이면 이 사례를 다시 찾으세요), 첫 확인이 그 전제입니다.
     # given
     jeol = get_solar_term(*term).date.astimezone(SEOUL)
 

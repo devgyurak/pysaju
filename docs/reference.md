@@ -209,7 +209,7 @@ get_luck_pillars(
 ## 세운 · 월운
 
 사주 계산 결과(`SajuResult`, 생시를 모르면 `ThreePillarsResult`)와 사주 연도를 받아 그해·그달의 운을 돌려줍니다.
-규칙과 범위의 이유는 [사주 계산의 세운과 월운 절](four-pillars.md#세운과-월운). `year` 는 1800~2299년이고, 범위 밖은
+규칙과 범위의 이유는 [사주 계산의 세운과 월운 절](four-pillars.md#세운과-월운). `year` 는 1800~2300년이고, 범위 밖은
 `InvalidInputError`, `int` 가 아니면(`bool`·`float` 포함) `TypeError`, `saju` 가 `SajuResult`·`ThreePillarsResult` 가
 아니면 `TypeError` 입니다. `ThreePillarsResult` 는 교운 순간을 알 수 없어 `luck_pillar` 가 늘 `None` 입니다.
 
@@ -610,7 +610,7 @@ is_valid_solar_date(year: object, month: object, day: object) -> bool
 get_solar_term(year: int, index: int) -> SolarTerm
 ```
 
-`year` 년의 `index` 번 절기(0 = 소한 … 23 = 동지). `year` 는 1~9999, `index` 는 0~23. 1800~2300년은
+`year` 년의 `index` 번 절기(0 = 소한 … 23 = 동지). `year` 는 1~9999, `index` 는 0~23. 1799~2301년은
 미리 계산한 표를 읽고, 그 밖은 그 자리에서 계산합니다([정확도](accuracy.md#절입-시각)).
 
 ### `get_solar_terms_of_year`

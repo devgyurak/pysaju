@@ -347,8 +347,8 @@ def test_luck_pillars_one_step_past_the_last_datetime_second_are_invalid() -> No
 
 
 @pytest.mark.parametrize("fn", [get_yearly_luck, get_monthly_luck])
-@pytest.mark.parametrize("year", [1799, 2300, 9999, -1])
-def test_yearly_and_monthly_luck_reject_years_outside_1800_to_2299(fn: Callable[..., object], year: int) -> None:
+@pytest.mark.parametrize("year", [1799, 2301, 9999, -1])
+def test_yearly_and_monthly_luck_reject_years_outside_1800_to_2300(fn: Callable[..., object], year: int) -> None:
     # given
     saju = calculate_four_pillars(*GOOD, gender="male")
 

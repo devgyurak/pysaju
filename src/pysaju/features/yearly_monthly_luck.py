@@ -19,7 +19,7 @@ from datetime import datetime, timedelta
 from typing import Final
 
 from pysaju._validation import require_int_between
-from pysaju.astro.solar_terms import LICHUN, TABLE_FIRST_YEAR, TABLE_LAST_YEAR, get_solar_term
+from pysaju.astro.solar_terms import LICHUN, SAJU_FIRST_YEAR, SAJU_LAST_YEAR, get_solar_term
 from pysaju.features.luck_pillars import DECADE_SECONDS
 from pysaju.features.ten_gods import ten_god_pair
 from pysaju.models import (
@@ -33,10 +33,10 @@ from pysaju.models import (
 )
 from pysaju.pillars import month_pillar, year_pillar
 
-#: 세운·월운을 받는 사주 연도. 마지막 해의 끝(다음 해 입춘)과 축월(다음 해 소한)까지 절기 표 안에 있어야
-#: 하므로 표의 마지막 해(2300)는 뺍니다 — 표 밖은 즉석 계산이라 플랫폼마다 마지막 비트가 다를 수 있습니다.
-FIRST_YEAR: Final = TABLE_FIRST_YEAR
-LAST_YEAR: Final = TABLE_LAST_YEAR - 1
+#: 세운·월운을 받는 사주 연도 — 사주 입력 범위(1800~2300년)와 같습니다. 2300년 세운의 끝(2301년 입춘)과 축월(2301년
+#: 소한)도 절기 표의 여유 해(2301)에 들어 있어 즉석 계산을 쓰지 않습니다.
+FIRST_YEAR: Final = SAJU_FIRST_YEAR
+LAST_YEAR: Final = SAJU_LAST_YEAR
 _DECADE: Final = timedelta(seconds=DECADE_SECONDS)
 
 
@@ -77,7 +77,7 @@ def _monthly(
 def get_yearly_luck(saju: SajuResult | ThreePillarsResult, year: int) -> YearlyLuck:
     """사주 ``saju`` 의 ``year`` 년 세운(입춘~다음 해 입춘).
 
-    ``year`` 는 사주 연도(1800~2299)입니다. 입춘 전의 1~2월은 앞 해의 세운에 듭니다. 생시를 모르는 사주
+    ``year`` 는 사주 연도(1800~2300)입니다. 입춘 전의 1~2월은 앞 해의 세운에 듭니다. 생시를 모르는 사주
     (:class:`~pysaju.models.ThreePillarsResult`)도 받고, 그때 ``luck_pillar`` 는 ``None`` 입니다.
     """
     s = require_saju_or_three_pillars(saju)
@@ -97,7 +97,7 @@ def get_yearly_luck(saju: SajuResult | ThreePillarsResult, year: int) -> YearlyL
 def get_monthly_luck(saju: SajuResult | ThreePillarsResult, year: int) -> tuple[MonthlyLuck, ...]:
     """사주 ``saju`` 의 ``year`` 년 세운 안 열두 달의 월운(인월~축월, 시간순).
 
-    ``year`` 는 사주 연도(1800~2299)입니다. 마지막 축월은 ``year + 1`` 년 소한에 시작합니다. 생시를 모르는 사주도
+    ``year`` 는 사주 연도(1800~2300)입니다. 마지막 축월은 ``year + 1`` 년 소한에 시작합니다. 생시를 모르는 사주도
     받고, 그때 ``luck_pillar`` 는 ``None`` 입니다.
     """
     s = require_saju_or_three_pillars(saju)

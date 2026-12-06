@@ -2,13 +2,24 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta, timezone
 from itertools import pairwise
 
 import pytest
 
-from pysaju import SOLAR_TERM_NAMES, SOLAR_TERM_NAMES_HANJA, InvalidInputError, get_solar_term, get_solar_terms_of_year
-from pysaju.astro import ephemeris
+from pysaju import (
+    SOLAR_TERM_NAMES,
+    SOLAR_TERM_NAMES_HANJA,
+    InvalidInputError,
+    calculate_four_pillars,
+    calculate_four_pillars_from_datetime,
+    get_monthly_luck,
+    get_solar_term,
+    get_solar_terms_of_year,
+    get_yearly_luck,
+)
+from pysaju.astro import ephemeris, solar_terms
 from pysaju.astro.solar_terms import (
     TABLE_FIRST_YEAR,
     TABLE_LAST_YEAR,
@@ -59,7 +70,7 @@ def test_table_terms_are_in_time_order_with_plausible_gaps() -> None:
     assert gaps_days <= {14, 15, 16}
 
 
-@pytest.mark.parametrize("year", [1, 100, 1000, 1799, 2301, 5000])
+@pytest.mark.parametrize("year", [1, 100, 1000, TABLE_FIRST_YEAR - 1, TABLE_LAST_YEAR + 1, 5000])
 def test_years_outside_the_table_are_computed_in_order(year: int) -> None:
     # when
     terms = get_solar_terms_of_year(year)
@@ -94,6 +105,66 @@ def test_table_edges_join_smoothly_with_computed_neighbours(year: int) -> None:
 
     # 이웃 해의 같은 절기는 한 해(약 365.24일) 차이
     assert abs(gap - 365.24) < 1.0
+
+
+#: 사주가 받는 가장 이른·늦은 출생 순간 — 1800-01-01 00:00 과 2300-12-31 23:59 를 UTC 오프셋의 끝(±23:59)에서 본 것
+EARLIEST_BIRTH = datetime(1800, 1, 1, 0, 0, tzinfo=timezone(timedelta(hours=23, minutes=59)))
+LATEST_BIRTH = datetime(2300, 12, 31, 23, 59, tzinfo=timezone(-timedelta(hours=23, minutes=59)))
+
+
+def _seconds(moment: datetime) -> float:
+    return (moment - datetime(1970, 1, 1, tzinfo=UTC)).total_seconds()
+
+
+def test_bounding_jeols_of_edge_births_are_the_tabled_edge_years() -> None:
+    # when
+    # 가장 이른 출생의 역행 대운은 그 앞 절(1799년 대설, 22번), 가장 늦은 출생의 순행 대운은 그 뒤 절(2301년 소한,
+    # 0번)을 씁니다.
+    edges = [jeol_at_or_before(_seconds(EARLIEST_BIRTH))[1:], jeol_after(_seconds(LATEST_BIRTH))[1:]]
+
+    # then
+    assert (edges, TABLE_FIRST_YEAR, TABLE_LAST_YEAR) == ([(1799, 22), (2301, 0)], 1799, 2301)
+
+
+def _no_runtime_terms(year: int, index: int) -> int:
+    msg = f"표 밖 즉석 계산이 불렸습니다: {year}년 {index}번 절기"
+    raise AssertionError(msg)
+
+
+#: 범위 끝의 공개 입구 — 남녀(순행·역행 대운), 한국 기록·시간대 datetime·생시 미상, 2300년 세운·월운
+EDGE_CALLS = [
+    pytest.param(lambda: calculate_four_pillars(1800, 1, 1, 0, 0, gender="male"), id="1800-first-minute-male"),
+    pytest.param(lambda: calculate_four_pillars(1800, 1, 1, 0, 0, gender="female"), id="1800-first-minute-female"),
+    pytest.param(lambda: calculate_four_pillars(2300, 12, 31, 23, 59, gender="male"), id="2300-last-minute-male"),
+    pytest.param(lambda: calculate_four_pillars(2300, 12, 31, 23, 59, gender="female"), id="2300-last-minute-female"),
+    pytest.param(lambda: calculate_four_pillars(1800, 1, 1, gender="male"), id="1800-unknown-time"),
+    pytest.param(lambda: calculate_four_pillars(2300, 12, 31, gender="female"), id="2300-unknown-time"),
+    pytest.param(lambda: calculate_four_pillars_from_datetime(EARLIEST_BIRTH, gender="male"), id="earliest-male"),
+    pytest.param(lambda: calculate_four_pillars_from_datetime(EARLIEST_BIRTH, gender="female"), id="earliest-female"),
+    pytest.param(lambda: calculate_four_pillars_from_datetime(LATEST_BIRTH, gender="male"), id="latest-male"),
+    pytest.param(lambda: calculate_four_pillars_from_datetime(LATEST_BIRTH, gender="female"), id="latest-female"),
+    pytest.param(
+        lambda: get_yearly_luck(calculate_four_pillars(2300, 12, 31, 23, 59, gender="male"), 2300), id="yearly-2300"
+    ),
+    pytest.param(
+        lambda: get_monthly_luck(calculate_four_pillars(2300, 12, 31, 23, 59, gender="male"), 2300), id="monthly-2300"
+    ),
+]
+
+
+@pytest.mark.parametrize("call", EDGE_CALLS)
+def test_edge_inputs_never_fall_back_to_runtime_term_calculation(
+    call: Callable[[], object], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # given
+    # 표 밖 절입을 즉석 계산하는 길을 막습니다 — 표를 다시 1800~2300 으로 줄이면 여기서 실패합니다.
+    monkeypatch.setattr(solar_terms, "_computed_minute", _no_runtime_terms)
+
+    # when
+    result = call()
+
+    # then
+    assert result is not None
 
 
 def test_solar_term_carries_names_and_utc_date() -> None:

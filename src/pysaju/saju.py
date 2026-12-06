@@ -13,7 +13,7 @@ from pysaju._validation import (
     require_int,
     require_int_between,
 )
-from pysaju.astro.solar_terms import TABLE_FIRST_YEAR, TABLE_LAST_YEAR
+from pysaju.astro.solar_terms import SAJU_FIRST_YEAR, SAJU_LAST_YEAR
 from pysaju.constants import HEAVENLY_STEMS
 from pysaju.exceptions import InvalidInputError
 from pysaju.features.gyeokguk import get_gyeokguk, three_pillar_gyeokguk
@@ -40,10 +40,10 @@ from pysaju.options import MIDNIGHT, DayBoundary, Gender
 from pysaju.pillars import four_pillars, three_pillars_on_date
 from pysaju.solar_time.true_solar_time import BirthMoment, resolve_aware_birth_moment, resolve_birth_moment
 
-#: 사주를 받는 양력 연도 — 절기 표가 분 단위로 정확한 범위
-SOLAR_YEARS: Final = (TABLE_FIRST_YEAR, TABLE_LAST_YEAR)
-#: 사주를 받는 음력 연도 — 시작은 절기 표, 끝은 음력 표에 맞춥니다
-LUNAR_YEARS: Final = (TABLE_FIRST_YEAR, LUNAR_MAX_YEAR)
+#: 사주를 받는 양력 연도 — 절기 표 안쪽(양 끝 한 해씩은 여유)
+SOLAR_YEARS: Final = (SAJU_FIRST_YEAR, SAJU_LAST_YEAR)
+#: 사주를 받는 음력 연도 — 시작은 양력과 같고, 끝은 음력 표에 맞춥니다
+LUNAR_YEARS: Final = (SAJU_FIRST_YEAR, LUNAR_MAX_YEAR)
 
 
 @overload
