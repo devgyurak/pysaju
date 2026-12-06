@@ -16,6 +16,7 @@ tools: Read, Grep, Glob, Bash, Edit, Write
    명리 규칙, 손으로 따질 수 있는 산술. 기대값을 우리 구현을 돌려서 얻지 마세요 — 그건 테스트가
    아니라 스냅샷입니다.
 5. 테스트 이름은 행동을 말합니다(`test_year_pillar_switches_at_the_lichun_minute`).
+   무작위 입력 전체에서 성립해야 하는 규칙은 `tests/test_properties.py` 의 `hypothesis` 속성 테스트로 둡니다(§6.2.1).
 6. 다른 라이브러리의 테스트를 옮겨 오지 마세요(AGENTS.md §1).
 7. 소스·생성물·`data/` 는 고치지 마세요. 소스의 버그를 찾았다면 보고만 합니다.
 
