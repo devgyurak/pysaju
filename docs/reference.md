@@ -87,8 +87,33 @@ calculate_four_pillars_from_datetime(
 
 | | |
 | --- | --- |
-| 반환 | [`SajuResult`](#sajuresult). 연주·월주는 `birth` 가 가리키는 순간으로 정하므로 같은 순간이면 시간대와 상관없이 같습니다. `Asia/Seoul` 을 붙이면 같은 연·월·일·시·분을 `calculate_four_pillars` 에 넣은 결과와 같습니다 — 단 서머타임이 끝나며 두 번 나온 시각은 `fold=0`(앞 순간)일 때만이고, `fold=1`(뒤 순간)은 한국 기록 입력으로는 나타낼 수 없는 이 함수만의 입력입니다. 현지에 없던 시각(시계가 앞으로 뛴 구간)은 같은 순간의 실제 벽시계로 날짜·시진을 정합니다. 같은 순간이라도 출생지 시간대가 다르면 일주·시주는 달라질 수 있습니다 |
+| 반환 | [`SajuResult`](#sajuresult)(생시를 모르면 [`calculate_four_pillars_from_date`](#calculate_four_pillars_from_date)). 연주·월주는 `birth` 가 가리키는 순간으로 정하므로 같은 순간이면 시간대와 상관없이 같습니다. `Asia/Seoul` 을 붙이면 같은 연·월·일·시·분을 `calculate_four_pillars` 에 넣은 결과와 같습니다 — 단 서머타임이 끝나며 두 번 나온 시각은 `fold=0`(앞 순간)일 때만이고, `fold=1`(뒤 순간)은 한국 기록 입력으로는 나타낼 수 없는 이 함수만의 입력입니다. 현지에 없던 시각(시계가 앞으로 뛴 구간)은 같은 순간의 실제 벽시계로 날짜·시진을 정합니다. 같은 순간이라도 출생지 시간대가 다르면 일주·시주는 달라질 수 있습니다 |
 | 예외 | 시간대가 없는(naive) `datetime`·`datetime` 이 아닌 값, 수가 아닌 `longitude`, `bool` 이 아닌 `equation_of_time` 은 `TypeError`. 연도가 범위 밖, `longitude` 가 −180~180 밖, 경도 없이 `equation_of_time=False` 면 [`InvalidInputError`](#invalidinputerror) |
+
+### `calculate_four_pillars_from_date`
+
+```py
+calculate_four_pillars_from_date(
+    birth_date: date,
+    zone: tzinfo,
+    *,
+    gender: Gender | None = None,
+) -> ThreePillarsResult
+```
+
+출생지 시간대의 양력 날짜만 알 때(생시를 모름) 연주·월주·일주를 계산합니다. 안내:
+[생시를 모르는 해외 출생](four-pillars.md#생시를-모르는-해외-출생).
+
+| 인자 | 설명 |
+| --- | --- |
+| `birth_date` | 출생지 달력의 양력 날짜(`datetime.date`, 1800~2300년). 시각까지 담긴 `datetime` 은 받지 않습니다 |
+| `zone` | 출생지 시간대(`tzinfo`). 일주는 그 순간 출생지 시계에서 서머타임(`dst()` 가 양수일 때 그만큼)만 걷어 낸 표준시의 날짜이고, `dst()` 가 `None` 인 고정 오프셋은 벽시계 그대로입니다 |
+| `gender` | 주면 대운의 방향과 간지 순서를 함께 냅니다 |
+
+| | |
+| --- | --- |
+| 반환 | 그날 출생지 시계가 그 날짜를 가리킨 모든 순간에서 세 기둥이 같으면 [`ThreePillarsResult`](#threepillarsresult). `Asia/Seoul` 을 붙이면 날짜만 넘긴 [`calculate_four_pillars`](#calculate_four_pillars) 와 같습니다 |
+| 예외 | 그날 안에서 기둥이 갈리거나(절입, 서머타임 시기의 일주) 시계가 그날을 건너뛰었으면 [`InvalidInputError`](#invalidinputerror) — 원인을 메시지에 적습니다. 연도가 범위 밖이어도 `InvalidInputError`. `date` 가 아닌 값(`datetime` 포함), `tzinfo` 가 아니거나 `utcoffset()` 이 `None` 인 시간대는 `TypeError` |
 
 ### `four_pillars_to_string`
 

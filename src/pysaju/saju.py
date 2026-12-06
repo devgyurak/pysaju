@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime, tzinfo
 from typing import Final, overload
 
 from pysaju._validation import (
@@ -37,8 +37,14 @@ from pysaju.lunar.calendar_table import LUNAR_MAX_YEAR
 from pysaju.lunar.convert import is_valid_solar_date, lunar_to_solar
 from pysaju.models import FourPillars, SajuResult, ThreePillars, ThreePillarsResult, ThreePillarYongsin, TrueSolarTime
 from pysaju.options import MIDNIGHT, DayBoundary, Gender
-from pysaju.pillars import four_pillars, three_pillars_on_date
-from pysaju.solar_time.true_solar_time import BirthMoment, resolve_aware_birth_moment, resolve_birth_moment
+from pysaju.pillars import four_pillars, three_pillars_from_spans, three_pillars_on_date
+from pysaju.solar_time.true_solar_time import (
+    BirthMoment,
+    aware_day_spans,
+    aware_wall_text,
+    resolve_aware_birth_moment,
+    resolve_birth_moment,
+)
 
 #: 사주를 받는 양력 연도 — 절기 표 안쪽(양 끝 한 해씩은 여유)
 SOLAR_YEARS: Final = (SAJU_FIRST_YEAR, SAJU_LAST_YEAR)
@@ -179,6 +185,55 @@ def calculate_four_pillars_from_datetime(
     require_int_between(when.year, *SOLAR_YEARS, "birth.year")
     moment = resolve_aware_birth_moment(when, options=solar)
     return _saju_result(moment, boundary, sex)
+
+
+def calculate_four_pillars_from_date(
+    birth_date: date,
+    zone: tzinfo,
+    *,
+    gender: Gender | None = None,
+) -> ThreePillarsResult:
+    """출생지 시간대의 양력 날짜만 알 때(생시를 모름) 연주·월주·일주를 계산합니다.
+
+    :func:`calculate_four_pillars_from_datetime` 의 생시 미상판이자, 날짜만 받는 :func:`calculate_four_pillars` 의
+    해외판입니다. 그날 출생지 시계가 그 날짜를 가리킨 **모든 순간**에서 세 기둥이 같을 때만
+    :class:`~pysaju.models.ThreePillarsResult` 를 돌려주고, 시각을 하나 골라 대입하지 않습니다.
+
+    - ``birth_date`` — 출생지 달력의 양력 날짜(``datetime.date``, 1800~2300년). 시각까지 담긴 ``datetime`` 은 받지
+      않습니다 — 생시를 안다면 :func:`calculate_four_pillars_from_datetime` 을 쓰세요.
+    - ``zone`` — 출생지 시간대(``ZoneInfo("America/New_York")`` 같은 ``tzinfo``). 일주는 그 순간 출생지 시계에서
+      서머타임(``dst()`` 가 양수일 때 그만큼)만 걷어 낸 표준시의 날짜입니다. ``dst()`` 가 ``None`` 인 고정 오프셋은
+      벽시계 그대로입니다.
+    - ``gender`` — 주면 대운의 방향과 간지 순서를 함께 냅니다.
+
+    그날 안에서 출생 시각에 따라 기둥이 갈리면(절입이 든 날, 서머타임 시기에 표준시 날짜가 갈리는 날) 그 시계가
+    그날을 건너뛰었으면(사모아 2011-12-30) :class:`~pysaju.exceptions.InvalidInputError` 입니다. 타입이 틀리면
+    ``TypeError``.
+    """
+    if isinstance(birth_date, datetime) or not isinstance(birth_date, date):
+        msg = (
+            f"birth_date: 시각 없는 date 가 와야 하는데 {type(birth_date).__name__} 이(가) 왔습니다 — 생시를 알면 "
+            "calculate_four_pillars_from_datetime 을 쓰세요"
+        )
+        raise TypeError(msg)
+    if not isinstance(zone, tzinfo):
+        msg = f"zone: tzinfo 가 와야 하는데 {type(zone).__name__} 이(가) 왔습니다"
+        raise TypeError(msg)
+    sex = None if gender is None else require_gender(gender)
+    year, month, day = birth_date.year, birth_date.month, birth_date.day
+    require_int_between(year, *SOLAR_YEARS, "birth_date.year")
+    if datetime(year, month, day, 12, tzinfo=zone).utcoffset() is None:
+        msg = "zone: 이 tzinfo 는 UTC 오프셋을 알려 주지 않습니다(utcoffset() 이 None) — 어느 순간인지 정할 수 없습니다"
+        raise TypeError(msg)
+    pillars = three_pillars_from_spans(
+        aware_day_spans(year, month, day, zone),
+        (year, month, day),
+        wall_text=lambda instant: aware_wall_text(instant, zone),
+        clock="출생지 시계",
+        day_cause="서머타임 시기라 그날 일부 시각은 서머타임을 뺀 표준시로 다른 날입니다",
+        hint="시각을 붙인 datetime 으로 calculate_four_pillars_from_datetime 을 써 주세요",
+    )
+    return _three_pillars_result(pillars, sex)
 
 
 def _saju_result(moment: BirthMoment, boundary: DayBoundary, sex: Gender | None) -> SajuResult:

@@ -194,7 +194,12 @@ from pysaju.options import (
     YinYang,
     YongsinGroup,
 )
-from pysaju.saju import calculate_four_pillars, calculate_four_pillars_from_datetime, four_pillars_to_string
+from pysaju.saju import (
+    calculate_four_pillars,
+    calculate_four_pillars_from_date,
+    calculate_four_pillars_from_datetime,
+    four_pillars_to_string,
+)
 
 __all__ = [
     "BLADE_ALL",
@@ -341,6 +346,7 @@ __all__ = [
     "__version__",
     "apparent_solar_longitude",
     "calculate_four_pillars",
+    "calculate_four_pillars_from_date",
     "calculate_four_pillars_from_datetime",
     "equation_of_time_minutes",
     "find_relations",
