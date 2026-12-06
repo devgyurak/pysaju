@@ -12,7 +12,7 @@ was obtained from the lunisolar calendar service of
 the Korea Astronomy and Space Science Institute
 (KASI, 한국천문연구원; "한국천문연구원_음양력 정보", https://astro.kasi.re.kr/).
 
-Solar term instants for 1800-2300 (src/pysaju/astro/_terms_table.py) were
+Solar term instants for 1799-2301 (src/pysaju/astro/_terms_table.py) were
 computed with the VSOP87D planetary theory (Bretagnon & Francou, 1988), using
 the Earth series file distributed by IMCCE (data/vsop87/VSOP87D.ear), with the
 IAU 2000 precession-rate correction given in the IERS Conventions (2010).
