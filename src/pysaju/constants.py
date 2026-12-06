@@ -91,10 +91,11 @@ TWELVE_SPIRITS_HANJA: Final = (
 )
 
 #: 신살(神煞) 이름과 한자 — 일주·일간·월지를 기준으로 성립 여부를 보는 신살입니다. 이 순서가
-#: :func:`~pysaju.find_spirits` 의 출력 순서입니다. 지지마다 이름 하나를 붙이는 12신살(:data:`TWELVE_SPIRITS`)과는
-#: 다른 묶음입니다. 근거 문헌과 이문은 docs/four-pillars.md 의 "신살" 절에 있습니다.
-SPIRITS: Final = ("괴강", "천을귀인", "양인", "월덕", "문창")
-SPIRITS_HANJA: Final = ("魁罡", "天乙貴人", "羊刃", "月德", "文昌")
+#: :func:`~pysaju.find_spirits` 의 출력 순서입니다(뒤에 더한 것은 뒤에 붙입니다 — 앞의 순서는 바꾸지 않습니다). 지지마다
+#: 이름 하나를 붙이는 12신살(:data:`TWELVE_SPIRITS`)과는 다른 묶음입니다. 근거 문헌과 이문은 docs/four-pillars.md 의
+#: "신살" 절에 있습니다.
+SPIRITS: Final = ("괴강", "천을귀인", "양인", "월덕", "문창", "천덕", "월덕합", "천덕합", "금여")
+SPIRITS_HANJA: Final = ("魁罡", "天乙貴人", "羊刃", "月德", "文昌", "天德", "月德合", "天德合", "金輿")
 
 #: 납음오행(納音五行)의 이름 서른 — 60갑자를 두 개씩 묶은 쌍의 순서(갑자·을축부터 임술·계해까지)가 곧 의미입니다. 이름의
 #: 마지막 글자가 그 쌍의 납음 오행이고, 앞 글자들은 오행이 자연에서 놓인 모양(바다 속의 금, 화로 속의 불 …)입니다.
@@ -210,3 +211,8 @@ STEM_PROSPERITY_BRANCH_INDEX: Final = (2, 3, 5, 6, 5, 6, 8, 9, 11, 0)
 STEM_LITERARY_BRANCH_INDEX: Final = (5, 6, 8, 9, 8, 9, 11, 10, 2, 3)
 #: 신 일간의 문창을 통용 표대로 자에 둘 때의 지지 — 읽은 문헌에서 근거를 찾지 못한 통설입니다.
 XIN_LITERARY_RAT_BRANCH_INDEX: Final = 0
+#: 월지(자 = 0 … 해 = 11)마다 천덕 — 천간인 달은 천간 번호, 팔괘인 달(묘 坤·오 乾·유 艮·자 巽)은 그 괘가 든 지지 번호
+#: (坤 신·乾 해·艮 인·巽 사 — 「삼명통회」 권3 의 「寅中有艮巳中有巽申中有坤亥中有乾」). 「오행정기」 권13 의 神白經
+#: 「正丁二坤宮，三壬四辛同，五亥六是甲，七癸八艮宮，九丙十乙處，子巳必有功，庚居丑月內」 를 따릅니다.
+HEAVENLY_VIRTUE_STEM_INDEX: Final = (None, 6, 3, None, 8, 7, None, 0, 9, None, 2, 1)
+HEAVENLY_VIRTUE_BRANCH_INDEX: Final = (5, None, None, 8, None, None, 11, None, None, 2, None, None)

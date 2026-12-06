@@ -1,4 +1,5 @@
-"""신살(괴강·천을귀인·양인·월덕·문창) — 기대값은 문헌에서 손으로 옮긴 표와 손으로 따진 원국입니다.
+"""신살(괴강·천을귀인·양인·월덕·문창·천덕·월덕합·천덕합·금여) — 기대값은 문헌에서 손으로 옮긴 표와 손으로 따진
+원국입니다.
 
 표는 우리 ``pysaju.constants`` 의 번호 표를 쓰지 않고 한글 글자로 다시 적었습니다. 출처는 docs/four-pillars.md
 의 "신살" 절에 있는 대목입니다(「삼명통회」·「성학대성」 은 사고전서 영인본 스캔과 대조, 나머지는 전사본).
@@ -14,6 +15,13 @@
 - 연간 기준 — 「삼명통회」 권3 论天乙貴人 의 「或年時互換貴如甲午人見辛丑時」·「假如丑未生人月日時得甲戊庚」·
   「凡生月日時遇天乙貴人」, 论羊刃 의 「太乙經云六甲生人逢乙卯丁卯為眞羊刃」. 모두 태어난 해를 기준으로 월·일·시만
   보므로 연간 기준에서는 연지를 세지 않습니다. 「성학대성」 의 문창 노래 「癸人見兎」 를 연간으로 읽는 것은 해석입니다
+- 천덕 — 「오행정기」 권13 의 神白經
+  「正丁二坤宮，三壬四辛同，五亥六是甲，七癸八艮宮，九丙十乙處，子巳必有功，庚居丑月內」
+  (坤 신·艮 인 은 「삼명통회」 권3 의 「寅中有艮 … 申中有坤」)
+- 월덕합 — 「성학대성」 권1 論月合 의 「寅午戌月在辛申子辰月在丁亥卯未月在己巳酉丑月在乙」
+- 천덕합 — 「오행정기」 권13 의 「三曆會同有天德合日正壬三丁四丙六己七戊九辛十庚十二乙」(팔괘인 달은 없음)
+- 금여 — 「삼명통회」 권3 論金轝 의 「金轝常居祿前二辰如甲子人祿在寅辰為金轝」. 건록은 「고금도서집성」 예술전 권557 의
+  「甲祿在寅，乙祿在卯，丙戊祿在巳，丁己祿居午，庚祿居申，辛祿在酉，壬祿在亥，癸祿在子」
 - 문창 — 「성학대성」 권1 論文昌 의 「甲乙巳午報君知　丙戊申宫丁巳鷄庚猪辛戌壬逢虎　癸人見兎入雲梯」(丁巳 의 巳 는
   주의 「丁生己」 대로 己)
 """
@@ -74,6 +82,29 @@ LITERATURE_LITERARY = {
 #: 신 일간의 문창을 통용 표대로 읽을 때 — 문헌 근거를 찾지 못한 통설(「성학대성」 주는 「子丑地下」 로 자를 뺍니다)
 COMMON_XIN_LITERARY = "자"
 
+#: 월지 → 천덕 — 천간인 달은 ("천간", 글자), 팔괘인 달은 그 괘가 든 ("지지", 글자)
+LITERATURE_HEAVENLY_VIRTUE = {
+    "인": ("천간", "정"), "묘": ("지지", "신"), "진": ("천간", "임"), "사": ("천간", "신"),
+    "오": ("지지", "해"), "미": ("천간", "갑"), "신": ("천간", "계"), "유": ("지지", "인"),
+    "술": ("천간", "병"), "해": ("천간", "을"), "자": ("지지", "사"), "축": ("천간", "경"),
+}  # fmt: skip
+#: 월지 → 월덕합 천간
+LITERATURE_MONTH_VIRTUE_COMBINATION = {
+    "인": "신", "오": "신", "술": "신",
+    "신": "정", "자": "정", "진": "정",
+    "해": "기", "묘": "기", "미": "기",
+    "사": "을", "유": "을", "축": "을",
+}  # fmt: skip
+#: 월지 → 천덕합 천간(천덕이 천간인 여덟 달만)
+LITERATURE_HEAVENLY_VIRTUE_COMBINATION = {
+    "인": "임", "진": "정", "사": "병", "미": "기", "신": "무", "술": "신", "해": "경", "축": "을",
+}  # fmt: skip
+#: 천간 → 금여 지지(건록 앞 두 칸)
+LITERATURE_GOLDEN_CARRIAGE = {
+    "갑": "진", "을": "사", "병": "미", "정": "신", "무": "미",
+    "기": "신", "경": "술", "신": "해", "임": "축", "계": "인",
+}  # fmt: skip
+
 POSITIONS = ("year", "month", "day", "hour")
 SIXTY = [Pillar(HEAVENLY_STEMS[i % 10], EARTHLY_BRANCHES[i % 12]) for i in range(60)]
 
@@ -109,12 +140,19 @@ def _expected(
     blades = {**LITERATURE_YANG_BLADE, **(LITERATURE_YIN_BLADE if yin_blade else {})}
     virtue = LITERATURE_MONTH_VIRTUE[four.month.earthly_branch]
     literary = COMMON_XIN_LITERARY if xin_rat and stem == "신" else LITERATURE_LITERARY[stem]
+    kind, letter = LITERATURE_HEAVENLY_VIRTUE[four.month.earthly_branch]
+    virtue_combination = LITERATURE_MONTH_VIRTUE_COMBINATION[four.month.earthly_branch]
+    heavenly_combination = LITERATURE_HEAVENLY_VIRTUE_COMBINATION.get(four.month.earthly_branch)
     found = {
         "괴강": _where(slots, lambda p: str(p) in LITERATURE_KUIGANG) if str(four.day) in LITERATURE_KUIGANG else (),
         "천을귀인": _where(stem_slots, lambda p: p.earthly_branch in noble),
         "양인": _where(stem_slots, lambda p: p.earthly_branch == blades[stem]) if stem in blades else (),
         "월덕": _where(slots, lambda p: p.heavenly_stem == virtue),
         "문창": _where(stem_slots, lambda p: p.earthly_branch == literary),
+        "천덕": _where(slots, lambda p: (p.heavenly_stem if kind == "천간" else p.earthly_branch) == letter),
+        "월덕합": _where(slots, lambda p: p.heavenly_stem == virtue_combination),
+        "천덕합": _where(slots, lambda p: p.heavenly_stem == heavenly_combination),
+        "금여": _where(stem_slots, lambda p: p.earthly_branch == LITERATURE_GOLDEN_CARRIAGE[stem]),
     }
     return tuple((name, where) for name, where in found.items() if where)
 
@@ -193,7 +231,7 @@ def test_luck_pillars_are_placed_by_the_literature_tables() -> None:
 # ---------------------------------------------------------------- 손으로 따진 원국
 
 
-def test_a_chart_holding_all_five_spirits() -> None:
+def test_a_chart_holding_the_first_five_spirits_and_the_month_virtue_combination() -> None:
     # given
     # 1987-12-09 03:30 은 정묘·임자·임진·임인
     saju = calculate_four_pillars(1987, 12, 9, 3, 30)
@@ -203,7 +241,9 @@ def test_a_chart_holding_all_five_spirits() -> None:
 
     # then
     # 일주 임진은 괴강. 임의 귀인은 묘·사라 연지 묘, 임의 건록 해 앞 한 칸 자가 월지의 양인,
-    # 월지 자(신자진)의 월덕 임이 월간·일간·시간, 임의 문창 인이 시지
+    # 월지 자(신자진)의 월덕 임이 월간·일간·시간, 임의 문창 인이 시지. 신자진월의 월덕합 정이 연간.
+    # 자월의 천덕은 巽(사)라 지지 묘·자·진·인에 없고, 팔괘의 달이라 천덕합도 없고,
+    # 임의 금여(건록 해 앞 두 칸 축)도 없습니다
     assert str(saju) == "정묘연주, 임자월주, 임진일주, 임인시주"
     assert spirits == (
         Spirit("괴강", ("day",)),
@@ -211,6 +251,7 @@ def test_a_chart_holding_all_five_spirits() -> None:
         Spirit("양인", ("month",)),
         Spirit("월덕", ("month", "day", "hour")),
         Spirit("문창", ("hour",)),
+        Spirit("월덕합", ("year",)),
     )
 
 
@@ -224,9 +265,11 @@ def test_kuigang_day_with_the_geng_reading_as_an_option() -> None:
     horse_tiger = find_spirits(saju, noble_geng="horse_tiger")
 
     # then
-    # 경의 귀인 축·미는 없고 인·오로 읽으면 월지 오. 경의 양인 유·문창 해 없음, 월지 오의 월덕 병 없음
-    assert default == saju.spirits == (Spirit("괴강", ("day",)),)
-    assert horse_tiger == (Spirit("괴강", ("day",)), Spirit("천을귀인", ("month",)))
+    # 경의 귀인 축·미는 없고 인·오로 읽으면 월지 오. 경의 양인 유·문창 해 없음, 월지 오의 월덕 병 없음.
+    # 인오술월의 월덕합 신이 시간. 오월의 천덕은 乾(해)라 없고 천덕합도 없으며,
+    # 경의 금여 술(건록 신 앞 두 칸)도 없습니다
+    assert default == saju.spirits == (Spirit("괴강", ("day",)), Spirit("월덕합", ("hour",)))
+    assert horse_tiger == (Spirit("괴강", ("day",)), Spirit("천을귀인", ("month",)), Spirit("월덕합", ("hour",)))
 
 
 def test_year_stem_base_reads_the_noble_and_literary_branches_from_the_year_stem() -> None:
@@ -271,6 +314,58 @@ def test_kuigang_and_month_virtue_ignore_the_stem_base(base: SpiritBase) -> None
     # then
     # 괴강은 일주 임진, 월덕은 월지 자(임) — 기준이 천간이 아니라 기둥·월지라 base 와 상관없습니다
     assert (names["괴강"], names["월덕"]) == (("day",), ("month", "day", "hour"))
+
+
+@pytest.mark.parametrize(
+    ("pillars", "name", "positions"),
+    [
+        # 인월 → 천덕 정(천간의 달) — 연간 정
+        (("정묘", "병인", "갑자", "갑자"), "천덕", ("year",)),
+        # 묘월 → 천덕 坤(신, 팔괘의 달이라 지지) — 연지 신
+        (("갑신", "정묘", "갑자", "갑자"), "천덕", ("year",)),
+        # 인월 → 천덕합 임(정과 합) — 일간 임
+        (("갑자", "병인", "임자", "갑자"), "천덕합", ("day",)),
+        # 오월 → 월덕합 신(병과 합) — 시간 신
+        (("갑자", "임오", "갑자", "신미"), "월덕합", ("hour",)),
+        # 갑 일간 → 금여 진(건록 인 앞 두 칸) — 시지 진
+        (("갑자", "병인", "갑자", "무진"), "금여", ("hour",)),
+        # 계 일간 → 금여 인(건록 자 앞 두 칸) — 월지 인
+        (("갑자", "병인", "계유", "갑자"), "금여", ("month",)),
+    ],
+    ids=[
+        "heavenly-virtue-stem",
+        "heavenly-virtue-trigram",
+        "heavenly-combination",
+        "month-combination",
+        "carriage-jia",
+        "carriage-gui",
+    ],
+)
+def test_added_spirits_on_hand_worked_charts(
+    pillars: tuple[str, str, str, str], name: str, positions: tuple[str, ...]
+) -> None:
+    # given
+    four = FourPillars(*(_pillar(p) for p in pillars))
+
+    # when
+    found = [s.positions for s in find_spirits(four) if s.name == name]
+
+    # then
+    assert found == [positions]
+
+
+@pytest.mark.parametrize("month", ["묘", "오", "유", "자"])
+def test_heavenly_virtue_combination_is_absent_in_the_trigram_months(month: str) -> None:
+    # given
+    # 팔괘의 달(2·5·8·11월)은 「오행정기」 의 천덕합 목록에 없습니다 — 열 천간을 모두 놓아도 나오지 않아야 합니다
+    month_pillar = next(p for p in SIXTY if p.earthly_branch == month)
+    charts = [FourPillars(SIXTY[i], month_pillar, SIXTY[(i + 1) % 60], SIXTY[(i + 2) % 60]) for i in range(60)]
+
+    # when
+    names = {s.name for four in charts for s in find_spirits(four)}
+
+    # then
+    assert "천덕합" not in names
 
 
 def test_a_chart_without_any_spirit_gives_an_empty_tuple() -> None:
@@ -501,7 +596,9 @@ def test_spirits_come_in_the_order_of_the_spirit_names() -> None:
     names = [s.name for s in calculate_four_pillars(1987, 12, 9, 3, 30).spirits]
 
     # then
-    assert names == list(SPIRITS)
+    assert (
+        names == [name for name in SPIRITS if name in names] == ["괴강", "천을귀인", "양인", "월덕", "문창", "월덕합"]
+    )
 
 
 def test_spirit_names_are_parallel_korean_and_hanja() -> None:
@@ -509,7 +606,17 @@ def test_spirit_names_are_parallel_korean_and_hanja() -> None:
     pairs = list(zip(pysaju.SPIRITS, pysaju.SPIRITS_HANJA, strict=True))
 
     # then
-    assert pairs == [("괴강", "魁罡"), ("천을귀인", "天乙貴人"), ("양인", "羊刃"), ("월덕", "月德"), ("문창", "文昌")]
+    assert pairs == [
+        ("괴강", "魁罡"),
+        ("천을귀인", "天乙貴人"),
+        ("양인", "羊刃"),
+        ("월덕", "月德"),
+        ("문창", "文昌"),
+        ("천덕", "天德"),
+        ("월덕합", "月德合"),
+        ("천덕합", "天德合"),
+        ("금여", "金輿"),
+    ]
 
 
 def test_spirit_name_alias_lists_the_same_names_in_order() -> None:
@@ -519,7 +626,14 @@ def test_spirit_name_alias_lists_the_same_names_in_order() -> None:
 
 def test_spirit_hanja_property_spells_its_name() -> None:
     # when & then
-    assert [s.hanja for s in calculate_four_pillars(1987, 12, 9, 3, 30).spirits] == list(pysaju.SPIRITS_HANJA)
+    assert [s.hanja for s in calculate_four_pillars(1987, 12, 9, 3, 30).spirits] == [
+        "魁罡",
+        "天乙貴人",
+        "羊刃",
+        "月德",
+        "文昌",
+        "月德合",
+    ]
 
 
 @pytest.mark.parametrize("field", ["name", "positions"])
@@ -546,9 +660,12 @@ def test_luck_pillars_bring_spirits_the_chart_alone_lacks() -> None:
     spirits = find_spirits(saju, extra=extra)
 
     # then
-    # 병 일간의 귀인 해·유 가운데 대운 지지 해, 병의 건록 사 앞 한 칸 오가 세운 지지. 월지 묘(해묘미)의 월덕 갑과
-    # 병의 문창 신은 어느 운에도 없습니다
-    assert (saju.spirits, spirits) == ((), (Spirit("천을귀인", ("luck",)), Spirit("양인", ("year_luck",))))
+    # 병 일간의 귀인 해·유 가운데 대운 지지 해, 병의 건록 사 앞 한 칸 오가 세운 지지, 해묘미월의 월덕합 기가 대운
+    # 천간. 월지 묘의 월덕 갑, 병의 문창 신, 묘월(坤)의 천덕 신, 병의 금여 미는 어느 운에도 없습니다
+    assert (saju.spirits, spirits) == (
+        (),
+        (Spirit("천을귀인", ("luck",)), Spirit("양인", ("year_luck",)), Spirit("월덕합", ("luck",))),
+    )
 
 
 def test_luck_positions_follow_the_chart_and_then_the_insertion_order() -> None:
@@ -567,6 +684,7 @@ def test_luck_positions_follow_the_chart_and_then_the_insertion_order() -> None:
         Spirit("양인", ("month",)),
         Spirit("월덕", ("month", "day", "hour", "year_luck")),
         Spirit("문창", ("hour",)),
+        Spirit("월덕합", ("year",)),
     )
 
 
@@ -613,7 +731,8 @@ def test_three_pillars_take_luck_pillars_too() -> None:
     spirits = find_spirits(unknown, extra={"luck": Pillar("기", "해")})
 
     # then
-    assert spirits == (Spirit("천을귀인", ("luck",)),)
+    # 병 일간의 귀인 해가 대운 지지, 묘월(해묘미)의 월덕합 기가 대운 천간
+    assert spirits == (Spirit("천을귀인", ("luck",)), Spirit("월덕합", ("luck",)))
 
 
 @pytest.mark.parametrize(
