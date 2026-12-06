@@ -11,9 +11,9 @@
   论日刃 의 「日刃有戊午、丙午、壬子」. 음간은 「삼명통회」 권3 论羊刃 의 「辰者乙之正位 … 未者丁之正位 … 戌者辛之正位
   … 丑者癸之正位」 와 「連珠刃如 … 戊午己未」
 - 월덕 — 「성학대성」 권1 論月德貴人 의 「寅午戌月德在丙申子辰月德在壬亥卯未月德在甲巳酉丑月德在庚」
-- 연간 기준 — 「삼명통회」 권3 论天乙貴人 의 「或年時互換貴如甲午人見辛丑時」, 论羊刃 의
-  「年干臨時支作刃 … 年干就日支作刃」(같은 대목이 「日干在時上作刃」 도 적어 두 기준을 모두 씁니다).
-  「성학대성」 의 문창 노래도 「癸人」 처럼 태어난 해의 천간으로 적습니다
+- 연간 기준 — 「삼명통회」 권3 论天乙貴人 의 「或年時互換貴如甲午人見辛丑時」·「假如丑未生人月日時得甲戊庚」·
+  「凡生月日時遇天乙貴人」, 论羊刃 의 「太乙經云六甲生人逢乙卯丁卯為眞羊刃」. 모두 태어난 해를 기준으로 월·일·시만
+  보므로 연간 기준에서는 연지를 세지 않습니다. 「성학대성」 의 문창 노래 「癸人見兎」 를 연간으로 읽는 것은 해석입니다
 - 문창 — 「성학대성」 권1 論文昌 의 「甲乙巳午報君知　丙戊申宫丁巳鷄庚猪辛戌壬逢虎　癸人見兎入雲梯」(丁巳 의 巳 는
   주의 「丁生己」 대로 己)
 """
@@ -98,11 +98,12 @@ def _expected(
 ) -> tuple[tuple[str, tuple[str, ...]], ...]:
     """문헌의 표로 신살을 다시 따집니다 — 기준과 보는 곳은 docs/four-pillars.md 의 "보는 곳" 표.
 
-    ``year_base`` 면 천을귀인·양인·문창을 연간으로 셉니다(「甲午人見辛丑時」·「年干臨時支作刃」).
+    ``year_base`` 면 천을귀인·양인·문창을 연간으로 세고 연지는 보지 않습니다(「甲午人見辛丑時」·「生月日時遇」).
     괴강(일주)·월덕(월지)은 그대로입니다. ``extra`` 의 운 기둥은 원국 네 기둥 뒤에 "보는 곳" 으로만 더합니다.
     기준은 원국에서 옵니다.
     """
     slots = [*zip(POSITIONS, four.pillars, strict=True), *extra]
+    stem_slots = [(name, p) for name, p in slots if not (year_base and name == "year")]
     stem = (four.year if year_base else four.day).heavenly_stem
     noble = LITERATURE_NOBLE_GENG_HORSE_TIGER if horse_tiger and stem == "경" else LITERATURE_NOBLE[stem]
     blades = {**LITERATURE_YANG_BLADE, **(LITERATURE_YIN_BLADE if yin_blade else {})}
@@ -110,10 +111,10 @@ def _expected(
     literary = COMMON_XIN_LITERARY if xin_rat and stem == "신" else LITERATURE_LITERARY[stem]
     found = {
         "괴강": _where(slots, lambda p: str(p) in LITERATURE_KUIGANG) if str(four.day) in LITERATURE_KUIGANG else (),
-        "천을귀인": _where(slots, lambda p: p.earthly_branch in noble),
-        "양인": _where(slots, lambda p: p.earthly_branch == blades[stem]) if stem in blades else (),
+        "천을귀인": _where(stem_slots, lambda p: p.earthly_branch in noble),
+        "양인": _where(stem_slots, lambda p: p.earthly_branch == blades[stem]) if stem in blades else (),
         "월덕": _where(slots, lambda p: p.heavenly_stem == virtue),
-        "문창": _where(slots, lambda p: p.earthly_branch == literary),
+        "문창": _where(stem_slots, lambda p: p.earthly_branch == literary),
     }
     return tuple((name, where) for name, where in found.items() if where)
 
@@ -246,16 +247,17 @@ def test_year_stem_base_reads_the_noble_and_literary_branches_from_the_year_stem
     )
 
 
-def test_year_stem_base_counts_the_year_branch_itself() -> None:
+def test_year_stem_base_does_not_count_the_year_branch_itself() -> None:
     # given
-    # 연주 정유 — 정의 귀인 해·유 가운데 유가 연지 자신입니다. 일간 갑의 귀인 축·미는 없습니다.
-    four = FourPillars(Pillar("정", "유"), Pillar("갑", "인"), Pillar("갑", "자"), Pillar("갑", "자"))
+    # 연주 정유·월주 계해 — 정의 귀인 해·유 가운데 유는 연지 자신이라 세지 않고(「凡生月日時遇天乙貴人」), 월지 해만
+    # 귀인입니다. 일간 갑의 귀인 축·미는 없습니다.
+    four = FourPillars(Pillar("정", "유"), Pillar("계", "해"), Pillar("갑", "자"), Pillar("갑", "자"))
 
     # when
     nobles = [s for s in find_spirits(four, base="year") if s.name == "천을귀인"]
 
     # then
-    assert nobles == [Spirit("천을귀인", ("year",))]
+    assert nobles == [Spirit("천을귀인", ("month",))]
 
 
 @pytest.mark.parametrize("base", ["day", "year"])

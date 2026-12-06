@@ -393,10 +393,10 @@ find_spirits(pillars: FourPillars | ThreePillars, *, extra: Mapping[str, Pillar]
 ```
 
 성립한 신살을 [`Spirit`](#spirit) 의 튜플로, `SPIRITS` 순서(괴강·천을귀인·양인·월덕·문창)로 돌려줍니다. 하나도
-없으면 빈 튜플입니다. `noble_geng` 은 경 일간의 천을귀인 자리, `blade` 는 양인을 낼 천간, `literary_xin` 은 신 일간의
-문창 자리입니다([`NobleGeng` · `BladeRule` · `LiteraryXin` 값](#noblegeng--bladerule--literaryxin-값)). `base` 는
+없으면 빈 튜플입니다. `noble_geng` 은 기준 천간이 경일 때의 천을귀인 자리, `blade` 는 양인을 낼 천간, `literary_xin` 은
+기준 천간이 신일 때의 문창 자리입니다([`NobleGeng` · `BladeRule` · `LiteraryXin` 값](#noblegeng--bladerule--literaryxin-값)). `base` 는
 천을귀인·양인·문창을 셀 천간으로 `"day"`(일간, 기본)·`"year"`(연간)입니다([`SpiritBase` 값](#spiritbase-값)) — 괴강·월덕은
-그대로이고, 연간 기준이면 연지도 자리로 셉니다. 안내: [연간으로 보기](four-pillars.md#연간으로-보기). `SajuResult` 를 그대로 넘길 수 있고, 기본값이면 결과의
+그대로이고, 연간 기준이면 연지는 세지 않고 월·일·시 지지만 봅니다. 안내: [연간으로 보기](four-pillars.md#연간으로-보기). `SajuResult` 를 그대로 넘길 수 있고, 기본값이면 결과의
 `spirits` 와 같습니다. 생시를 모르는 세 기둥(`ThreePillars`·`ThreePillarsResult`)이면 연·월·일 기둥만 봅니다.
 
 `extra` 는 함께 볼 운의 기둥들입니다([`find_relations`](#find_relations) 의 `extra` 와 같은 모양 — 키는 위치 이름, 값은
@@ -1291,7 +1291,7 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 | `get_twelve_spirit_chart` | `SPIRIT_BASE_YEAR` | `"year"` | 연지의 삼합에서 봅니다(기본) |
 | `get_twelve_spirit_chart` | `SPIRIT_BASE_DAY` | `"day"` | 일지의 삼합에서 봅니다 |
 | `find_spirits` | `SPIRIT_BASE_DAY` | `"day"` | 일간으로 셉니다(기본) |
-| `find_spirits` | `SPIRIT_BASE_YEAR` | `"year"` | 연간으로 셉니다 |
+| `find_spirits` | `SPIRIT_BASE_YEAR` | `"year"` | 연간으로 셉니다(연지는 세지 않음) |
 
 ### `NobleGeng` · `BladeRule` · `LiteraryXin` 값
 
@@ -1299,12 +1299,12 @@ TrueSolarTime(longitude: float = 127.5, equation_of_time: bool = True, historica
 
 | 인자 | 상수 | 값 | 뜻 |
 | --- | --- | --- | --- |
-| `noble_geng` | `NOBLE_GENG_OX_GOAT` | `"ox_goat"` | 경 일간의 천을귀인을 축·미에 둡니다 — 「甲戊庚牛羊」(기본) |
-| `noble_geng` | `NOBLE_GENG_HORSE_TIGER` | `"horse_tiger"` | 경 일간의 천을귀인을 인·오에 둡니다 — 「庚辛逢馬虎」 |
+| `noble_geng` | `NOBLE_GENG_OX_GOAT` | `"ox_goat"` | 기준 천간 경의 천을귀인을 축·미에 둡니다 — 「甲戊庚牛羊」(기본) |
+| `noble_geng` | `NOBLE_GENG_HORSE_TIGER` | `"horse_tiger"` | 기준 천간 경의 천을귀인을 인·오에 둡니다 — 「庚辛逢馬虎」 |
 | `blade` | `BLADE_YANG` | `"yang"` | 양간(갑·병·무·경·임)만 양인을 냅니다(기본) |
 | `blade` | `BLADE_ALL` | `"all"` | 음간도 건록 앞 한 칸(을 진, 정·기 미, 신 술, 계 축)에 양인을 냅니다 |
-| `literary_xin` | `LITERARY_XIN_DOG` | `"dog"` | 신 일간의 문창을 술에 둡니다 — 「庚猪辛戌」(기본) |
-| `literary_xin` | `LITERARY_XIN_RAT` | `"rat"` | 신 일간의 문창을 자에 둡니다 — 통용 표의 자리, 문헌 근거를 찾지 못한 통설 |
+| `literary_xin` | `LITERARY_XIN_DOG` | `"dog"` | 기준 천간 신의 문창을 술에 둡니다 — 「庚猪辛戌」(기본) |
+| `literary_xin` | `LITERARY_XIN_RAT` | `"rat"` | 기준 천간 신의 문창을 자에 둡니다 — 통용 표의 자리, 문헌 근거를 찾지 못한 통설 |
 
 ### `HalfCombinationRule` · `PunishmentRule` 값
 

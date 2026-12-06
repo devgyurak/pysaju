@@ -70,10 +70,12 @@ EARTH_FOLLOWS_FIRE: Final = "fire"
 EARTH_FOLLOWS_WATER: Final = "water"
 EARTH_FOLLOWS_RULES: Final = (EARTH_FOLLOWS_FIRE, EARTH_FOLLOWS_WATER)
 
-#: 12신살을 어느 기둥의 지지를 기준으로 볼지.
+#: 신살을 어느 기둥을 기준으로 볼지 — 두 함수가 같은 값을 쓰지만 기준 글자와 기본값이 다릅니다.
 #:
-#: - ``"year"`` — 연지 기준. 「오행정기」 가 해(年)나 태어난 사람을 기준으로 적는 방식이고 기본값입니다.
-#: - ``"day"`` — 일지 기준. 현대 실무에서 함께 봅니다.
+#: - 12신살(:func:`~pysaju.get_twelve_spirit_chart`) — 기준 **지지**. ``"year"``(연지, 「오행정기」 가 해나 태어난
+#:   사람을 기준으로 적는 방식, 기본값)·``"day"``(일지, 현대 실무에서 함께 봄).
+#: - 신살(:func:`~pysaju.find_spirits`) — 천을귀인·양인·문창의 기준 **천간**. ``"day"``(일간, 기본값)·``"year"``(연간,
+#:   연지는 자리로 세지 않음).
 SpiritBase: TypeAlias = Literal["year", "day"]
 SPIRIT_BASE_YEAR: Final = "year"
 SPIRIT_BASE_DAY: Final = "day"
