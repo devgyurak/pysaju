@@ -67,11 +67,11 @@ def require_int(value: object, name: str) -> int:
     return value
 
 
-def require_int_between(value: object, low: int, high: int, name: str) -> int:
-    """``low <= value <= high`` 인 ``int`` 인지 확인합니다."""
+def require_int_between(value: object, low: int, high: int, name: str, *, hint: str = "") -> int:
+    """``low <= value <= high`` 인 ``int`` 인지 확인합니다. ``hint`` 를 주면 범위 밖 메시지 끝에 덧붙입니다."""
     number = require_int(value, name)
     if not low <= number <= high:
-        msg = f"{name}: {low} 이상 {high} 이하여야 합니다 (받은 값 {number})"
+        msg = f"{name}: {low} 이상 {high} 이하여야 합니다 (받은 값 {number})" + (f" — {hint}" if hint else "")
         raise InvalidInputError(msg)
     return number
 

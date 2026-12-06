@@ -22,7 +22,7 @@ from __future__ import annotations
 
 from typing import Final
 
-from pysaju._validation import require_int, require_small_luck_method
+from pysaju._validation import require_int_between, require_small_luck_method
 from pysaju.exceptions import InvalidInputError
 from pysaju.features.ten_gods import ten_god_pair
 from pysaju.ganji import pillar_at, sexagenary_index
@@ -64,10 +64,7 @@ def get_small_luck(
     (``InvalidInputError``), ``"fixed"`` 는 됩니다.
     """
     s = require_saju_or_three_pillars(saju)
-    n = require_int(age, "age")
-    if not FIRST_AGE <= n <= LAST_AGE:
-        msg = f"age: 소운의 나이는 세는나이(태어난 해가 1세)로 {FIRST_AGE}~{LAST_AGE} 여야 합니다 (받은 값 {n})"
-        raise InvalidInputError(msg)
+    n = require_int_between(age, FIRST_AGE, LAST_AGE, "age", hint="소운의 나이는 세는나이(태어난 해가 1세)입니다")
     how = require_small_luck_method(method)
     forward = _forward(s)
     if how == SMALL_LUCK_FIXED:
