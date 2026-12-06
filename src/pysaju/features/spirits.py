@@ -6,12 +6,14 @@
 | 신살 | 기준 | 보는 곳 |
 | --- | --- | --- |
 | 괴강 | 일주 | 일주가 경진·임진·무술·경술이면 성립. 같은 네 간지인 다른 기둥도 자리로 냅니다(괴강의 겹침) |
-| 천을귀인 | 일간 | 네 지지 |
-| 양인 | 일간 | 네 지지 — 건록 앞 한 칸 |
+| 천을귀인 | 일간(``base="year"`` 면 연간) | 네 지지(연간 기준이면 월·일·시 지지) |
+| 양인 | 일간(``base="year"`` 면 연간) | 네 지지 — 건록 앞 한 칸(연간 기준이면 월·일·시 지지) |
 | 월덕 | 월지 | 네 천간 — 월지 삼합 오행의 양간 |
-| 문창 | 일간 | 네 지지 |
+| 문창 | 일간(``base="year"`` 면 연간) | 네 지지(연간 기준이면 월·일·시 지지) |
 
-기준 기둥 자신도 셉니다 — 일지가 일간의 귀인·양인·문창이거나(일귀·일인) 월간이 월덕이면 그 기둥이 자리에 듭니다.
+일간 기준은 기준 기둥 자신도 셉니다 — 일지가 일간의 귀인·양인·문창이거나(일귀·일인) 월간이 월덕이면 그 기둥이 자리에
+듭니다. 연간 기준은 연지를 세지 않습니다 — 「삼명통회」 의 연간 기준 대목(「丑未生人月日時得甲戊庚」·「凡生月日時遇天乙
+貴人」, 論金轝 「甲子人 … 生日生時遇之」)이 모두 월·일·시만 보기 때문입니다.
 대운·세운 같은 운의 기둥은 ``extra`` 로 넘기면 "보는 곳" 에만 더해집니다 — 기준(일주·일간·월지)은 언제나 원국입니다.
 표는 :mod:`pysaju.constants` 에 있고, 근거 문헌과 이문은 docs/four-pillars.md 의 "신살" 절에 있습니다.
 """
@@ -21,7 +23,13 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Final
 
-from pysaju._validation import require_blade_rule, require_labeled_items, require_literary_xin, require_noble_geng
+from pysaju._validation import (
+    require_blade_rule,
+    require_labeled_items,
+    require_literary_xin,
+    require_noble_geng,
+    require_spirit_base,
+)
 from pysaju.constants import (
     GENG_NOBLE_HORSE_TIGER_BRANCH_INDEX,
     KUIGANG_DAY_PILLARS,
@@ -40,9 +48,11 @@ from pysaju.options import (
     NOBLE_GENG_HORSE_TIGER,
     NOBLE_GENG_OX_GOAT,
     PILLAR_POSITIONS,
+    SPIRIT_BASE_DAY,
     BladeRule,
     LiteraryXin,
     NobleGeng,
+    SpiritBase,
     SpiritName,
 )
 
@@ -73,8 +83,7 @@ def _kuigang(day: Pillar, slots: _Slots) -> tuple[str, ...]:
     return _positions(slots, is_kuigang) if is_kuigang(day) else ()
 
 
-def _noble(day: Pillar, slots: _Slots, noble_geng: NobleGeng) -> tuple[str, ...]:
-    stem = day.stem_index
+def _noble(stem: int, slots: _Slots, noble_geng: NobleGeng) -> tuple[str, ...]:
     branches = (
         GENG_NOBLE_HORSE_TIGER_BRANCH_INDEX
         if stem == _GENG and noble_geng == NOBLE_GENG_HORSE_TIGER
@@ -83,8 +92,7 @@ def _noble(day: Pillar, slots: _Slots, noble_geng: NobleGeng) -> tuple[str, ...]
     return _positions(slots, lambda p: p.branch_index in branches)
 
 
-def _blade(day: Pillar, slots: _Slots, blade: BladeRule) -> tuple[str, ...]:
-    stem = day.stem_index
+def _blade(stem: int, slots: _Slots, blade: BladeRule) -> tuple[str, ...]:
     if blade == BLADE_YANG and stem % 2:
         return ()
     branch = (STEM_PROSPERITY_BRANCH_INDEX[stem] + 1) % 12
@@ -97,8 +105,7 @@ def _month_virtue(month: Pillar, slots: _Slots) -> tuple[str, ...]:
     return _positions(slots, lambda p: p.stem_index == stem)
 
 
-def _literary(day: Pillar, slots: _Slots, literary_xin: LiteraryXin) -> tuple[str, ...]:
-    stem = day.stem_index
+def _literary(stem: int, slots: _Slots, literary_xin: LiteraryXin) -> tuple[str, ...]:
     branch = (
         XIN_LITERARY_RAT_BRANCH_INDEX
         if stem == _XIN and literary_xin == LITERARY_XIN_RAT
@@ -111,6 +118,7 @@ def find_spirits(
     pillars: FourPillars | ThreePillars,
     *,
     extra: Mapping[str, Pillar] | None = None,
+    base: SpiritBase = SPIRIT_BASE_DAY,
     noble_geng: NobleGeng = NOBLE_GENG_OX_GOAT,
     blade: BladeRule = BLADE_YANG,
     literary_xin: LiteraryXin = LITERARY_XIN_DOG,
@@ -126,9 +134,13 @@ def find_spirits(
       정하고, ``extra`` 의 기둥은 신살이 **놓이는 자리**로만 더해집니다 — 대운 천간이 월덕이면 그 키가 월덕의 자리에
       들고, 일주가 괴강일 때 괴강 간지인 운은 괴강의 겹침으로 듭니다. ``positions`` 에는 원국 기둥 다음에 ``extra`` 를
       넣은 순서대로 놓입니다. 원국만으로 성립하지 않던 신살도 운의 자리에서 새로 성립할 수 있습니다(괴강 제외).
-    - ``noble_geng`` — 경 일간의 천을귀인 자리. ``"ox_goat"``(축·미, 기본)·``"horse_tiger"``(인·오).
+    - ``base`` — 천을귀인·양인·문창을 셀 천간. ``"day"``(일간, 기본)·``"year"``(연간 — 「삼명통회」 의
+      「甲午人見辛丑時」·「六甲生人逢乙卯丁卯為眞羊刃」 처럼 태어난 해의 천간으로 보는 관법). 괴강(일주)·월덕(월지)은
+      그대로입니다. 연간 기준이면 연지는 세지 않고 월·일·시 지지(와 ``extra``)만 봅니다 — 문헌의 연간 기준 대목이 모두
+      월·일·시만 듭니다.
+    - ``noble_geng`` — 기준 천간이 경일 때의 천을귀인 자리. ``"ox_goat"``(축·미, 기본)·``"horse_tiger"``(인·오).
     - ``blade`` — 양인을 낼 천간. ``"yang"``(양간만, 기본)·``"all"``(음간도 건록 앞 한 칸).
-    - ``literary_xin`` — 신 일간의 문창 자리. ``"dog"``(술, 기본)·``"rat"``(자, 문헌 근거를 찾지 못한 통설).
+    - ``literary_xin`` — 기준 천간이 신일 때의 문창 자리. ``"dog"``(술, 기본)·``"rat"``(자, 문헌 근거를 찾지 못한 통설).
     """
     chart = require_pillars(pillars)
     added = (
@@ -139,15 +151,21 @@ def find_spirits(
             for key, value in require_labeled_items(extra, PILLAR_POSITIONS, "extra")
         )
     )
+    stem_base = require_spirit_base(base)
     geng = require_noble_geng(noble_geng)
     blade_rule = require_blade_rule(blade)
     xin = require_literary_xin(literary_xin)
     slots = (*labeled_pillars(chart), *added)
+    by_day = stem_base == SPIRIT_BASE_DAY
+    stem = (chart.day if by_day else chart.year).stem_index
+    # 연간 기준은 연지 자신을 세지 않습니다(문헌의 연간 기준 대목이 월·일·시만 봄).
+    # 일간 기준은 일지도 셉니다(일귀·일인).
+    stem_slots = slots if by_day else tuple((name, pillar) for name, pillar in slots if name != "year")
     found: dict[SpiritName, tuple[str, ...]] = {
         "괴강": _kuigang(chart.day, slots),
-        "천을귀인": _noble(chart.day, slots, geng),
-        "양인": _blade(chart.day, slots, blade_rule),
+        "천을귀인": _noble(stem, stem_slots, geng),
+        "양인": _blade(stem, stem_slots, blade_rule),
         "월덕": _month_virtue(chart.month, slots),
-        "문창": _literary(chart.day, slots, xin),
+        "문창": _literary(stem, stem_slots, xin),
     }
     return tuple(Spirit(name, found[name]) for name in SPIRITS if found[name])

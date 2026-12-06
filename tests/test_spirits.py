@@ -11,6 +11,9 @@
   论日刃 의 「日刃有戊午、丙午、壬子」. 음간은 「삼명통회」 권3 论羊刃 의 「辰者乙之正位 … 未者丁之正位 … 戌者辛之正位
   … 丑者癸之正位」 와 「連珠刃如 … 戊午己未」
 - 월덕 — 「성학대성」 권1 論月德貴人 의 「寅午戌月德在丙申子辰月德在壬亥卯未月德在甲巳酉丑月德在庚」
+- 연간 기준 — 「삼명통회」 권3 论天乙貴人 의 「或年時互換貴如甲午人見辛丑時」·「假如丑未生人月日時得甲戊庚」·
+  「凡生月日時遇天乙貴人」, 论羊刃 의 「太乙經云六甲生人逢乙卯丁卯為眞羊刃」. 모두 태어난 해를 기준으로 월·일·시만
+  보므로 연간 기준에서는 연지를 세지 않습니다. 「성학대성」 의 문창 노래 「癸人見兎」 를 연간으로 읽는 것은 해석입니다
 - 문창 — 「성학대성」 권1 論文昌 의 「甲乙巳午報君知　丙戊申宫丁巳鷄庚猪辛戌壬逢虎　癸人見兎入雲梯」(丁巳 의 巳 는
   주의 「丁生己」 대로 己)
 """
@@ -36,7 +39,7 @@ from pysaju import (
     find_spirits,
     get_twelve_stage,
 )
-from pysaju.options import BladeRule, LiteraryXin, NobleGeng
+from pysaju.options import BladeRule, LiteraryXin, NobleGeng, SpiritBase
 
 # ---------------------------------------------------------------- 문헌에서 옮긴 표
 
@@ -90,29 +93,35 @@ def _expected(
     horse_tiger: bool,
     yin_blade: bool,
     xin_rat: bool,
+    year_base: bool = False,
     extra: tuple[tuple[str, Pillar], ...] = (),
 ) -> tuple[tuple[str, tuple[str, ...]], ...]:
     """문헌의 표로 신살을 다시 따집니다 — 기준과 보는 곳은 docs/four-pillars.md 의 "보는 곳" 표.
 
-    ``extra`` 의 운 기둥은 원국 네 기둥 뒤에 "보는 곳" 으로만 더합니다. 기준(일주·일간·월지)은 원국에서 옵니다.
+    ``year_base`` 면 천을귀인·양인·문창을 연간으로 세고 연지는 보지 않습니다(「甲午人見辛丑時」·「生月日時遇」).
+    괴강(일주)·월덕(월지)은 그대로입니다. ``extra`` 의 운 기둥은 원국 네 기둥 뒤에 "보는 곳" 으로만 더합니다.
+    기준은 원국에서 옵니다.
     """
     slots = [*zip(POSITIONS, four.pillars, strict=True), *extra]
-    stem = four.day.heavenly_stem
+    stem_slots = [(name, p) for name, p in slots if not (year_base and name == "year")]
+    stem = (four.year if year_base else four.day).heavenly_stem
     noble = LITERATURE_NOBLE_GENG_HORSE_TIGER if horse_tiger and stem == "경" else LITERATURE_NOBLE[stem]
     blades = {**LITERATURE_YANG_BLADE, **(LITERATURE_YIN_BLADE if yin_blade else {})}
     virtue = LITERATURE_MONTH_VIRTUE[four.month.earthly_branch]
     literary = COMMON_XIN_LITERARY if xin_rat and stem == "신" else LITERATURE_LITERARY[stem]
     found = {
         "괴강": _where(slots, lambda p: str(p) in LITERATURE_KUIGANG) if str(four.day) in LITERATURE_KUIGANG else (),
-        "천을귀인": _where(slots, lambda p: p.earthly_branch in noble),
-        "양인": _where(slots, lambda p: p.earthly_branch == blades[stem]) if stem in blades else (),
+        "천을귀인": _where(stem_slots, lambda p: p.earthly_branch in noble),
+        "양인": _where(stem_slots, lambda p: p.earthly_branch == blades[stem]) if stem in blades else (),
         "월덕": _where(slots, lambda p: p.heavenly_stem == virtue),
-        "문창": _where(slots, lambda p: p.earthly_branch == literary),
+        "문창": _where(stem_slots, lambda p: p.earthly_branch == literary),
     }
     return tuple((name, where) for name, where in found.items() if where)
 
 
-def _sweep(*, horse_tiger: bool, yin_blade: bool, xin_rat: bool) -> list[tuple[str, object, object]]:
+def _sweep(
+    *, horse_tiger: bool, yin_blade: bool, xin_rat: bool, year_base: bool = False
+) -> list[tuple[str, object, object]]:
     """일주 60 × 월주 60 × 시주 12(갑자~을해)의 원국에서 문헌 표와 다른 결과를 모읍니다.
 
     연주는 일주·월주 번호의 합으로 60갑자를 돌려, 연주 자리의 괴강 겹침·월덕도 지나게 합니다.
@@ -120,6 +129,7 @@ def _sweep(*, horse_tiger: bool, yin_blade: bool, xin_rat: bool) -> list[tuple[s
     geng: NobleGeng = "horse_tiger" if horse_tiger else "ox_goat"
     blade: BladeRule = "all" if yin_blade else "yang"
     xin: LiteraryXin = "rat" if xin_rat else "dog"
+    base: SpiritBase = "year" if year_base else "day"
     charts = [
         FourPillars(SIXTY[(d + m) % 60], month, day, hour)
         for d, day in enumerate(SIXTY)
@@ -131,10 +141,11 @@ def _sweep(*, horse_tiger: bool, yin_blade: bool, xin_rat: bool) -> list[tuple[s
         for four in charts
         if (
             ours := tuple(
-                (s.name, s.positions) for s in find_spirits(four, noble_geng=geng, blade=blade, literary_xin=xin)
+                (s.name, s.positions)
+                for s in find_spirits(four, base=base, noble_geng=geng, blade=blade, literary_xin=xin)
             )
         )
-        != (want := _expected(four, horse_tiger=horse_tiger, yin_blade=yin_blade, xin_rat=xin_rat))
+        != (want := _expected(four, horse_tiger=horse_tiger, yin_blade=yin_blade, xin_rat=xin_rat, year_base=year_base))
     ]
 
 
@@ -157,12 +168,15 @@ def _luck_sweep() -> list[tuple[str, str, str, object, object]]:
 # ---------------------------------------------------------------- 문헌 표 전수 대조
 
 
+@pytest.mark.parametrize("year_base", [False, True], ids=["day-stem", "year-stem"])
 @pytest.mark.parametrize("horse_tiger", [False, True])
 @pytest.mark.parametrize("yin_blade", [False, True])
 @pytest.mark.parametrize("xin_rat", [False, True])
-def test_every_chart_matches_the_literature_tables(horse_tiger: bool, yin_blade: bool, xin_rat: bool) -> None:
+def test_every_chart_matches_the_literature_tables(
+    horse_tiger: bool, yin_blade: bool, xin_rat: bool, year_base: bool
+) -> None:
     # when
-    mismatches = _sweep(horse_tiger=horse_tiger, yin_blade=yin_blade, xin_rat=xin_rat)
+    mismatches = _sweep(horse_tiger=horse_tiger, yin_blade=yin_blade, xin_rat=xin_rat, year_base=year_base)
 
     # then
     assert mismatches == []
@@ -213,6 +227,50 @@ def test_kuigang_day_with_the_geng_reading_as_an_option() -> None:
     # 경의 귀인 축·미는 없고 인·오로 읽으면 월지 오. 경의 양인 유·문창 해 없음, 월지 오의 월덕 병 없음
     assert default == saju.spirits == (Spirit("괴강", ("day",)),)
     assert horse_tiger == (Spirit("괴강", ("day",)), Spirit("천을귀인", ("month",)))
+
+
+def test_year_stem_base_reads_the_noble_and_literary_branches_from_the_year_stem() -> None:
+    # given
+    # 1992-10-24 05:30 은 임신·경술·계유·을묘. 일간 계의 귀인 묘·사와 문창 묘가 시지 묘에 놓이고, 연간 임으로 보면
+    # 귀인(묘·사)은 그대로 시지지만 문창은 인이라 없습니다. 양인(임 → 자)·월덕(술월 → 병)은 어느 쪽도 없습니다.
+    saju = calculate_four_pillars(1992, 10, 24, 5, 30)
+
+    # when
+    by_day = find_spirits(saju)
+    by_year = find_spirits(saju, base="year")
+
+    # then
+    assert str(saju) == "임신연주, 경술월주, 계유일주, 을묘시주"
+    assert (by_day, by_year) == (
+        (Spirit("천을귀인", ("hour",)), Spirit("문창", ("hour",))),
+        (Spirit("천을귀인", ("hour",)),),
+    )
+
+
+def test_year_stem_base_does_not_count_the_year_branch_itself() -> None:
+    # given
+    # 연주 정유·월주 계해 — 정의 귀인 해·유 가운데 유는 연지 자신이라 세지 않고(「凡生月日時遇天乙貴人」), 월지 해만
+    # 귀인입니다. 일간 갑의 귀인 축·미는 없습니다.
+    four = FourPillars(Pillar("정", "유"), Pillar("계", "해"), Pillar("갑", "자"), Pillar("갑", "자"))
+
+    # when
+    nobles = [s for s in find_spirits(four, base="year") if s.name == "천을귀인"]
+
+    # then
+    assert nobles == [Spirit("천을귀인", ("month",))]
+
+
+@pytest.mark.parametrize("base", ["day", "year"])
+def test_kuigang_and_month_virtue_ignore_the_stem_base(base: SpiritBase) -> None:
+    # given
+    saju = calculate_four_pillars(1987, 12, 9, 3, 30)
+
+    # when
+    names = {s.name: s.positions for s in find_spirits(saju, base=base)}
+
+    # then
+    # 괴강은 일주 임진, 월덕은 월지 자(임) — 기준이 천간이 아니라 기둥·월지라 base 와 상관없습니다
+    assert (names["괴강"], names["월덕"]) == (("day",), ("month", "day", "hour"))
 
 
 def test_a_chart_without_any_spirit_gives_an_empty_tuple() -> None:
@@ -592,6 +650,7 @@ def _loose(fn: Callable[..., object]) -> Callable[..., object]:
         {"noble_geng": "horse"},
         {"blade": "yin"},
         {"literary_xin": "ja"},
+        {"base": "month"},
     ],
     ids=repr,
 )
@@ -604,7 +663,7 @@ def test_unknown_spirit_rule_strings_are_invalid(rule: dict[str, object]) -> Non
         _loose(find_spirits)(saju, **rule)
 
 
-@pytest.mark.parametrize("rule", [{"noble_geng": None}, {"blade": True}, {"literary_xin": 0}], ids=repr)
+@pytest.mark.parametrize("rule", [{"noble_geng": None}, {"blade": True}, {"literary_xin": 0}, {"base": None}], ids=repr)
 def test_non_string_spirit_rules_raise_type_error(rule: dict[str, object]) -> None:
     # given
     saju = calculate_four_pillars(1987, 12, 9, 3, 30)
