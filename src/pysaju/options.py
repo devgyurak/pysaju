@@ -18,7 +18,7 @@ TwelveSpirit: TypeAlias = Literal[
     "겁살", "재살", "천살", "지살", "연살", "월살", "망신", "장성", "반안", "역마", "육해", "화개"
 ]  # fmt: skip
 #: 신살 이름 — 12신살(:data:`TwelveSpirit`)과 다른 묶음입니다.
-SpiritName: TypeAlias = Literal["괴강", "천을귀인", "양인", "월덕", "문창"]
+SpiritName: TypeAlias = Literal["괴강", "천을귀인", "양인", "월덕", "문창", "천덕", "월덕합", "천덕합", "금여"]
 #: 삼재의 세 해 — 들어오는 해·머무는 해·나가는 해
 ThreeDisasterStage: TypeAlias = Literal["들삼재", "눌삼재", "날삼재"]
 #: 납음오행의 이름 서른 — 해중금·노중화 …
@@ -70,10 +70,12 @@ EARTH_FOLLOWS_FIRE: Final = "fire"
 EARTH_FOLLOWS_WATER: Final = "water"
 EARTH_FOLLOWS_RULES: Final = (EARTH_FOLLOWS_FIRE, EARTH_FOLLOWS_WATER)
 
-#: 12신살을 어느 기둥의 지지를 기준으로 볼지.
+#: 신살을 어느 기둥을 기준으로 볼지 — 두 함수가 같은 값을 쓰지만 기준 글자와 기본값이 다릅니다.
 #:
-#: - ``"year"`` — 연지 기준. 「오행정기」 가 해(年)나 태어난 사람을 기준으로 적는 방식이고 기본값입니다.
-#: - ``"day"`` — 일지 기준. 현대 실무에서 함께 봅니다.
+#: - 12신살(:func:`~pysaju.get_twelve_spirit_chart`) — 기준 **지지**. ``"year"``(연지, 「오행정기」 가 해나 태어난
+#:   사람을 기준으로 적는 방식, 기본값)·``"day"``(일지, 현대 실무에서 함께 봄).
+#: - 신살(:func:`~pysaju.find_spirits`) — 천을귀인·양인·문창·금여의 기준 **천간**. ``"day"``(일간, 기본값)·
+#:   ``"year"``(연간, 연지는 자리로 세지 않음).
 SpiritBase: TypeAlias = Literal["year", "day"]
 SPIRIT_BASE_YEAR: Final = "year"
 SPIRIT_BASE_DAY: Final = "day"
@@ -138,6 +140,16 @@ StrengthMethod: TypeAlias = Literal["gains", "majority"]
 STRENGTH_GAINS: Final = "gains"
 STRENGTH_MAJORITY: Final = "majority"
 STRENGTH_METHODS: Final = (STRENGTH_GAINS, STRENGTH_MAJORITY)
+#: 소운(小運)을 어디서 시작할지 — 「삼명통회」 권2 論小運 이 함께 적은 두 법.
+#:
+#: - ``"hour"`` — 시주에서 시작해 대운과 같은 방향으로 한 해 한 칸(醉醒子 의 법). 1세가 시주의 다음(순행) 또는
+#:   앞(역행) 간지입니다. 기본값입니다(이 라이브러리의 정책).
+#: - ``"fixed"`` — 남자는 병인에서 순행, 여자는 임신에서 역행(「男起丙寅順行女起壬申逆行」). 1세가 병인·임신입니다. 책이
+#:   「一定而不可易」 로 주로 세우는 법입니다.
+SmallLuckMethod: TypeAlias = Literal["hour", "fixed"]
+SMALL_LUCK_HOUR: Final = "hour"
+SMALL_LUCK_FIXED: Final = "fixed"
+SMALL_LUCK_METHODS: Final = (SMALL_LUCK_HOUR, SMALL_LUCK_FIXED)
 #: 일간의 강약 — 신강(身強)·신약(身弱)
 DayMasterLevel: TypeAlias = Literal["신강", "신약"]
 #: 지장간이 놓인 자리 — 정기(본기)·중기·여기

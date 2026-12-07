@@ -12,6 +12,7 @@ from pysaju.models.dates import SolarDate
 from pysaju.models.pillar import Pillar
 from pysaju.models.solar_term import SolarTerm
 from pysaju.models.ten_gods import TenGodPair
+from pysaju.options import SmallLuckMethod
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,4 +158,25 @@ class DailyLuck:
     @property
     def korean(self) -> str:
         """일진 한글 표기(예: ``"갑자"``)."""
+        return self.pillar.korean
+
+
+@dataclass(frozen=True, slots=True)
+class SmallLuck:
+    """소운(小運) — 한 해의 운, 나이 하나에 간지 하나.
+
+    - ``age`` — 세는나이(태어난 해가 1세). 「삼명통회」 論小運 의 「堕地即行乙丑 二嵗丙寅」 처럼 나이로 셉니다
+    - ``pillar`` — 그 나이의 소운 간지
+    - ``ten_gods`` — 일간 기준 십신(지지는 본기)
+    - ``method`` — 시작을 정한 법(``"hour"`` 시주에서·``"fixed"`` 남 병인·여 임신에서)
+    """
+
+    age: int
+    pillar: Pillar
+    ten_gods: TenGodPair
+    method: SmallLuckMethod
+
+    @property
+    def korean(self) -> str:
+        """소운 간지 한글 표기(예: ``"계사"``)."""
         return self.pillar.korean

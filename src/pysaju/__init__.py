@@ -1,5 +1,5 @@
 """사주팔자·음양력 변환·24절기·십신·지장간·12운성·12신살·신살·납음오행·태원·명궁·오행 분포·일간 강약·격국·용신·
-합충형파해·공망·대운·세운·월운·일운·삼재를 계산하는 라이브러리.
+합충형파해·공망·대운·소운·세운·월운·일운·삼재를 계산하는 라이브러리.
 
 >>> from pysaju import calculate_four_pillars
 >>> str(calculate_four_pillars(1992, 10, 24, 5, 30))
@@ -57,6 +57,7 @@ from pysaju.features.luck_pillars import get_luck_pillars
 from pysaju.features.nayin import get_nayin, get_nayin_chart
 from pysaju.features.palaces import get_myeonggung, get_taiwon
 from pysaju.features.relations import find_relations
+from pysaju.features.small_luck import get_small_luck
 from pysaju.features.spirits import find_spirits
 from pysaju.features.strength import (
     find_revealed_stems,
@@ -101,6 +102,7 @@ from pysaju.models import (
     Reveal,
     Root,
     SajuResult,
+    SmallLuck,
     SolarDate,
     SolarTerm,
     Spirit,
@@ -157,6 +159,8 @@ from pysaju.options import (
     RELATION_STEM_CLASH,
     RELATION_STEM_COMBINATION,
     RELATION_THREE_COMBINATION,
+    SMALL_LUCK_FIXED,
+    SMALL_LUCK_HOUR,
     SPIRIT_BASE_DAY,
     SPIRIT_BASE_YEAR,
     SPLIT_JASI,
@@ -183,6 +187,7 @@ from pysaju.options import (
     NobleGeng,
     PunishmentRule,
     RelationKind,
+    SmallLuckMethod,
     SpiritBase,
     SpiritName,
     StrengthMethod,
@@ -194,7 +199,12 @@ from pysaju.options import (
     YinYang,
     YongsinGroup,
 )
-from pysaju.saju import calculate_four_pillars, calculate_four_pillars_from_datetime, four_pillars_to_string
+from pysaju.saju import (
+    calculate_four_pillars,
+    calculate_four_pillars_from_date,
+    calculate_four_pillars_from_datetime,
+    four_pillars_to_string,
+)
 
 __all__ = [
     "BLADE_ALL",
@@ -242,6 +252,8 @@ __all__ = [
     "RELATION_STEM_CLASH",
     "RELATION_STEM_COMBINATION",
     "RELATION_THREE_COMBINATION",
+    "SMALL_LUCK_FIXED",
+    "SMALL_LUCK_HOUR",
     "SOLAR_TERM_NAMES",
     "SOLAR_TERM_NAMES_HANJA",
     "SPIRITS",
@@ -308,6 +320,8 @@ __all__ = [
     "Reveal",
     "Root",
     "SajuResult",
+    "SmallLuck",
+    "SmallLuckMethod",
     "SolarDate",
     "SolarTerm",
     "Spirit",
@@ -341,6 +355,7 @@ __all__ = [
     "__version__",
     "apparent_solar_longitude",
     "calculate_four_pillars",
+    "calculate_four_pillars_from_date",
     "calculate_four_pillars_from_datetime",
     "equation_of_time_minutes",
     "find_relations",
@@ -367,6 +382,7 @@ __all__ = [
     "get_myeonggung",
     "get_nayin",
     "get_nayin_chart",
+    "get_small_luck",
     "get_solar_term",
     "get_solar_terms_of_year",
     "get_taiwon",

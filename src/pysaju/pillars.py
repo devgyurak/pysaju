@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import Final
@@ -23,7 +24,7 @@ from pysaju.exceptions import InvalidInputError
 from pysaju.ganji import pillar_at, sexagenary_index
 from pysaju.models import FourPillars, Pillar, ThreePillars
 from pysaju.options import JASI, SPLIT_JASI, DayBoundary
-from pysaju.solar_time.civil import korea_day_spans, offset_at
+from pysaju.solar_time.civil import WallDaySpan, korea_day_spans, offset_at
 from pysaju.solar_time.true_solar_time import BirthMoment
 
 JDN_TO_SEXAGENARY: Final = 49
@@ -111,12 +112,43 @@ def three_pillars_on_date(year: int, month: int, day: int) -> ThreePillars:
     """검증된 양력 날짜(한국에서 기록) → 생시와 상관없이 정해지는 연주·월주·일주.
 
     그날 한국 시계가 그 날짜를 가리킨 모든 순간(:func:`~pysaju.solar_time.civil.korea_day_spans` — 서머타임으로 건너뛴
-    시각은 빼고 두 번 나온 시각은 둘 다)을 봅니다. 연·월주는 순간이 절입과 같거나 뒤면 새 달이고 일주는 그 시대의
-    표준시 날짜이므로, 구간마다 첫 초와 마지막 초만 보면 됩니다. 하나라도 갈리면
-    :class:`~pysaju.exceptions.InvalidInputError` 에 갈리는 기둥과 원인을 적습니다. 일주 기준은 자정(``"midnight"``)
-    입니다.
+    시각은 빼고 두 번 나온 시각은 둘 다)을 봅니다. 규칙은 :func:`three_pillars_from_spans` 에 있습니다.
     """
-    ends = [(t, span.standard_offset) for span in korea_day_spans(year, month, day) for t in (span.first, span.last)]
+    return three_pillars_from_spans(
+        korea_day_spans(year, month, day),
+        (year, month, day),
+        wall_text=_korea_wall_text,
+        clock="한국 시계",
+        day_cause="서머타임 시기라 그날 0시대 기록은 서머타임 한 시간을 뺀 표준시로 전날입니다",
+        hint="시·분을 함께 넘겨 주세요",
+    )
+
+
+def three_pillars_from_spans(
+    spans: tuple[WallDaySpan, ...],
+    day: tuple[int, int, int],
+    *,
+    wall_text: Callable[[int], str],
+    clock: str,
+    day_cause: str,
+    hint: str,
+) -> ThreePillars:
+    """출생지 시계가 그 날짜를 가리킨 UTC 구간들 → 생시와 상관없이 정해지는 연주·월주·일주.
+
+    연·월주는 순간이 절입과 같거나 뒤면 새 달이고 일주는 구간의 표준 오프셋으로 읽은 날짜이므로, 구간마다 첫 초와
+    마지막 초만 보면 됩니다. 하나라도 갈리면 :class:`~pysaju.exceptions.InvalidInputError` 에 갈리는 기둥과 원인을
+    적습니다. 구간이 없으면(시계가 그날을 건너뜀) 그 날짜에 태어날 수 없으므로 역시 ``InvalidInputError`` 입니다.
+    일주 기준은 자정(``"midnight"``)입니다.
+
+    - ``wall_text`` — UTC 초를 그 시계의 ``HH:MM`` 으로(절입 시각을 메시지에 적을 때), ``clock`` — 그 시계의 이름
+    - ``day_cause``·``hint`` — 일주가 갈릴 때의 원인 문장과 메시지 끝의 안내
+    """
+    year, month, date_day = day
+    date_text = f"{year}-{month:02d}-{date_day:02d}"
+    if not spans:
+        msg = f"{date_text} 는 출생지 시계가 건너뛴 날짜라 그날 태어날 수 없습니다 — 그 시간대의 달력에 없는 날입니다"
+        raise InvalidInputError(msg)
+    ends = [(t, span.standard_offset) for span in spans for t in (span.first, span.last)]
     year_months = sorted({saju_year_and_month_at(t) for t, _ in ends})
     days = sorted({local_clock(t + offset).jdn for t, offset in ends})
     if len(year_months) == 1 and len(days) == 1:
@@ -128,16 +160,13 @@ def three_pillars_on_date(year: int, month: int, day: int) -> ThreePillars:
     changed: list[str] = []
     causes: list[str] = []
     if len(year_months) > 1:
-        # 하루(길어야 25시간) 안에 절(節)은 많아야 하나라서 마지막 순간 앞의 마지막 절이 그 경계입니다.
+        # 하루(길어야 25시간 남짓) 안에 절(節)은 많아야 하나라서 마지막 순간 앞의 마지막 절이 그 경계입니다.
         seconds, _, index = jeol_at_or_before(max(t for t, _ in ends))
         changed += ["연주", "월주"] if len({y for y, _ in year_months}) > 1 else ["월주"]
         name = SOLAR_TERM_NAMES[index]
-        causes.append(f"그날 {_korea_wall_text(seconds)}(한국 시계)에 {name}{_subject_particle(name)} 듭니다")
+        causes.append(f"그날 {wall_text(seconds)}({clock})에 {name}{_subject_particle(name)} 듭니다")
     if len(days) > 1:
         changed.append("일주")
-        causes.append("서머타임 시기라 그날 0시대 기록은 서머타임 한 시간을 뺀 표준시로 전날입니다")
-    msg = (
-        f"생시를 모르면 {year}-{month:02d}-{day:02d} 의 {'·'.join(changed)}가 정해지지 않습니다 — "
-        f"{', '.join(causes)}. 시·분을 함께 넘겨 주세요"
-    )
+        causes.append(day_cause)
+    msg = f"생시를 모르면 {date_text} 의 {'·'.join(changed)}가 정해지지 않습니다 — {', '.join(causes)}. {hint}"
     raise InvalidInputError(msg)

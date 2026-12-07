@@ -12,7 +12,15 @@ from pysaju.models.hidden_stems import (
     ThreePillarHiddenStemChart,
     ThreePillarHiddenStemTenGodChart,
 )
-from pysaju.models.luck import DailyLuck, LuckPillar, LuckPillarInfo, LuckPillarOrder, MonthlyLuck, YearlyLuck
+from pysaju.models.luck import (
+    DailyLuck,
+    LuckPillar,
+    LuckPillarInfo,
+    LuckPillarOrder,
+    MonthlyLuck,
+    SmallLuck,
+    YearlyLuck,
+)
 from pysaju.models.nayin import Nayin, NayinChart, ThreePillarNayinChart
 from pysaju.models.pillar import (
     ElementPair,
@@ -64,6 +72,7 @@ __all__ = [
     "Reveal",
     "Root",
     "SajuResult",
+    "SmallLuck",
     "SolarDate",
     "SolarTerm",
     "Spirit",
